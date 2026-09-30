@@ -1,0 +1,67 @@
+{
+  "properties": {
+    "description": "Bronze: land each regional package from Files/landing into raw Delta tables (sequential for F2).",
+    "activities": [
+      {
+        "name": "For each region",
+        "type": "ForEach",
+        "dependsOn": [],
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.regions",
+            "type": "Expression"
+          },
+          "isSequential": true,
+          "activities": [
+            {
+              "name": "Bronze ingest region",
+              "type": "TridentNotebook",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.02:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "notebookId": "__NB_BRONZE_INGEST_ID__",
+                "workspaceId": "__BRONZE_WORKSPACE_ID__",
+                "parameters": {
+                  "region": {
+                    "value": {
+                      "value": "@item()",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "load_date": {
+                    "value": {
+                      "value": "@pipeline().parameters.load_date",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "regions": {
+        "type": "array",
+        "defaultValue": [
+          "Europe",
+          "MEA",
+          "Asia"
+        ]
+      },
+      "load_date": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    }
+  }
+}

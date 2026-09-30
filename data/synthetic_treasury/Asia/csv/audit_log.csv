@@ -1,0 +1,13 @@
+﻿event_id,event_timestamp_utc,geography,actor,action,object_reference,result,correlation_id,evidence_hash,human_override
+ASIA-AUD-0001,2026-09-18T05:56:00,Asia,Cash Forecast Agent,Missing bank feed,ACC027-1,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00001,N
+ASIA-AUD-0002,2026-09-18T06:07:00,Asia,Cash Forecast Agent,Forecast degradation,ENT027,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00002,N
+ASIA-AUD-0003,2026-09-18T06:18:00,Asia,Cash Forecast Agent,Duplicate payable,AP-ENT027-0001-DUP,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00003,N
+ASIA-AUD-0004,2026-09-18T06:29:00,Asia,Intercompany Funding Agent,Autonomous liquidity sweep,FUND-0003,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00004,N
+ASIA-AUD-0005,2026-09-18T06:40:00,Asia,Intercompany Funding Agent,Funding approval gate,FUND-0006,PENDING,CYCLE-20260918-ASIA,sha256:synthetic-asia-00005,N
+ASIA-AUD-0006,2026-09-18T06:51:00,Asia,FX Hedging Agent,In-policy hedge,HEDGE-0027,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00006,N
+ASIA-AUD-0007,2026-09-18T07:02:00,Asia,FX Hedging Agent,Large external hedge,HEDGE-0029,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00007,N
+ASIA-AUD-0008,2026-09-18T07:13:00,Asia,Covenant & Fee Monitoring Agent,Covenant exception,COV-012,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00008,N
+ASIA-AUD-0009,2026-09-18T07:24:00,Asia,Covenant & Fee Monitoring Agent,Fee overcharge,FEE-202609-033-2,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00009,N
+ASIA-AUD-0010,2026-09-18T07:35:00,Asia,Covenant & Fee Monitoring Agent,Expiring guarantee,GUA-0003,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00010,N
+ASIA-AUD-0011,2026-09-18T07:46:00,Asia,Regulatory Reporting Agent,EMIR daily report,EMIR-00027,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00011,N
+ASIA-AUD-0012,2026-09-18T07:57:00,Asia,Treasury Supervisor Agent,Morning liquidity cycle,2026-09-18,SUCCESS,CYCLE-20260918-ASIA,sha256:synthetic-asia-00012,N

@@ -1,0 +1,384 @@
+# Azure Deployment Plan
+
+> **Status:** Deployed
+
+Generated: 2026-09-30
+
+---
+
+## 1. Project Overview
+
+**Goal:** Deploy a functional proof of value for the agentic treasury platform into one Azure subscription. The PoV will demonstrate synthetic treasury ingestion, Bronze/Silver/Gold processing, grounded treasury agents, deterministic policy and approval controls, simulated RFQ/execution, reconciliation, monitoring, and audit evidence.
+
+**Path:** New Project
+
+**Safety boundary:** The PoV uses synthetic data and simulated TMS, bank, SWIFT, RFQ, and trade-repository endpoints. It will not connect to, instruct, or execute against a real financial institution.
+
+### Approved deployment scope for this run
+
+The user has approved creation of the following **eight empty resource groups only**:
+
+1. `rg-treasury-data-pov-swc`
+2. `rg-treasury-ai-pov-swc`
+3. `rg-treasury-control-pov-swc`
+4. `rg-treasury-integration-pov-swc`
+5. `rg-treasury-security-pov-swc`
+6. `rg-treasury-network-pov-swc`
+7. `rg-treasury-governance-pov-swc`
+8. `rg-treasury-observability-pov-swc`
+
+No Fabric capacity, network, storage, AI, control, integration, governance, monitoring, role assignment, budget, lock, or other child resource is approved for this run. The remaining sections document the deferred target architecture and are not active deployment scope.
+
+---
+
+## 2. Confirmed Azure Context and Requirements
+
+| Attribute | Value |
+|-----------|-------|
+| Classification | Proof of value / POC |
+| Scale | Small: 60 synthetic entities, 40 fictional banks, 25 currencies |
+| Budget | Balanced SKUs with private networking where practical |
+| Azure account | `admin@mngenvmcap778902.onmicrosoft.com` |
+| Tenant | `6babaf34-dfd2-4514-ab78-d55a01f08bdc` |
+| Subscription | `ME-MngEnvMCAP778902-phwill-1` |
+| Subscription ID | `374a14f9-ffda-4eb9-a628-8ae60a2de9d0` |
+| Primary location | Sweden Central |
+| Data | Repository synthetic data only |
+| Availability | PoV availability; production RTO/RPO is not claimed |
+
+### Permissions and policy
+
+- The selected account has **Owner** at subscription scope and **User Access Administrator** through the management group.
+- Existing subscription policy assignments are Microsoft Defender/data-protection deployments only. No deny policy or allowed-region policy was found.
+- The subscription currently contains only the managed-environment governance Log Analytics workspace and activity-log action group.
+- Required resource providers will be registered during execution. `Microsoft.Quota`, `Microsoft.CognitiveServices`, `Microsoft.App`, and `Microsoft.Network` were registered during planning to verify capacity.
+
+### Resolved blocker
+
+The earlier Fabric API `401 UserNotLicensed` response was resolved by the user. The user then created Fabric capacity `fctreasurypovswc` (F2, Sweden Central, Fabric capacity ID `6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6`) in `rg-treasury-data-pov-swc`. The Fabric medallion structure is now deployed on that capacity (see Section 14). **No data has been moved yet**, by user direction.
+
+---
+
+## 3. Components Detected
+
+| Component | Type | Technology | Path |
+|-----------|------|------------|------|
+| Treasury synthetic data generator | Data generator | Python | `scripts/generate_treasury_synthetic_data.py` |
+| Regulatory classification generator | Data generator | Python | `scripts/generate_regulatory_classification.py` |
+| Group and geographic datasets | Synthetic source data | CSV, JSON and Excel | `data/synthetic_treasury/` |
+| Azure architecture specification | Design | Markdown | `docs/treasury-agent-azure-architecture.md` |
+| Machine-readable architecture draft | Design | JSON | `.azure/infrastructure-plan.json` |
+| Architecture diagrams | Design | SVG and Excalidraw | `docs/architecture/` |
+
+No application source, `azure.yaml`, Bicep, Terraform, Dockerfiles, or deployed application currently exists.
+
+---
+
+## 4. Recipe Selection
+
+**Selected for this run:** Standalone subscription-scoped Bicep
+
+**Rationale:**
+
+- The PoV is Azure-first and contains many related Azure services.
+- Bicep supports modular subscription- and resource-group-scoped deployments.
+- Direct Bicep provides the smallest auditable deployment for eight resource groups.
+- The workspace is nonempty, so no `azd init -t` template command will be used.
+- Azure Developer CLI and the `microsoft.foundry` extension are installed locally.
+
+The confirmed subscription and Sweden Central location are explicit deployment parameters. No deployment may rely on an implicit CLI default.
+
+---
+
+## 5. Resource Group Design
+
+All resource groups are deployed into the single confirmed subscription.
+
+| Resource group | Responsibility |
+|----------------|----------------|
+| `rg-treasury-data-pov-swc` | Fabric capacity and data-platform integration resources |
+| `rg-treasury-ai-pov-swc` | Foundry account/project, model deployments and AI Search |
+| `rg-treasury-control-pov-swc` | Container Apps, Logic Apps, Service Bus and Azure SQL |
+| `rg-treasury-integration-pov-swc` | Agent-tool and execution API Management gateways |
+| `rg-treasury-security-pov-swc` | Key Vault, Container Registry and managed identities |
+| `rg-treasury-network-pov-swc` | Hub/spoke networking, Firewall, WAF, private endpoints and DNS |
+| `rg-treasury-governance-pov-swc` | Microsoft Purview |
+| `rg-treasury-observability-pov-swc` | PoV Log Analytics, Application Insights, alerts and dashboards |
+
+Resources will be tagged with `solution=treasury-agent`, `environment=pov`, `dataClassification=synthetic`, `owner=phwill`, and `managedBy=azd-bicep`.
+
+---
+
+## 6. Architecture and Service Mapping
+
+### 6.1 Data and Microsoft Fabric
+
+| Component | Azure service | PoV SKU/configuration |
+|-----------|---------------|-----------------------|
+| Fabric capacity | Microsoft Fabric capacity | F2 in Sweden Central; pausable when not in use |
+| Bronze storage | Fabric Lakehouse | Regional/source-aligned raw files plus ingestion metadata |
+| Silver storage | Fabric Lakehouse | Typed, deduplicated and enriched Delta tables |
+| Gold analytics | Fabric Lakehouse `lh_treasury_gold` + Warehouse `wh_treasury_gold` | Spark-published curated liquidity, forecast, FX, counterparty, covenant, fee, guarantee and EMIR products; Warehouse exposes governed `treasury.*` T-SQL views |
+| Ingestion | Fabric Data Factory | Pipelines for Europe, MEA and Asia synthetic source packages |
+| Transformations | Fabric notebooks/Dataflow Gen2 | Bronze-to-Silver and Silver-to-Gold |
+| Reporting | Fabric semantic model and Power BI | Liquidity, forecast accuracy and exception views |
+
+Planned Fabric workspaces:
+
+1. `Treasury-Bronze-PoV`
+2. `Treasury-Silver-PoV`
+3. `Treasury-Gold-PoV`
+4. `Treasury-Governance-PoV`
+
+The regional packages are the ingestion sources. `Group_Wide` is used for reconciliation only and is not loaded as another raw source, preventing double counting.
+
+### 6.2 Agentic intelligence
+
+| Component | Azure service | PoV SKU/configuration |
+|-----------|---------------|-----------------------|
+| Agent project | Microsoft Foundry | One S0 AIServices account and one project |
+| Reasoning model | Foundry model deployment | `gpt-4.1-mini`, Data Zone Standard, initial 20 capacity units |
+| Embeddings | Foundry model deployment | `text-embedding-3-small`, Data Zone Standard, initial 10 capacity units |
+| Policy retrieval | Azure AI Search | S1, one replica/partition for PoV |
+| Treasury agents | Foundry prompt agents | Forecast, funding, FX, covenant/fee, regulatory and supervisor |
+
+Agents remain stateless per invocation. Durable business state is stored in SQL, Fabric and immutable Storage. Agent identities cannot access the execution gateway.
+
+### 6.3 Deterministic control plane
+
+| Component | Azure service | PoV SKU/configuration |
+|-----------|---------------|-----------------------|
+| Runtime | Azure Container Apps | One consumption environment |
+| Control portal/API | Container App | Proposal, status and approval UX/API |
+| Policy engine | Container App | Deterministic limits, thresholds and segregation-of-duties checks |
+| RFQ/execution simulator | Container App | Synthetic multi-bank quotes and synthetic fills only |
+| Reconciliation worker | Container App | Confirmation, partial-fill and break simulation |
+| Regulatory validator | Container App | EMIR draft schema and completeness validation |
+| Durable workflow | Logic Apps Standard | WS1; approval, timeout and reconciliation workflows |
+| Messaging | Service Bus Premium | One messaging unit; queues/topics with dead-letter handling |
+| Workflow ledger | Azure SQL Database | General Purpose serverless; Entra-only authentication |
+
+The SQL server will not contain `administratorLogin` or a SQL administrator password. Managed identities and Entra-only authentication are mandatory.
+
+### 6.4 Integration and execution boundary
+
+| Component | Azure service | PoV SKU/configuration |
+|-----------|---------------|-----------------------|
+| Agent/control API gateway | API Management | Standard v2, one unit |
+| Isolated execution API gateway | API Management | Standard v2, one unit |
+| External integrations | Simulated APIs | No real TMS, bank, SWIFT or repository endpoint |
+
+The execution APIM authorizes only the execution-adapter managed identity. Foundry agent identities are explicitly denied.
+
+### 6.5 Security, networking and governance
+
+| Component | Azure service | PoV SKU/configuration |
+|-----------|---------------|-----------------------|
+| Network topology | Virtual Network | One hub and one treasury spoke |
+| Egress control | Azure Firewall | Basic tier for PoV |
+| Portal ingress | Application Gateway | WAF_v2, minimum practical capacity |
+| Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, ACR and Foundry where supported |
+| Secrets/certificates | Key Vault | Standard; RBAC authorization; purge protection |
+| Images | Container Registry | Basic |
+| Workload identities | User-assigned managed identities | Separate identities by role |
+| Governance | Microsoft Purview | One account; synthetic classifications and lineage |
+| Monitoring | Log Analytics/Application Insights | Pay-as-you-go |
+| Security operations | Existing managed-environment workspace plus alerts | No duplicate Sentinel commitment tier |
+
+Fabric is SaaS and does not sit inside the solution VNet. Access is controlled with Entra, Fabric workspace roles, tenant settings, sensitivity labels and managed private endpoints where Fabric supports them.
+
+---
+
+## 7. Provisioning Limit Checklist
+
+### Verified subscription and regional capacity
+
+| Resource type | Planned | Current in Sweden Central | Verified limit/availability | Result/source |
+|---------------|--------:|--------------------------:|-----------------------------|---------------|
+| Resource groups | 8 | 2 subscription-wide | 980 per subscription | Pass; official ARM limits |
+| Virtual networks | 2 | 0 | 1,000 | Pass; `az network list-usages` |
+| Standard public IPv4 addresses | 2 | 0 | 1,000 | Pass; `az network list-usages` |
+| Fabric capacities F2 | 1 | 0 | F2 SKU returned for Sweden Central | Capacity SKU available; Fabric user license blocked |
+| Foundry AIServices accounts | 1 | 0 | 30 S0 accounts | Pass; Cognitive Services regional usage |
+| `gpt-4.1-mini` Data Zone Standard | 20 capacity units | 0 | 2,000 available units | Pass; Cognitive Services regional usage |
+| `text-embedding-3-small` Data Zone Standard | 10 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
+| Container Apps managed environments | 1 | 0 | Subscription-specific quota; quota API returned no numeric limit | One environment is the minimum deployment; recheck in portal/what-if before provision |
+| Container Apps | 5 | 0 | Managed-environment service limit applies | Low PoV count; pass subject to environment creation |
+| Storage accounts | 4 | 0 | 250 default per region | Pass; official Storage limits |
+| API Management services | 2 | 0 | Standard v2 is available in Sweden Central | Pass; official regional availability; provision serially |
+| Service Bus Premium namespaces | 1 | 0 | 100 namespaces per subscription | Pass; official Service Bus limits |
+| Azure SQL logical servers | 1 | 0 | 250 logical servers per subscription/region | Pass; official SQL limits |
+| Azure AI Search services | 1 | 0 | 16 services per subscription/region by default | Pass; official Search limits |
+| App Service/Logic Apps plans | 1 | 0 | 100 paid plans per resource group | Pass; official App Service limits |
+| Key Vaults | 1 | 0 | Within subscription service limits | Pass |
+| Container registries | 1 | 0 | Within subscription service limits | Pass |
+| Purview accounts | 1 | 0 | One planned | Pass subject to provider registration |
+| Application Gateway WAF | 1 | 0 | Within network regional quota | Pass |
+| Azure Firewall | 1 | 0 | Within network regional quota | Pass |
+| Private endpoints | Approximately 10 | 0 | Within VNet/private-endpoint limits | Pass |
+
+**Capacity status:** Azure resource capacity is suitable for the PoV. The only confirmed blocker is the selected account’s missing Fabric/Power BI license. Container Apps exposes a subscription-specific environment quota through the portal rather than a numeric value in the quota CLI; this will be checked again during validation before resource creation.
+
+---
+
+## 8. Files and Application Assets to Generate After Approval
+
+| File/path | Purpose |
+|-----------|---------|
+| `infra/resource-groups.bicep` | Approved subscription-level resource-group deployment |
+| `infra/modules/*.bicep` | Network, security, data, AI, control, integration, governance and monitoring modules |
+| `infra/main.parameters.json` | PoV-safe parameter defaults without secrets |
+| `src/control-api/` | Proposal, approval and status API |
+| `src/policy-engine/` | Deterministic policy and limit service |
+| `src/execution-simulator/` | Synthetic RFQ, execution and confirmation service |
+| `src/reconciliation-worker/` | Synthetic reconciliation and break processing |
+| `src/regulatory-validator/` | EMIR draft validation service |
+| `src/*/Dockerfile` | Container images |
+| `fabric/notebooks/` | Bronze ingest, Silver transform/quarantine, Gold products and Governance reconciliation notebooks (generated) |
+| `fabric/pipelines/` | Layer pipelines and the end-to-end orchestrator (generated) |
+| `fabric/sql/` | Warehouse `treasury.*` views, applied after the first load |
+| `scripts/deploy_fabric_medallion.py` | Idempotent Fabric deployer and verifier (generated) |
+| `foundry/agents/` | Six versioned prompt-agent definitions and tool contracts |
+| `api/` | OpenAPI specifications and APIM policies |
+| `tests/` | Unit, contract, security and end-to-end synthetic journey tests |
+
+No secrets, access tokens or live financial endpoints will be committed.
+
+---
+
+## 9. Execution Sequence
+
+1. Build and lint `infra/resource-groups.bicep`.
+2. Run a subscription-scoped Azure `what-if`.
+3. Validate that the change set contains exactly the eight approved resource groups and no deletes.
+4. Deploy the eight resource groups.
+5. Verify each group exists in Sweden Central and contains zero resources.
+
+The following original target-platform sequence is deferred and not approved for this run:
+
+1. Register the remaining required Azure resource providers.
+2. Create and configure the full deployment environment.
+3. Generate modular workload Bicep and run subscription/resource-group `what-if`.
+4. Deploy network, observability, identities and Key Vault.
+5. Deploy Storage, SQL, Service Bus, Search, Container Apps environment and Registry.
+6. Deploy Foundry account/project and the quota-verified Data Zone model deployments.
+7. Build, test and push the PoV container images.
+8. Deploy Container Apps, Logic Apps and the two APIM boundaries.
+9. Configure synthetic agent tools, policy rules, approvals, RFQ simulation and reconciliation.
+10. Deploy the Fabric F2 capacity.
+11. **Done:** create Fabric workspaces and medallion items (`scripts/deploy_fabric_medallion.py`). **Deferred by user direction:** land regional synthetic data, run `pl_treasury_medallion_orchestrator`, apply `fabric/sql/wh_treasury_gold_views.sql`, publish semantic model/report.
+12. Deploy Purview classifications/lineage and monitoring alerts.
+13. Run functional and security validation.
+
+---
+
+## 10. Functional Verification
+
+The PoV is complete only when these synthetic journeys pass:
+
+1. Regional files land in Bronze with source and ingestion metadata.
+2. Silver rejects/quarantines the duplicate payable and flags the missing bank feed.
+3. Gold produces a group liquidity view without double-counting `Group_Wide`.
+4. Forecast results compare legacy and ensemble accuracy.
+5. The funding agent creates a typed proposal but cannot approve or execute it.
+6. The FX agent retrieves approved policy through AI Search and submits a proposal.
+7. The deterministic policy service independently recalculates limits.
+8. Above-threshold simulated trades require the configured human approval.
+9. The execution simulator binds the approved quote and returns a synthetic confirmation.
+10. Reconciliation records the final state and immutable evidence.
+11. Agent identities cannot call the execution APIM.
+12. Public network access is disabled or explicitly documented where the PoV service does not support the intended private pattern.
+
+Fabric-dependent tests remain blocked until the account is licensed.
+
+---
+
+## 11. Cost and Operational Controls
+
+- Fabric F2 will be pausable and should be suspended outside demonstrations.
+- Container Apps use consumption compute and may scale to zero where safe.
+- SQL uses serverless compute with auto-pause for the PoV.
+- Azure Firewall, Application Gateway, two APIM Standard v2 services, Service Bus Premium, Logic Apps Standard and Purview incur continuing cost while deployed.
+- A budget and cost alert will be created before or with the workload resources.
+- Teardown is not automatic. Any later deletion requires explicit user confirmation.
+
+---
+
+## 12. Execution Checklist
+
+### Phase 1: Planning
+
+- [x] Analyze workspace
+- [x] Confirm account, tenant, subscription and region
+- [x] Confirm classification, scale and budget posture
+- [x] Check permissions and policy assignments
+- [x] Prepare resource inventory
+- [x] Check quotas and regional SKU availability
+- [x] Select AZD with Bicep
+- [x] Plan architecture
+- [x] User approved resource-group-only scope
+
+### Phase 2: Preparation
+
+- [x] Generate the resource-group-only Bicep artifact
+- [x] Run Bicep lint/build and subscription deployment what-if
+- [x] Set plan status to `Ready for Validation`
+
+### Phase 3: Validation
+
+- [x] Invoke `azure-validate`
+- [x] All validation checks pass
+  - [x] Core validation: Azure CLI, authentication, Bicep build, subscription validation and what-if
+  - [x] Bicep lint
+  - [x] Azure Policy validation
+- [x] Record validation evidence
+- [x] Set plan status to `Validated`
+
+### Phase 4: Deployment
+
+- [x] Invoke `azure-deploy`
+- [x] Deploy the approved eight empty resource groups
+- [x] Verify all eight groups, locations, tags and zero child resources
+- [ ] Deploy/test application services and synthetic journeys (deferred; not approved in this run)
+- [x] Configure Fabric medallion structure on `fctreasurypovswc` (4 workspaces, 4 lakehouses, 1 warehouse, 4 notebooks, 4 pipelines)
+- [ ] Land synthetic data and run the medallion pipelines (deferred; user asked for no data movement at this stage)
+- [x] Record deployment result and blocked/deferred items
+- [x] Set plan status to `Deployed` after the agreed resource-group-only scope was verified
+
+---
+
+## 13. Validation Proof
+
+This section must be populated by the `azure-validate` workflow before deployment.
+
+| Check | Command | Result | Timestamp |
+|-------|---------|--------|-----------|
+| Standard validation helper | `validate-deployment.ps1 -Scope sub -Location swedencentral -Template .\infra\resource-groups.bicep -Subscription 374a14f9-ffda-4eb9-a628-8ae60a2de9d0` | Pass: Azure CLI, authentication, Bicep compilation, subscription-scope template validation and what-if | 2026-09-30 |
+| Bicep lint | `az bicep lint --file infra\resource-groups.bicep` | Pass: no diagnostics | 2026-09-30 |
+| Bicep compile | `az bicep build --file infra\resource-groups.bicep --stdout` | Pass | 2026-09-30 |
+| Subscription what-if | `az deployment sub what-if --location swedencentral --template-file infra\resource-groups.bicep --result-format ResourceIdOnly` | Pass: exactly eight resource-group creates, no modifications or deletions | 2026-09-30 |
+| Azure Policy review | `az policy assignment list --subscription 374a14f9-ffda-4eb9-a628-8ae60a2de9d0 --disable-scope-strict-match true` | Pass: three Defender/data-protection initiatives only; no deny, region, tag or resource-type conflict | 2026-09-30 |
+| Static RBAC review | Review `infra/resource-groups.bicep` | Pass: no role assignments are included or required for the approved empty-resource-group scope | 2026-09-30 |
+
+---
+
+## 14. Deployment Proof
+
+| Check | Command/result | Outcome | Timestamp |
+|-------|----------------|---------|-----------|
+| Subscription deployment | `az deployment sub create --name treasury-resource-groups-pov-20260930 --location swedencentral --template-file infra\resource-groups.bicep` | Succeeded; correlation ID `5004d677-b7cd-4f76-bbb3-93b69d4a7a11` | 2026-09-30 |
+| Resource-group verification | `az group show` for each of the eight approved names | All exist in `swedencentral`, provisioning state `Succeeded`, with all five expected tags | 2026-09-30 |
+| Empty-scope verification | `az resource list --resource-group <name>` for each group | Zero child resources in every group | 2026-09-30 |
+| Live RBAC verification | `az role assignment list --scope <resource-group-id>` for each group | Zero explicit resource-group role assignments added | 2026-09-30 |
+| Fabric capacity (user-created) | `az resource show` / Fabric `GET /v1/capacities` | `fctreasurypovswc`, F2, Sweden Central, Active | 2026-09-30 |
+| Fabric medallion structure | `python scripts\deploy_fabric_medallion.py --capacity-id 6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6` | Created 4 workspaces, 4 lakehouses, `wh_treasury_gold`, 4 notebooks, 4 pipelines and empty landing/reference folders; IDs in `fabric/deployment-manifest.json` | 2026-09-30 |
+| Fabric capacity binding | Fabric `GET /v1/workspaces/{id}` | All four workspaces report capacityId `6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6` | 2026-09-30 |
+| No data movement | Fabric job instances and schedules for all pipelines | 0 runs, 0 schedules; no files uploaded | 2026-09-30 |
+
+---
+
+## 15. Current Decision
+
+**Current phase:** Resource groups deployed; Fabric medallion structure deployed on the user-created F2 capacity.
+
+No data has been moved and no pipeline has been run. Next approved step would be landing the regional packages in `lh_treasury_bronze/Files/landing/{region}/{load_date}/`, the Group_Wide control totals in `lh_treasury_governance/Files/reference/group_wide/`, and running `pl_treasury_medallion_orchestrator`. All other Azure platform components remain deferred pending explicit approval.

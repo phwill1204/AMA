@@ -1,0 +1,192 @@
+{
+  "properties": {
+    "description": "End-to-end medallion run: Bronze (per region) -> Silver -> reconciliation gate -> Gold. No schedule; run on demand.",
+    "activities": [
+      {
+        "name": "For each region",
+        "type": "ForEach",
+        "dependsOn": [],
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.regions",
+            "type": "Expression"
+          },
+          "isSequential": true,
+          "activities": [
+            {
+              "name": "Bronze ingest region",
+              "type": "TridentNotebook",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.02:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "notebookId": "__NB_BRONZE_INGEST_ID__",
+                "workspaceId": "__BRONZE_WORKSPACE_ID__",
+                "parameters": {
+                  "region": {
+                    "value": {
+                      "value": "@item()",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "load_date": {
+                    "value": {
+                      "value": "@pipeline().parameters.load_date",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Silver transform",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "For each region",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "__NB_SILVER_TRANSFORM_ID__",
+          "workspaceId": "__SILVER_WORKSPACE_ID__",
+          "parameters": {
+            "silver_run_id": {
+              "value": {
+                "value": "@concat('silver-', pipeline().RunId)",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "Reconcile to group controls",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "Silver transform",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "__NB_GOVERNANCE_RECON_ID__",
+          "workspaceId": "__GOVERNANCE_WORKSPACE_ID__",
+          "parameters": {
+            "silver_run_id": {
+              "value": {
+                "value": "@activity('Silver transform').output.result.exitValue",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "pipeline_run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "fail_on_mismatch": {
+              "value": {
+                "value": "@pipeline().parameters.fail_on_mismatch",
+                "type": "Expression"
+              },
+              "type": "bool"
+            }
+          }
+        }
+      },
+      {
+        "name": "Gold publish",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "Reconcile to group controls",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "__NB_GOLD_PRODUCTS_ID__",
+          "workspaceId": "__GOLD_WORKSPACE_ID__",
+          "parameters": {
+            "silver_run_id": {
+              "value": {
+                "value": "@activity('Silver transform').output.result.exitValue",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "as_of_date": {
+              "value": {
+                "value": "@pipeline().parameters.as_of_date",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "regions": {
+        "type": "array",
+        "defaultValue": [
+          "Europe",
+          "MEA",
+          "Asia"
+        ]
+      },
+      "load_date": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "as_of_date": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "fail_on_mismatch": {
+        "type": "bool",
+        "defaultValue": true
+      }
+    }
+  }
+}

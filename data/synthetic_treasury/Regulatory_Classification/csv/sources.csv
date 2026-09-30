@@ -1,0 +1,12 @@
+﻿source_id,authority,topic,url,use
+SRC-01,European Commission,GDPR international transfers,https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/rules-international-data-transfers_en,"EEA free movement, adequacy, SCC, BCR and derogation framework."
+SRC-02,European Commission,GDPR adequacy decisions,https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en,Identify jurisdictions recognised as providing adequate protection.
+SRC-03,Swedish Authority for Privacy Protection (IMY),Transfers to third countries,https://www.imy.se/en/organisations/data-protection/this-applies-accordning-to-gdpr/transfer-of-data-to-a-third-country/,Swedish supervisory guidance for international personal-data transfers.
+SRC-04,European Union,Digital Operational Resilience Act,https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2554,"ICT location, resilience, recovery, audit, subcontracting and exit controls where DORA applies."
+SRC-05,ESMA,EMIR reporting,https://www.esma.europa.eu/data-reporting/emir-reporting,"Derivative reporting, validation and regulatory-reporting context."
+SRC-06,ESMA,MiFID II transaction reporting and record keeping,https://www.esma.europa.eu/document/guidelines-transaction-reporting-order-record-keeping-and-clock-synchronisation-under-mifid,"Order, transaction, decision, communication, timestamp and accessibility controls if in scope."
+SRC-07,Swedish Accounting Standards Board,Accounting record requirements,https://www.bfn.se/english/what-applies-to/branches/,Accessibility and retention considerations for Swedish accounting information.
+SRC-08,Microsoft,Fabric region availability,https://learn.microsoft.com/en-us/fabric/admin/region-availability,Sweden Central workload availability and regional limitations.
+SRC-09,Microsoft,Fabric Multi-Geo,https://learn.microsoft.com/en-us/fabric/admin/service-admin-premium-multi-geo,"Capacity placement, metadata, movement and cross-geography processing considerations."
+SRC-10,Microsoft,Microsoft Foundry data privacy,https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy,"Prompt, completion, stateful data and regional/Data Zone/Global processing behaviour."
+SRC-11,IFRS Foundation,IFRS 9 Financial Instruments,https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/,"Hedge designation, effectiveness and accounting evidence requirements."

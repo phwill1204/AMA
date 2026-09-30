@@ -1,0 +1,16 @@
+﻿control_id,control_domain,control_requirement,applies_to,suggested_evidence
+CTL-01,Data inventory,"Asset, field, purpose, owner, legal entity and country recorded",All,Purview catalog + classification register
+CTL-02,Transfer register,"Exporter, importer, destination, access location and transfer mechanism recorded",Personal data,Privacy transfer register
+CTL-03,Data minimisation,Agents receive governed views rather than raw finance tables,All agent access,Fabric views + API contracts
+CTL-04,Segregation of duties,"Proposal, approval and execution identities remain distinct",Funding and trading,Entra groups + workflow policy
+CTL-05,Immutable evidence,"Trade, approval, regulatory and audit records protected from alteration",Regulatory records,WORM/immutable storage + hashes
+CTL-06,Retention and legal hold,Retention is assigned by record and jurisdiction; holds override deletion,All records,Purview retention + archive
+CTL-07,DORA register,"Provider, subcontractor, function, location, criticality, RTO/RPO and exit plan maintained",If DORA applies,ICT third-party register
+CTL-08,Resilience testing,"Restore, failover, dependency and exit tests performed and evidenced",Critical treasury services,BCDR runbooks + test evidence
+CTL-09,EMIR validation,"Complete schema validation, reconciliation, rejection and correction workflow",Reportable derivatives,Regulatory reporting pipeline
+CTL-10,MiFID II scope gate,Legal determination records whether corporate treasury exemption applies,Orders and trades,Scope memorandum
+CTL-11,IFRS 9 designation,Hedge relationship documented at inception with effectiveness evidence,Hedge-accounted trades,Hedge accounting register
+CTL-12,Swedish archive,"Accounting records remain readable, retrievable and reproducible for authorities",Swedish accounting records,Immutable archive + export procedure
+CTL-13,Agent data boundary,"Prompt, grounding, state, telemetry and abuse-monitoring locations are approved",AI services,Foundry deployment policy
+CTL-14,Human approval,External trades and policy exceptions cannot execute without threshold approval,L3 agent actions,Policy engine + approval service
+CTL-15,Country legal gate,No production export from flagged countries before signed assessment,High/Very High countries,Deployment gate in CI/CD

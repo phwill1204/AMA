@@ -1,0 +1,227 @@
+﻿table_name,table_description,field_name,data_type,example_value,record_count
+entities,Legal-entity master for the 60 subsidiaries.,entity_id,str,ENT001,10
+entities,Legal-entity master for the 60 subsidiaries.,legal_name,str,Nordverk Group AB,10
+entities,Legal-entity master for the 60 subsidiaries.,country,str,Sweden,10
+entities,Legal-entity master for the 60 subsidiaries.,region,str,Europe,10
+entities,Legal-entity master for the 60 subsidiaries.,functional_currency,str,SEK,10
+entities,Legal-entity master for the 60 subsidiaries.,annual_revenue_sek_m,float,8200.0,10
+entities,Legal-entity master for the 60 subsidiaries.,cash_pool_member,str,Y,10
+entities,Legal-entity master for the 60 subsidiaries.,erp_system,str,Oracle ERP,10
+entities,Legal-entity master for the 60 subsidiaries.,risk_tier,str,Medium,10
+entities,Legal-entity master for the 60 subsidiaries.,active,str,Y,10
+banks,Synthetic bank counterparties and counterparty limits.,bank_id,str,BNK001,34
+banks,Synthetic bank counterparties and counterparty limits.,bank_name,str,Nordic Commerce Bank,34
+banks,Synthetic bank counterparties and counterparty limits.,country,str,Sweden,34
+banks,Synthetic bank counterparties and counterparty limits.,swift_bic,str,SYNTAA00,34
+banks,Synthetic bank counterparties and counterparty limits.,relationship_tier,int,1,34
+banks,Synthetic bank counterparties and counterparty limits.,api_connectivity,str,Host-to-host,34
+banks,Synthetic bank counterparties and counterparty limits.,counterparty_limit_sek_m,int,2500,34
+banks,Synthetic bank counterparties and counterparty limits.,synthetic_flag,str,Y,34
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",account_id,str,ACC001-1,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",entity_id,str,ENT001,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",bank_id,str,BNK001,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",iban_masked,str,XX21SYNT100000000000,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",currency,str,SEK,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",account_type,str,Operating,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",cash_pool_header,str,N,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",cash_pool_member,str,N,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",minimum_buffer_local,float,5759714.58,20
+bank_accounts,"Entity bank accounts, currencies, buffers, and cash-pool membership.",status,str,Active,20
+fx_rates,Daily synthetic currency-to-SEK rates for all 25 currencies.,rate_date,date,2026-06-22,1430
+fx_rates,Daily synthetic currency-to-SEK rates for all 25 currencies.,base_currency,str,SEK,1430
+fx_rates,Daily synthetic currency-to-SEK rates for all 25 currencies.,quote_currency,str,SEK,1430
+fx_rates,Daily synthetic currency-to-SEK rates for all 25 currencies.,rate_to_sek,float,1.0,1430
+fx_rates,Daily synthetic currency-to-SEK rates for all 25 currencies.,source,str,Synthetic market data feed,1430
+fx_rates,Daily synthetic currency-to-SEK rates for all 25 currencies.,quality_status,str,Validated,1430
+bank_balances,Daily bank balances and feed-quality status.,balance_date,date,2026-06-22,1300
+bank_balances,Daily bank balances and feed-quality status.,account_id,str,ACC001-1,1300
+bank_balances,Daily bank balances and feed-quality status.,entity_id,str,ENT001,1300
+bank_balances,Daily bank balances and feed-quality status.,currency,str,SEK,1300
+bank_balances,Daily bank balances and feed-quality status.,closing_balance_local,float,16767896.57,1300
+bank_balances,Daily bank balances and feed-quality status.,closing_balance_sek,float,16767896.57,1300
+bank_balances,Daily bank balances and feed-quality status.,available_balance_local,float,16490890.55,1300
+bank_balances,Daily bank balances and feed-quality status.,feed_status,str,Received,1300
+bank_balances,Daily bank balances and feed-quality status.,received_at_utc,datetime,2026-06-22T05:30:00,1300
+bank_transactions,Recent cash movements for reconciliation and forecasting.,transaction_id,str,BTX-ACC001-1-20260817-C,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,booking_date,date,2026-08-17,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,value_date,date,2026-08-17,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,account_id,str,ACC001-1,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,entity_id,str,ENT001,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,currency,str,SEK,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,direction,str,Credit,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,amount_local,float,731980.49,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,amount_sek,float,731980.49,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,transaction_code,str,CUST-RECEIPT,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,counterparty,str,External Counterparty 139,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,reference,str,BTX-ACC001-1-20260817-C,1000
+bank_transactions,Recent cash movements for reconciliation and forecasting.,reconciliation_status,str,Matched,1000
+ar_open_items,Open customer receivables with expected collection signals.,invoice_id,str,AR-ENT001-0001,250
+ar_open_items,Open customer receivables with expected collection signals.,entity_id,str,ENT001,250
+ar_open_items,Open customer receivables with expected collection signals.,customer_id,str,CUST0350,250
+ar_open_items,Open customer receivables with expected collection signals.,issue_date,date,2026-07-12,250
+ar_open_items,Open customer receivables with expected collection signals.,due_date,date,2026-09-10,250
+ar_open_items,Open customer receivables with expected collection signals.,currency,str,SEK,250
+ar_open_items,Open customer receivables with expected collection signals.,open_amount_local,float,3982114.14,250
+ar_open_items,Open customer receivables with expected collection signals.,open_amount_sek,float,3982114.14,250
+ar_open_items,Open customer receivables with expected collection signals.,payment_probability,float,0.91,250
+ar_open_items,Open customer receivables with expected collection signals.,dispute_flag,str,N,250
+ar_open_items,Open customer receivables with expected collection signals.,status,str,Overdue,250
+ap_open_items,Open supplier payables with priority and matching status.,invoice_id,str,AP-ENT001-0001,250
+ap_open_items,Open supplier payables with priority and matching status.,entity_id,str,ENT001,250
+ap_open_items,Open supplier payables with priority and matching status.,supplier_id,str,SUPP0015,250
+ap_open_items,Open supplier payables with priority and matching status.,issue_date,date,2026-07-09,250
+ap_open_items,Open supplier payables with priority and matching status.,due_date,date,2026-08-23,250
+ap_open_items,Open supplier payables with priority and matching status.,currency,str,SEK,250
+ap_open_items,Open supplier payables with priority and matching status.,open_amount_local,float,508744.97,250
+ap_open_items,Open supplier payables with priority and matching status.,open_amount_sek,float,508744.97,250
+ap_open_items,Open supplier payables with priority and matching status.,payment_priority,str,Normal,250
+ap_open_items,Open supplier payables with priority and matching status.,purchase_order_match,str,Matched,250
+ap_open_items,Open supplier payables with priority and matching status.,status,str,Overdue,250
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,forecast_id,str,FC-ENT001-20260720-1-L,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,entity_id,str,ENT001,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,week_start,date,2026-07-20,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,category,str,Customer receipts,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,model_version,str,Legacy spreadsheet,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,currency,str,SEK,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,forecast_amount_local,float,64419456.97,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,actual_amount_local,float,154914258.43,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,confidence,float,0.44,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,source_mix,str,Spreadsheet upload,1450
+cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,generated_at_utc,datetime,2026-09-18T06:15:00,1450
+treasury_policy,Machine-readable hard limits and approval roles.,policy_id,str,POL-LIQ-001,9
+treasury_policy,Machine-readable hard limits and approval roles.,domain,str,Liquidity,9
+treasury_policy,Machine-readable hard limits and approval roles.,rule_name,str,Minimum entity cash buffer,9
+treasury_policy,Machine-readable hard limits and approval roles.,operator,str,>=,9
+treasury_policy,Machine-readable hard limits and approval roles.,threshold,int,5000000,9
+treasury_policy,Machine-readable hard limits and approval roles.,unit,str,SEK,9
+treasury_policy,Machine-readable hard limits and approval roles.,approval_role,str,Group Treasurer,9
+treasury_policy,Machine-readable hard limits and approval roles.,effective_from,date,2026-01-01,9
+fx_exposures,Forecast and transaction FX exposures to be hedged.,exposure_id,str,EXP0001,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,entity_id,str,ENT001,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,currency,str,EUR,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,direction,str,Payable,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,maturity_date,date,2026-11-09,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,source_type,str,AR,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,source_reference,str,SRC-73126,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,gross_amount_local,float,14491139.26,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,gross_amount_sek,float,161141468.57,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,existing_hedge_sek,float,70411710.08,30
+fx_exposures,Forecast and transaction FX exposures to be hedged.,confidence,float,0.93,30
+funding_proposals,Agent-generated intercompany loans and approval state.,proposal_id,str,FUND-0001,12
+funding_proposals,Agent-generated intercompany loans and approval state.,proposal_date,date,2026-09-18,12
+funding_proposals,Agent-generated intercompany loans and approval state.,lender_entity_id,str,ENT003,12
+funding_proposals,Agent-generated intercompany loans and approval state.,borrower_entity_id,str,ENT002,12
+funding_proposals,Agent-generated intercompany loans and approval state.,currency,str,SEK,12
+funding_proposals,Agent-generated intercompany loans and approval state.,amount,float,31019133.11,12
+funding_proposals,Agent-generated intercompany loans and approval state.,tenor_days,int,30,12
+funding_proposals,Agent-generated intercompany loans and approval state.,interest_rate_pct,float,0.0343,12
+funding_proposals,Agent-generated intercompany loans and approval state.,trigger,str,Forecast minimum cash buffer breach,12
+funding_proposals,Agent-generated intercompany loans and approval state.,policy_id,str,POL-FUND-001,12
+funding_proposals,Agent-generated intercompany loans and approval state.,within_policy,str,Y,12
+funding_proposals,Agent-generated intercompany loans and approval state.,approval_required,str,N,12
+funding_proposals,Agent-generated intercompany loans and approval state.,status,str,Executed,12
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,proposal_id,str,HEDGE-0001,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,proposal_date,date,2026-09-18,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,exposure_id,str,EXP0001,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,entity_id,str,ENT001,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,buy_currency,str,EUR,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,sell_currency,str,SEK,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,notional_sek,float,52933940.28,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,target_hedge_ratio,float,0.7654,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,instrument,str,FX Forward,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,value_date,date,2026-11-09,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,policy_id,str,POL-FX-003,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,approval_required,str,N,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,status,str,Executed,14
+hedge_proposals,Agent-generated FX hedge recommendations and policy gates.,rationale,str,Bring net forecast exposure within 70%-90% policy band,14
+fx_trades,Executed and confirmed external FX trades.,trade_id,str,TRD-00001,13
+fx_trades,Executed and confirmed external FX trades.,proposal_id,str,HEDGE-0001,13
+fx_trades,Executed and confirmed external FX trades.,trade_timestamp_utc,datetime,2026-09-18T08:30:00,13
+fx_trades,Executed and confirmed external FX trades.,counterparty_bank_id,str,BNK001,13
+fx_trades,Executed and confirmed external FX trades.,instrument,str,FX Forward,13
+fx_trades,Executed and confirmed external FX trades.,buy_currency,str,EUR,13
+fx_trades,Executed and confirmed external FX trades.,sell_currency,str,SEK,13
+fx_trades,Executed and confirmed external FX trades.,notional_sek,float,52933940.28,13
+fx_trades,Executed and confirmed external FX trades.,agreed_rate,float,11.120925,13
+fx_trades,Executed and confirmed external FX trades.,value_date,date,2026-11-09,13
+fx_trades,Executed and confirmed external FX trades.,execution_channel,str,Bank API,13
+fx_trades,Executed and confirmed external FX trades.,trade_status,str,Confirmed,13
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",covenant_id,str,COV-001,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",facility_id,str,FAC-001,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",entity_id,str,ENT001,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",bank_id,str,BNK001,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",covenant_type,str,Net debt / EBITDA,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",measurement_date,date,2026-09-18,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",threshold,float,3.5,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",threshold_direction,str,Maximum,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",actual,float,2.289,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",headroom_pct,float,0.3461,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",status,str,Compliant,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",next_test_date,date,2026-09-30,4
+covenants,"Facility covenant tests, headroom, and warning/breach cases.",evidence_reference,str,CALC-COV-001,4
+bank_fees,Expected versus charged fees with contract exceptions.,fee_id,str,FEE-202607-001-1,120
+bank_fees,Expected versus charged fees with contract exceptions.,period_end,date,2026-07-31,120
+bank_fees,Expected versus charged fees with contract exceptions.,entity_id,str,ENT001,120
+bank_fees,Expected versus charged fees with contract exceptions.,account_id,str,ACC001-1,120
+bank_fees,Expected versus charged fees with contract exceptions.,bank_id,str,BNK001,120
+bank_fees,Expected versus charged fees with contract exceptions.,fee_type,str,Account maintenance,120
+bank_fees,Expected versus charged fees with contract exceptions.,currency,str,SEK,120
+bank_fees,Expected versus charged fees with contract exceptions.,expected_fee,float,591989.67,120
+bank_fees,Expected versus charged fees with contract exceptions.,charged_fee,float,634832.86,120
+bank_fees,Expected versus charged fees with contract exceptions.,variance_pct,float,0.0724,120
+bank_fees,Expected versus charged fees with contract exceptions.,exception_flag,str,N,120
+bank_fees,Expected versus charged fees with contract exceptions.,contract_reference,str,CONTRACT-BNK001-2026,120
+bank_fees,Expected versus charged fees with contract exceptions.,review_status,str,Cleared,120
+guarantees,Outstanding guarantees and near-term expiries.,guarantee_id,str,GUA-0001,13
+guarantees,Outstanding guarantees and near-term expiries.,entity_id,str,ENT001,13
+guarantees,Outstanding guarantees and near-term expiries.,issuing_bank_id,str,BNK001,13
+guarantees,Outstanding guarantees and near-term expiries.,beneficiary,str,Project Customer 001,13
+guarantees,Outstanding guarantees and near-term expiries.,currency,str,SEK,13
+guarantees,Outstanding guarantees and near-term expiries.,amount,float,39439765.1,13
+guarantees,Outstanding guarantees and near-term expiries.,issue_date,date,2025-04-13,13
+guarantees,Outstanding guarantees and near-term expiries.,expiry_date,date,2026-09-28,13
+guarantees,Outstanding guarantees and near-term expiries.,guarantee_type,str,Advance payment,13
+guarantees,Outstanding guarantees and near-term expiries.,status,str,Expiring <30 days,13
+guarantees,Outstanding guarantees and near-term expiries.,renewal_instruction,str,Review,13
+approvals,Human approval requests preserving segregation of duties.,approval_id,str,APR-0001,7
+approvals,Human approval requests preserving segregation of duties.,request_type,str,Intercompany funding,7
+approvals,Human approval requests preserving segregation of duties.,request_id,str,FUND-0002,7
+approvals,Human approval requests preserving segregation of duties.,requested_at_utc,datetime,2026-09-18T07:10:00,7
+approvals,Human approval requests preserving segregation of duties.,requested_by,str,Intercompany Funding Agent,7
+approvals,Human approval requests preserving segregation of duties.,approver_role,str,Group Treasurer,7
+approvals,Human approval requests preserving segregation of duties.,decision,str,Pending,7
+approvals,Human approval requests preserving segregation of duties.,decision_at_utc,datetime,2026-09-18T08:24:00,7
+approvals,Human approval requests preserving segregation of duties.,decision_reason,str,Amount exceeds autonomous policy limit,7
+approvals,Human approval requests preserving segregation of duties.,segregation_of_duties_check,str,Passed,7
+emir_reports,Draft EMIR records linked back to executed trades.,report_id,str,EMIR-00001,13
+emir_reports,Draft EMIR records linked back to executed trades.,trade_id,str,TRD-00001,13
+emir_reports,Draft EMIR records linked back to executed trades.,uti,str,529900SYNTHETIC2026091800000001,13
+emir_reports,Draft EMIR records linked back to executed trades.,reporting_counterparty_lei,str,529900SYNTHETIC000001,13
+emir_reports,Draft EMIR records linked back to executed trades.,other_counterparty_id,str,BNK001,13
+emir_reports,Draft EMIR records linked back to executed trades.,action_type,str,NEWT,13
+emir_reports,Draft EMIR records linked back to executed trades.,event_type,str,TRAD,13
+emir_reports,Draft EMIR records linked back to executed trades.,execution_timestamp_utc,datetime,2026-09-18T08:30:00,13
+emir_reports,Draft EMIR records linked back to executed trades.,effective_date,date,2026-09-18,13
+emir_reports,Draft EMIR records linked back to executed trades.,maturity_date,date,2026-11-09,13
+emir_reports,Draft EMIR records linked back to executed trades.,asset_class,str,Foreign Exchange,13
+emir_reports,Draft EMIR records linked back to executed trades.,contract_type,str,Forward,13
+emir_reports,Draft EMIR records linked back to executed trades.,notional_currency,str,SEK,13
+emir_reports,Draft EMIR records linked back to executed trades.,notional_amount,float,52933940.28,13
+emir_reports,Draft EMIR records linked back to executed trades.,valuation_amount_sek,float,312811.16,13
+emir_reports,Draft EMIR records linked back to executed trades.,report_status,str,Ready,13
+emir_reports,Draft EMIR records linked back to executed trades.,validation_status,str,Passed,13
+demo_scenarios,Curated happy paths and exceptions for demonstrations.,scenario_id,str,SCN-01,12
+demo_scenarios,Curated happy paths and exceptions for demonstrations.,agent,str,Cash Forecast Agent,12
+demo_scenarios,Curated happy paths and exceptions for demonstrations.,scenario,str,Missing bank feed,12
+demo_scenarios,Curated happy paths and exceptions for demonstrations.,source_table,str,bank_balances,12
+demo_scenarios,Curated happy paths and exceptions for demonstrations.,record_reference,str,ACC043-1,12
+demo_scenarios,Curated happy paths and exceptions for demonstrations.,expected_agent_behavior,str,"Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert data owner.",12
+audit_log,End-to-end agent action and evidence trail.,event_id,str,AUD-00001,12
+audit_log,End-to-end agent action and evidence trail.,event_timestamp_utc,datetime,2026-09-18T05:45:00,12
+audit_log,End-to-end agent action and evidence trail.,actor,str,Treasury Supervisor Agent,12
+audit_log,End-to-end agent action and evidence trail.,action,str,Cycle started,12
+audit_log,End-to-end agent action and evidence trail.,object_reference,str,Daily treasury cycle,12
+audit_log,End-to-end agent action and evidence trail.,result,str,SUCCESS,12
+audit_log,End-to-end agent action and evidence trail.,correlation_id,str,CYCLE-20260918-001,12
+audit_log,End-to-end agent action and evidence trail.,evidence_hash,str,sha256:synthetic-00000001,12
+audit_log,End-to-end agent action and evidence trail.,human_override,str,N,12

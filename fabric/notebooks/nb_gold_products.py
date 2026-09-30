@@ -1,0 +1,243 @@
+# Gold publication: curated, agent-ready treasury data products.
+# Default lakehouse: lh_treasury_gold (Treasury-Gold-PoV)
+# Reads conformed Silver tables and publishes business-level Delta tables. The SQL analytics
+# endpoint of lh_treasury_gold and the wh_treasury_gold views (fabric/sql) expose them to agents and Power BI.
+
+# %% [parameters]
+silver_workspace_id = "__SILVER_WORKSPACE_ID__"
+silver_lakehouse_id = "__SILVER_LAKEHOUSE_ID__"
+silver_run_id = ""
+as_of_date = ""
+horizon_days = 30
+
+# %%
+import datetime
+import json
+import uuid
+
+from pyspark.sql import Window
+from pyspark.sql import functions as F
+
+run_at = datetime.datetime.now(datetime.timezone.utc)
+gold_run_id = f"gold-{run_at:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}"
+
+
+def silver(table):
+    path = f"abfss://{silver_workspace_id}@onelake.dfs.fabric.microsoft.com/{silver_lakehouse_id}/Tables/silver_{table}"
+    return spark.read.format("delta").load(path)
+
+
+entities = silver("entities")
+banks = silver("banks")
+accounts = silver("bank_accounts")
+balances = silver("bank_balances")
+ar = silver("ar_open_items")
+ap = silver("ap_open_items")
+forecasts = silver("cash_forecasts")
+fx_rates = silver("fx_rates")
+exposures = silver("fx_exposures")
+policies = silver("treasury_policy")
+hedges = silver("hedge_proposals")
+trades = silver("fx_trades")
+covenants = silver("covenants")
+fees = silver("bank_fees")
+guarantees = silver("guarantees")
+emir = silver("emir_reports")
+
+if not as_of_date:
+    as_of_date = str(balances.agg(F.max("balance_date")).first()[0])
+as_of = F.lit(as_of_date).cast("date")
+horizon_end = F.date_add(as_of, int(horizon_days))
+
+
+def policy_threshold(policy_id, default):
+    row = policies.filter(F.col("policy_id") == policy_id).select("threshold").first()
+    return float(row[0]) if row and row[0] is not None else default
+
+
+MIN_HEDGE = policy_threshold("POL-FX-001", 0.7)
+MAX_HEDGE = policy_threshold("POL-FX-002", 0.9)
+BANK_UTILISATION_LIMIT = policy_threshold("POL-CP-001", 0.8)
+COVENANT_EARLY_WARNING = policy_threshold("POL-COV-001", 0.15)
+FEE_TOLERANCE = policy_threshold("POL-FEE-001", 0.1)
+
+# Latest validated rate to SEK per currency on or before the as-of date; SEK is the reporting currency.
+rate_window = Window.partitionBy("base_currency").orderBy(F.col("rate_date").desc())
+latest_rates = (
+    fx_rates.filter((F.col("rate_date") <= as_of) & (F.lower("quality_status") == "validated"))
+    .withColumn("rn", F.row_number().over(rate_window))
+    .filter("rn = 1")
+    .select(F.col("base_currency").alias("currency"), F.col("rate_to_sek"))
+    .unionByName(spark.createDataFrame([("SEK", 1.0)], "currency string, rate_to_sek double")
+                 .withColumn("rate_to_sek", F.col("rate_to_sek").cast("decimal(28,6)")))
+    .dropDuplicates(["currency"])
+)
+
+published = []
+
+
+def nullif(col, value):
+    return F.when(col != value, col)
+
+
+def publish(name, df, description):
+    out = df.withColumn("as_of_date", as_of).withColumn("gold_run_id", F.lit(gold_run_id)) \
+        .withColumn("source_silver_run_id", F.lit(silver_run_id or None).cast("string")) \
+        .withColumn("published_at_utc", F.lit(run_at).cast("timestamp"))
+    out.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(name)
+    published.append({"table": name, "rows": out.count(), "description": description})
+
+
+# %% Conformed dimensions
+publish("dim_entity", entities.select(
+    "entity_id", "legal_name", "country", "region", "functional_currency", "annual_revenue_sek_m",
+    "cash_pool_member", "erp_system", "risk_tier", "active"), "Legal entity dimension (60 subsidiaries).")
+
+publish("dim_bank", banks.select(
+    "bank_id", "bank_name", "country", "swift_bic", "relationship_tier", "api_connectivity",
+    (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).cast("decimal(28,2)").alias("counterparty_limit_sek")),
+    "Relationship bank dimension with counterparty limits in SEK.")
+
+# %% Liquidity
+fact_liquidity_daily = balances.groupBy("balance_date", "entity_id").agg(
+    F.sum("closing_balance_sek").alias("closing_balance_sek"),
+    F.sum(F.when(F.lower("feed_status") == "received", F.col("available_balance_local") *
+                 (F.col("closing_balance_sek") / nullif(F.col("closing_balance_local"), F.lit(0))))).alias("available_balance_sek"),
+    F.count("*").alias("account_count"),
+    F.sum(F.when(F.lower("feed_status") != "received", 1).otherwise(0)).alias("stale_account_count"),
+)
+publish("fact_liquidity_daily", fact_liquidity_daily, "Daily closing cash by entity in SEK with feed completeness.")
+
+latest_received = (
+    balances.filter((F.col("balance_date") <= as_of) & (F.lower("feed_status") == "received"))
+    .withColumn("rn", F.row_number().over(Window.partitionBy("account_id").orderBy(F.col("balance_date").desc())))
+    .filter("rn = 1")
+)
+cash = latest_received.groupBy("entity_id").agg(
+    F.sum("closing_balance_sek").alias("cash_sek"),
+    F.min("balance_date").alias("oldest_balance_used"),
+)
+stale = balances.filter((F.col("balance_date") == as_of) & (F.lower("feed_status") != "received")) \
+    .groupBy("entity_id").agg(F.count("*").alias("stale_accounts"),
+                              F.concat_ws(",", F.collect_set("account_id")).alias("stale_account_ids"))
+ar_in = ar.filter((F.col("due_date") <= horizon_end) & (F.upper("dispute_flag") != "Y")) \
+    .groupBy("entity_id").agg(F.sum(F.col("open_amount_sek") * F.col("payment_probability")).alias("ar_expected_sek"))
+ar_disputed = ar.filter(F.upper("dispute_flag") == "Y").groupBy("entity_id") \
+    .agg(F.sum("open_amount_sek").alias("ar_disputed_sek"))
+ap_out = ap.filter(F.col("due_date") <= horizon_end).groupBy("entity_id") \
+    .agg(F.sum("open_amount_sek").alias("ap_due_sek"))
+buffers = accounts.join(latest_rates, "currency", "left").groupBy("entity_id").agg(
+    F.sum(F.col("minimum_buffer_local") * F.coalesce(F.col("rate_to_sek"), F.lit(0))).alias("minimum_buffer_sek"))
+
+position = (
+    entities.select("entity_id", "legal_name", "region", "functional_currency")
+    .join(cash, "entity_id", "left").join(stale, "entity_id", "left").join(ar_in, "entity_id", "left")
+    .join(ar_disputed, "entity_id", "left").join(ap_out, "entity_id", "left").join(buffers, "entity_id", "left")
+    .fillna(0, ["cash_sek", "stale_accounts", "ar_expected_sek", "ar_disputed_sek", "ap_due_sek", "minimum_buffer_sek"])
+    .withColumn("horizon_days", F.lit(int(horizon_days)))
+    .withColumn("projected_cash_sek", F.col("cash_sek") + F.col("ar_expected_sek") - F.col("ap_due_sek"))
+    .withColumn("headroom_to_buffer_sek", F.col("projected_cash_sek") - F.col("minimum_buffer_sek"))
+    .withColumn("liquidity_status", F.when(F.col("headroom_to_buffer_sek") < 0, "Shortfall")
+                .when(F.col("headroom_to_buffer_sek") < F.col("minimum_buffer_sek") * 0.25, "Watch").otherwise("Healthy"))
+    .withColumn("data_confidence", F.when(F.col("stale_accounts") > 0, "Reduced - stale bank feed").otherwise("High"))
+)
+publish("liquidity_position_entity", position,
+        "As-of liquidity per entity: cash + expected AR - AP due within horizon versus minimum buffer.")
+
+# %% Forecast accuracy
+accuracy = (
+    forecasts.filter(F.col("actual_amount_local").isNotNull())
+    .withColumn("error_local", F.col("forecast_amount_local") - F.col("actual_amount_local"))
+    .withColumn("abs_error_local", F.abs("error_local"))
+    .withColumn("abs_pct_error", F.when(F.col("actual_amount_local") != 0,
+                                        F.col("abs_error_local") / F.abs("actual_amount_local")))
+    .select("forecast_id", "entity_id", "week_start", "category", "model_version", "currency",
+            "forecast_amount_local", "actual_amount_local", "error_local", "abs_error_local", "abs_pct_error", "confidence")
+)
+publish("fact_cash_forecast_accuracy", accuracy, "Forecast versus actual per entity, week and category.")
+
+model_accuracy = accuracy.groupBy("model_version", "category").agg(
+    F.count("*").alias("observations"),
+    (F.sum("abs_error_local") / F.sum(F.abs("actual_amount_local"))).alias("wape"),
+    F.avg("abs_pct_error").alias("mape"),
+    (F.sum("error_local") / F.sum(F.abs("actual_amount_local"))).alias("bias"),
+)
+publish("agg_forecast_model_accuracy", model_accuracy, "WAPE, MAPE and bias comparing legacy and agent forecast models.")
+
+# %% FX hedging
+executed_hedges = hedges.filter(F.lower("status") == "executed").groupBy("exposure_id") \
+    .agg(F.sum("notional_sek").alias("new_hedge_sek"))
+pending_hedges = hedges.filter(F.lower("status") != "executed").groupBy("exposure_id") \
+    .agg(F.sum("notional_sek").alias("pending_hedge_sek"))
+hedge_coverage = (
+    exposures.join(executed_hedges, "exposure_id", "left").join(pending_hedges, "exposure_id", "left")
+    .fillna(0, ["new_hedge_sek", "pending_hedge_sek"])
+    .groupBy("entity_id", "currency", "direction")
+    .agg(F.sum(F.abs("gross_amount_sek")).alias("gross_exposure_sek"),
+         F.sum(F.col("existing_hedge_sek") + F.col("new_hedge_sek")).alias("hedged_sek"),
+         F.sum("pending_hedge_sek").alias("pending_hedge_sek"),
+         F.min("maturity_date").alias("next_maturity"))
+    .withColumn("hedge_ratio", F.col("hedged_sek") / nullif(F.col("gross_exposure_sek"), F.lit(0)))
+    .withColumn("policy_min", F.lit(MIN_HEDGE)).withColumn("policy_max", F.lit(MAX_HEDGE))
+    .withColumn("policy_status", F.when(F.col("hedge_ratio") < MIN_HEDGE, "Under-hedged")
+                .when(F.col("hedge_ratio") > MAX_HEDGE, "Over-hedged").otherwise("Within policy"))
+)
+publish("fx_hedge_coverage", hedge_coverage, "Hedge ratio per entity and currency versus policy band.")
+
+# %% Counterparty exposure
+deposits = latest_received.join(accounts.select("account_id", "bank_id"), "account_id") \
+    .groupBy("bank_id").agg(F.sum("closing_balance_sek").alias("deposits_sek"))
+open_trades = trades.filter(F.col("value_date") >= as_of) \
+    .groupBy(F.col("counterparty_bank_id").alias("bank_id")).agg(F.sum("notional_sek").alias("fx_notional_sek"))
+live_guarantees = guarantees.filter(F.col("expiry_date") >= as_of).join(latest_rates, "currency", "left") \
+    .groupBy(F.col("issuing_bank_id").alias("bank_id")) \
+    .agg(F.sum(F.col("amount") * F.coalesce(F.col("rate_to_sek"), F.lit(0))).alias("guarantees_sek"))
+counterparty = (
+    banks.select("bank_id", "bank_name", "relationship_tier",
+                 (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).alias("limit_sek"))
+    .join(deposits, "bank_id", "left").join(open_trades, "bank_id", "left").join(live_guarantees, "bank_id", "left")
+    .fillna(0, ["deposits_sek", "fx_notional_sek", "guarantees_sek"])
+    .withColumn("total_exposure_sek", F.col("deposits_sek") + F.col("fx_notional_sek") + F.col("guarantees_sek"))
+    .withColumn("utilisation", F.col("total_exposure_sek") / nullif(F.col("limit_sek"), F.lit(0)))
+    .withColumn("limit_status", F.when(F.col("utilisation") > 1, "Limit breach")
+                .when(F.col("utilisation") > BANK_UTILISATION_LIMIT, "Above policy utilisation").otherwise("Within limit"))
+)
+publish("counterparty_exposure", counterparty, "Bank exposure (deposits, open FX, guarantees) versus counterparty limit.")
+
+# %% Covenants, fees, guarantees and regulatory reporting
+latest_cov = covenants.withColumn("rn", F.row_number().over(
+    Window.partitionBy("covenant_id").orderBy(F.col("measurement_date").desc()))).filter("rn = 1").drop("rn")
+publish("covenant_headroom", latest_cov.select(
+    "covenant_id", "facility_id", "entity_id", "bank_id", "covenant_type", "measurement_date", "threshold",
+    "threshold_direction", "actual", "headroom_pct", "status", "next_test_date", "evidence_reference",
+    F.when((F.col("headroom_pct") < 0) | (F.lower("status") == "breach"), "Breach")
+    .when(F.col("headroom_pct") < COVENANT_EARLY_WARNING, "Early warning").otherwise("Compliant").alias("derived_status"),
+    F.datediff("next_test_date", as_of).alias("days_to_next_test")),
+    "Latest covenant test per covenant with derived headroom status.")
+
+publish("bank_fee_exceptions", fees.filter(
+    (F.upper("exception_flag") == "Y") | (F.abs("variance_pct") > FEE_TOLERANCE)).select(
+    "fee_id", "period_end", "entity_id", "account_id", "bank_id", "fee_type", "currency", "expected_fee",
+    "charged_fee", (F.col("charged_fee") - F.col("expected_fee")).alias("overcharge_local"), "variance_pct",
+    "contract_reference", "review_status"),
+    "Bank fees outside tariff tolerance for recovery.")
+
+publish("guarantee_expiry", guarantees.join(latest_rates, "currency", "left").select(
+    "guarantee_id", "entity_id", "issuing_bank_id", "beneficiary", "guarantee_type", "currency", "amount",
+    (F.col("amount") * F.col("rate_to_sek")).alias("amount_sek"), "issue_date", "expiry_date", "status",
+    "renewal_instruction", F.datediff("expiry_date", as_of).alias("days_to_expiry"),
+    F.when(F.col("expiry_date") < as_of, "Expired").when(F.datediff("expiry_date", as_of) <= 30, "Renew now")
+    .when(F.datediff("expiry_date", as_of) <= 90, "Plan renewal").otherwise("No action").alias("expiry_bucket")),
+    "Guarantee book with days to expiry and renewal bucket.")
+
+publish("emir_submission_status", emir.select(
+    "report_id", "trade_id", "uti", "action_type", "event_type", "execution_timestamp_utc", "asset_class",
+    "contract_type", "notional_currency", "notional_amount", "valuation_amount_sek", "report_status",
+    "validation_status", F.datediff(as_of, F.to_date("execution_timestamp_utc")).alias("days_since_execution"),
+    F.when((F.lower("validation_status") != "passed") & (F.datediff(as_of, F.to_date("execution_timestamp_utc")) >= 1),
+           "Overdue - T+1").when(F.lower("validation_status") != "passed", "Pending validation")
+    .otherwise("Submitted").alias("submission_state")),
+    "EMIR derivative report status against the T+1 reporting deadline.")
+
+print(json.dumps({"gold_run_id": gold_run_id, "as_of_date": as_of_date, "published": published}, default=str, indent=2))
+notebookutils.notebook.exit(gold_run_id)

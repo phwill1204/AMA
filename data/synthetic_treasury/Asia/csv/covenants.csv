@@ -1,0 +1,5 @@
+﻿covenant_id,facility_id,entity_id,bank_id,covenant_type,measurement_date,threshold,threshold_direction,actual,headroom_pct,status,next_test_date,evidence_reference
+COV-003,FAC-002,ENT029,BNK003,Minimum liquidity,2026-09-18,1500.0,Minimum,1771.904,0.1813,Compliant,2026-09-30,CALC-COV-003
+COV-006,FAC-003,ENT032,BNK006,Minimum liquidity,2026-09-18,1500.0,Minimum,1610.055,0.0734,Compliant,2026-09-30,CALC-COV-006
+COV-009,FAC-005,ENT035,BNK009,Minimum liquidity,2026-09-18,1500.0,Minimum,2259.19,0.5061,Compliant,2026-09-30,CALC-COV-009
+COV-012,FAC-006,ENT028,BNK012,Minimum liquidity,2026-09-18,1500.0,Minimum,1478.0,-0.0147,Breach,2026-09-30,CALC-COV-012

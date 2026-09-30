@@ -1,0 +1,417 @@
+# Agentic Treasury and Cash Forecasting on Azure
+
+## 1. Executive architecture
+
+This is a production-grade reference architecture for a Swedish industrial group operating 60 entities, 40 banks and 25 currencies across Europe, MEA and Asia. Sweden Central is the primary processing and consolidation region. Regional landing zones are created only where a signed country assessment prevents raw data from being processed centrally.
+
+The most important design decision is the authority boundary:
+
+> **Agents analyse evidence and propose actions. Deterministic services validate policy, persist state, obtain approval, execute through the TMS/bank boundary, and reconcile.**
+
+Microsoft Fabric is the analytical system of insight. Azure SQL Database is the transaction and approval ledger. The existing treasury management system (TMS), bank APIs and SWIFT channels remain the systems of record for execution and settlement.
+
+```mermaid
+flowchart LR
+    S[ERP / AR / AP / payroll / banks / market data / TMS] --> I[Fabric Data Factory and governed ingestion]
+    I --> O[OneLake Bronze / Silver / Gold]
+    O --> M[Forecasting and treasury models]
+    M --> A[Foundry treasury agents]
+    O --> A
+    K[Policies / mandates / regulation in AI Search] --> A
+    A --> P[Structured proposal API]
+    P --> D[Deterministic policy engine]
+    D --> X[(Azure SQL workflow ledger)]
+    D --> G{Approval required?}
+    G -- No --> Q[Service Bus execution command]
+    G -- Yes --> H[Treasurer approval portal]
+    H --> X
+    X --> Q
+    Q --> E[Execution adapter through APIM]
+    E --> T[TMS / bank API / SWIFT]
+    T --> R[Reconciliation]
+    R --> X
+    R --> O
+    X --> W[Immutable evidence archive]
+    O --> B[Same-day liquidity and outcome dashboards]
+```
+
+## 2. Architecture planes
+
+| Plane | Responsibilities | Principal components | Must not do |
+|---|---|---|---|
+| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views | Fabric Data Factory, OneLake Lakehouse, Warehouse, Data Science/MLflow, semantic models, Power BI | Own approval state or execute trades |
+| Agent intelligence | Interpret evidence, explain exceptions, retrieve policy, draft proposals and reports | Microsoft Foundry projects and models, Azure AI Search | Change policy, approve a request, write authoritative workflow state or access bank endpoints |
+| Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps, Logic Apps Standard, Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
+| Integration and execution | Provide narrow interfaces to TMS, RFQ venues, banks, SWIFT and trade repositories | Separate tool and execution API Management gateways, execution adapters, Firewall, Key Vault certificates | Accept an unversioned, unauthorised or duplicate command |
+| Governance and operations | Identity, data governance, immutable evidence, security monitoring and SLOs | Entra ID, managed identities, Purview, immutable Storage, Azure Monitor, Application Insights, Sentinel | Store sensitive transaction payloads in ordinary application logs |
+
+## 3. Azure landing zone and environment structure
+
+Recommended management hierarchy:
+
+```text
+Tenant root
+├── Platform
+│   ├── Identity
+│   ├── Connectivity
+│   └── Management
+└── Treasury
+    ├── Treasury-Production
+    ├── Treasury-NonProduction
+    ├── Treasury-Data-Production
+    └── Treasury-Regional-Exceptions
+```
+
+Production and nonproduction use separate subscriptions, data stores, identities, keys and network boundaries. Production workloads use a hub-and-spoke network:
+
+- **Connectivity hub:** Azure Firewall Premium, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
+- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, Logic Apps integration and private endpoints.
+- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Foundry and Purview use Private Link where supported.
+- **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
+
+## 4. Data platform
+
+### 4.1 Source systems
+
+| Source | Typical content | Ingestion |
+|---|---|---|
+| ERP systems | General ledger, intercompany, purchase orders, journals | Fabric Data Factory connectors or self-hosted/VNet gateway |
+| AR/AP | Open invoices, due dates, disputes, payment priorities | Incremental pipelines and CDC where available |
+| Banks | Intraday statements, balances, transactions, fees | Bank APIs, SWIFT statement files, SFTP through approved adapters |
+| TMS | Positions, trades, confirmations, limits and settlements | Governed APIs/events through APIM |
+| Payroll and tax | Dated expected outflows | Minimised aggregate feeds; personal data excluded where possible |
+| Market data | FX rates, forward points, yield curves and volatility | Licensed provider API with usage and redistribution controls |
+| Policies and mandates | Limits, authorities, counterparties, instrument rules | Approved document store plus structured policy tables |
+| Regulatory sources | EMIR schemas, validation rules and guidance | Versioned regulatory knowledge store |
+
+### 4.2 OneLake medallion design
+
+- **Immutable landing:** every raw source payload is dual-written to independently protected immutable accounts in the primary and approved EU recovery regions. Both write receipts are recorded before processing.
+- **Bronze:** a rebuildable OneLake projection of source-aligned snapshots with ingestion timestamp, entity, source, country and quality status.
+- **Silver:** canonical treasury model with common currency, calendars, legal entities, bank accounts, AR/AP, cash movements, exposures, facilities and contracts.
+- **Gold:** 13-week cash forecast, daily liquidity, available cash, funding gaps/surpluses, net currency exposure, hedge coverage, covenant headroom, fee variance and regulatory extracts.
+
+Every record carries:
+
+- `entity_id`, `country`, `geography` and `data_residency_class`
+- source system, source record ID and ingestion timestamp
+- business date, value date and reporting currency
+- data-quality status and reconciliation status
+- sensitivity, retention class and permitted-agent-use classification
+- lineage and model/policy versions used by downstream decisions
+
+### 4.3 Same-day liquidity view
+
+The group view is produced through intraday micro-batches, not one overnight batch:
+
+1. Bank and TMS feeds arrive on an agreed regional schedule.
+2. A completeness service checks expected files/accounts and generates missing-feed alerts.
+3. Silver balances and movements are reconciled to the prior close and TMS.
+4. Gold liquidity is refreshed by entity, currency, bank and region.
+5. The semantic model exposes data-freshness and completeness alongside every balance.
+
+The dashboard must not present stale data as current. Each view shows source cutoff, missing accounts, unreconciled value and forecast confidence.
+
+## 5. Forecasting architecture
+
+The Cash Forecast Agent is not itself the forecasting model. Fabric Data Science produces forecasts; the agent interprets them and explains drivers.
+
+### 5.1 Model design
+
+- Forecast at **entity × currency × cash-flow category × week** for a rolling 13-week horizon.
+- Use a hierarchical ensemble combining:
+  - deterministic known flows from AR/AP, payroll, tax and debt schedules;
+  - time-series models for recurring flows;
+  - gradient-boosted models using seasonality, order book, invoice ageing and payment behaviour;
+  - entity/category fallback models where history is sparse.
+- Reconcile bottom-up entity forecasts to regional and group totals.
+- Generate P10/P50/P90 ranges and calibrated confidence, not only point estimates.
+- Track models, datasets, features and evaluation results with MLflow.
+
+### 5.2 Proving the 30-point improvement
+
+Define the baseline and target before model development:
+
+```text
+Weekly forecast accuracy = 1 - weighted absolute percentage error
+Accuracy uplift = agent-model accuracy - approved legacy baseline accuracy
+```
+
+Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling backtests that prevent future-data leakage. Promotion requires:
+
+- at least 30 percentage-point uplift against the frozen legacy baseline for the agreed weighted portfolio metric;
+- no material degradation for high-value entities;
+- controlled bias and calibrated prediction intervals;
+- documented override rates and override outcomes;
+- model-risk approval before champion promotion.
+
+## 6. Agent operating model
+
+| Agent | Inputs | Output | Autonomy | Deterministic guardrail |
+|---|---|---|---|---|
+| Cash Forecast | Forecast tables, actuals, quality signals and drivers | Explanation, confidence, anomaly and forecast-review recommendation | L4 analysis | Forecast generated and evaluated in Fabric; agent cannot alter actuals |
+| Intercompany Funding | Entity surplus/gap, pool rules, tax/legal constraints and facilities | Structured loan or sweep proposal | L3 within policy | Policy engine recalculates amount, tenor, entities, currency, authority and limits |
+| FX Hedging | Net exposure, existing hedges, policy bands, market data and counterparties | Hedge instrument, notional, tenor, rationale and confidence | L3 under threshold | Policy engine recomputes exposure and coverage; execution adapter enforces allowlist and idempotency |
+| Covenant and Fee | Facilities, financial measures, fee contracts and bank invoices | Alerts, evidence and dispute recommendations | L4 alerts | Covenant formula and contract comparison are deterministic and versioned |
+| Regulatory Reporting | Confirmed trades, lifecycle events, collateral and counterparty data | Validated EMIR/audit draft and exceptions | L4 drafts | Schema validator and reconciliation must pass before submission |
+| Treasury Supervisor | Cycle calendar and agent/workflow status | Coordinates work and escalates exceptions | No direct execution | Logic Apps owns the durable cycle and state transitions |
+
+Each agent emits a typed proposal:
+
+```json
+{
+  "proposalId": "immutable identifier",
+  "proposalType": "Funding | Hedge | Alert | RegulatoryDraft",
+  "entityIds": ["ENT001"],
+  "amounts": [{"currency": "EUR", "amount": 1000000}],
+  "evidenceReferences": ["versioned records"],
+  "modelVersion": "forecast model version",
+  "policyVersionRequested": "current version known to agent",
+  "dataAsOf": "source data watermark",
+  "confidence": 0.87,
+  "rationale": "human-readable explanation",
+  "expiresAt": "timestamp"
+}
+```
+
+The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true` and recalculates policy independently. It rejects stale `dataAsOf` watermarks. Agent confidence is displayed as context but is never an execution or approval gate.
+
+Agents are stateless per invocation. Foundry thread state and uploaded evidence are not used for durable business context. Azure SQL, OneLake and the immutable archive are the only durable context stores.
+
+## 7. Funding and FX execution
+
+### 7.1 Intercompany funding
+
+1. Fabric calculates projected entity cash gaps and surpluses after minimum buffers.
+2. The Funding Agent proposes donor, borrower, amount, currency, tenor and rationale.
+3. The policy engine checks legal-entity eligibility, cash pool, trapped cash, tax/legal restrictions, limits, tenor, rate and available balance.
+4. Azure SQL atomically reserves the required entity, currency and counterparty limits. Checks use **utilised plus reserved** amounts to prevent concurrent proposals consuming the same capacity.
+5. Azure SQL records a versioned proposal and policy decision.
+6. In-policy proposals can progress automatically if the policy explicitly permits it.
+7. Logic Apps issues an idempotent command to the TMS through the isolated execution APIM.
+8. TMS confirmation is reconciled to the proposal; only confirmed actions update Fabric. Reservations are converted to utilisation or released on reject, expiry or confirmed non-execution.
+
+### 7.2 FX hedge
+
+1. Fabric nets exposures by entity, currency and maturity bucket.
+2. The FX Agent proposes instrument, amount, tenor and eligible counterparties.
+3. A deterministic RFQ service requests and timestamps quotes from approved banks through the isolated execution gateway. The agent cannot select or alter dealer responses.
+4. Deterministic services recalculate exposure, hedge ratio, over-hedge risk, counterparty utilisation, reserved limits, instrument eligibility and notional threshold.
+5. Azure SQL atomically reserves the selected counterparty/entity/currency limit.
+6. Requests above the external-trade threshold enter `PendingTreasurerApproval`.
+7. The Treasurer portal shows proposal, underlying exposure, current and post-trade hedge ratio, complete RFQ quote set, independent mid benchmark, spread/slippage estimate, policy checks, model confidence and evidence.
+8. Approval is accepted only from a currently authorised Treasurer or named deputy using MFA. Authority, limit, effective dates and absences are versioned in an approval matrix.
+9. Agent-originated above-threshold proposals require a human exposure attestation distinct from the final approver. A second, higher notional threshold requires two human approvals.
+10. Approval is bound to the exact request version, selected quote ID, amount, quote expiry, data watermark and policy version.
+11. At dequeue, policy version, quote freshness, SSI version, available balance and reserved limits are checked again.
+12. Service Bus publishes a single idempotent execution command.
+13. The adapter calls the TMS/bank endpoint. Timeouts create an `UnknownExecutionState`; they never cause blind retry.
+14. Reconciliation queries the authoritative TMS/bank before retrying or closing the request.
+
+Standing settlement instructions are separately governed master data. SSI changes require a four-eyes process outside the agent proposal and can never be supplied or altered by an agent.
+
+An authorised Treasury Control role can activate a global **halt autonomous execution** switch. The switch blocks new execution commands but preserves reconciliation and regulatory reporting.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Proposed
+    Proposed --> RejectedByPolicy
+    Proposed --> Validated
+    Validated --> PendingTreasurerApproval: Above threshold
+    Validated --> ReadyToExecute: Within autonomous limit
+    Validated --> Expired: Data or quote expired
+    PendingTreasurerApproval --> ReadyToExecute: Approved exact version
+    PendingTreasurerApproval --> Rejected: Rejected
+    PendingTreasurerApproval --> Expired: Approval or quote expired
+    ReadyToExecute --> Expired: Policy, data or quote no longer current
+    ReadyToExecute --> Executing
+    Executing --> Confirmed
+    Executing --> PartiallyExecuted
+    Executing --> UnknownExecutionState: Timeout
+    UnknownExecutionState --> Confirmed: Reconciled as executed
+    UnknownExecutionState --> ReadyToExecute: Reconciled as not executed
+    UnknownExecutionState --> ManualInterventionRequired: Reconciliation time budget exceeded
+    PartiallyExecuted --> ManualInterventionRequired
+    Confirmed --> Settled
+    Confirmed --> SettlementFailed
+    SettlementFailed --> BreakOrCorrectionCase
+```
+
+## 8. Covenant, fee and guarantee monitoring
+
+- Covenant definitions are structured, versioned calculations; the agent explains results but does not calculate the authoritative ratio.
+- Early-warning thresholds are separate from legal breach thresholds.
+- Every alert includes facility, measurement date, source values, formula version, headroom, prior trend and evidence links.
+- Fee invoices are compared to contracted tariffs, volumes, minimums and negotiated spreads.
+- Exceptions create a case with estimated recoverable value and bank relationship owner.
+- Guarantee expiry monitoring starts at configurable lead times and records renewal/release decisions.
+
+## 9. Regulatory and accounting reporting
+
+The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records:
+
+- **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow.
+- **MiFID II:** enabled only after a legal scope determination; retain order, decision, execution, communication and clock-synchronisation evidence if applicable.
+- **DORA:** maintain ICT third-party register, criticality, subcontractors, processing locations, incidents, recovery tests and exit plans where an in-scope financial entity exists.
+- **GDPR:** purpose, lawful basis, minimisation, retention, data-subject class, transfer mechanism, DPIA and processor/subprocessor metadata.
+- **Swedish accounting:** authoritative vouchers and accounting records remain in an approved archive/system with readability, retrievability and retention controls.
+- **IFRS 9:** store hedge designation at inception, risk objective, hedged item/instrument, hedge ratio, effectiveness evidence, ineffectiveness, rebalancing, discontinuation and accounting entries.
+
+Regulatory output follows `Draft → Validated → Approved where required → Submitted → Acknowledged/Reconciled`. A rejected submission creates a correction case rather than silently changing the source trade.
+
+## 10. Security and governance
+
+### Identity and access
+
+- Entra groups separate Treasurer, Treasury Dealer, Treasury Operations, Model Risk, Auditor and Platform Operations.
+- Privileged roles use PIM, MFA and Conditional Access.
+- Each workload has a dedicated managed identity.
+- The agent identity can query approved data and submit proposals but has no approval or execution role.
+- Break-glass access is monitored, time-bound and excluded from normal workflows.
+
+### Data protection
+
+- Public network access is disabled for workload data services.
+- TLS 1.2 or later in transit; platform encryption at rest; CMK only where legal or risk requirements justify its operational cost.
+- Key Vault has RBAC, soft delete, purge protection and private access.
+- Logs exclude account numbers, full payment payloads, prompts and secrets.
+- Immutable storage retains policy decisions, approvals, payload hashes, acknowledgements and report evidence.
+
+### AI safety
+
+- Use regional or EU Data Zone model deployments; avoid Global deployment for restricted data.
+- Ground agents only on approved sources with document version and effective date.
+- Validate every tool request against a JSON schema.
+- Treat retrieved documents as untrusted data, not instructions.
+- Treat all external narrative fields—including remittance text, invoice descriptions, dispute notes and counterparty names—as untrusted data. Exclude or fence them before agent grounding.
+- Allowlist tools per agent and apply amount, entity and counterparty constraints in deterministic code.
+- Record prompt template, model, grounding references, tool calls and output hash without logging unnecessary sensitive content.
+
+## 11. Geographic topology
+
+### Default
+
+Raw data is processed in Sweden Central when the legal entity, contract and source-country assessment permits it. Separate Fabric workspaces and Purview collections maintain Europe, MEA, Asia and group governance boundaries without duplicating the full platform.
+
+### Restricted-country pattern
+
+For a country such as China or Vietnam where export approval is unresolved:
+
+1. Raw restricted data remains in an approved local or regional landing zone.
+2. Local pipelines classify, minimise, pseudonymise and aggregate it.
+3. Only approved fields cross the legal gateway.
+4. The central platform receives an export manifest, purpose, approval, schema and hash.
+5. Central agents cannot retrieve fields that were not approved for export.
+
+China may require a separate Azure China/21Vianet architecture and identity boundary; it cannot be treated as an ordinary Azure public-cloud region. A regional deployment is a legal exception pattern, not an automatic “Fabric per geography” design.
+
+## 12. Reliability and disaster recovery
+
+Target: **99.9% service availability, RTO 4 hours, RPO 1 hour**.
+
+| Component | Availability approach | Recovery approach |
+|---|---|---|
+| SQL workflow ledger | Business Critical zone redundancy | PITR and approved EU geo-secondary/failover group |
+| Service Bus | Premium zone redundancy | Provision the approved EU geo-secondary at creation; replay authoritative SQL state and reconcile with TMS/banks after promotion |
+| Container Apps | Minimum two replicas across zones | Redeploy from signed images and IaC in recovery region |
+| Logic Apps Standard | Zone-redundant plan and ZRS state | Redeploy definitions; restore state where supported; reconcile from SQL |
+| API Management | Multiple Premium units across zones | Redeploy/synchronise to approved EU recovery region |
+| Storage archive | ZRS and immutability | Approved geo-copy or independent immutable recovery copy |
+| AI Search | Three replicas | Second service; rebuild indexes from governed source |
+| Foundry | Timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
+| Fabric | Platform zone handling and reloadable definitions | Explicit exception: Sweden Central paired-region limitation requires tested rebuild/reload in an approved EU region |
+
+The execution plane must fail safely when Fabric or Foundry is unavailable. Existing approved actions can be reconciled, but no new action is inferred from stale or incomplete analytical data.
+
+The 99.9% target applies separately to defined user journeys, not to an unsupported multiplication of Azure service SLAs:
+
+- same-day liquidity view published with its completeness status;
+- proposal submitted and policy decision recorded;
+- above-threshold approval recorded;
+- approved execution command acknowledged by the TMS boundary.
+
+For each journey, the service-level design must calculate the composite availability of serial dependencies. TMS, bank, SWIFT, corporate WAN/ExpressRoute and human response are measured and reported separately from the Microsoft-controlled platform SLO. If the calculated platform path is below 99.9%, the target or serial dependency chain must be changed before production approval.
+
+Quarterly exercises cover:
+
+- missing bank feed and stale liquidity;
+- duplicate Service Bus delivery;
+- approval timeout or revoked Treasurer role;
+- bank timeout after a potentially successful trade;
+- SQL or zone failure;
+- Foundry outage and Search index staleness;
+- Fabric rebuild from authoritative sources;
+- rejected EMIR submission;
+- regional export gateway failure.
+- prompt-injection content in remittance or invoice narratives;
+- concurrent proposals competing for the same counterparty/entity limit;
+- partial fill, failed settlement and unresolved execution state;
+- global halt switch and deputy/dual-approval paths.
+
+## 13. Outcome measurement
+
+| Outcome | Metric | Evidence |
+|---|---|---|
+| Forecast accuracy +30 points | Weighted accuracy uplift versus frozen legacy baseline at 1/4/8/13 weeks | Forecast and actual snapshots, model versions and backtests |
+| Idle cash reduced by hundreds of millions | Average unrestricted cash above approved buffers, compared with baseline | Daily account balances, trapped-cash classification and executed funding |
+| Hedging cost down 15% | All-in spread, slippage, carry and avoidable over/under-hedge cost versus benchmark | Quotes, executions, forward points, policy coverage and settlements |
+| Same-day group liquidity | Percentage of expected accounts/entities loaded and reconciled by cutoff; data age | Feed calendar, ingestion times, completeness and reconciliation status |
+| Safe autonomy | Policy denial rate, approval rate, overrides, duplicates prevented and reconciliation breaks | SQL workflow ledger and immutable audit |
+| Operational efficiency | Cycle duration, manual touches and exception ageing | Distributed traces and case workflow |
+
+Benefits must not be inferred from agent activity counts. Each business outcome uses an agreed pre-production baseline and finance-approved calculation.
+
+## 14. Delivery roadmap
+
+### Phase 0 — control and data foundations
+
+- Confirm legal/regulatory scope, country gates and Fabric/Foundry data flows.
+- Establish landing zone, identity, network, Purview and immutable evidence.
+- Define canonical treasury model, data contracts and source ownership.
+- Freeze baseline measures for accuracy, idle cash and hedging cost.
+
+### Phase 1 — observe and forecast
+
+- Ingest bank, ERP and TMS data for selected pilot entities.
+- Deliver same-day liquidity with completeness and freshness.
+- Build and validate 13-week forecasts.
+- Deploy Cash Forecast and Covenant/Fee agents in read-only mode.
+
+### Phase 2 — propose with human control
+
+- Add policy engine, SQL ledger, Service Bus and approval portal.
+- Enable funding and hedge recommendations without execution.
+- Shadow current treasury decisions and measure false positives, overrides and forecast uplift.
+
+### Phase 3 — bounded execution
+
+- Enable automated intercompany funding within approved limits.
+- Enable under-threshold FX execution through the TMS.
+- Require Treasurer approval for all above-threshold external trades.
+- Run controlled failure, duplicate and reconciliation tests.
+
+### Phase 4 — regulatory and scale-out
+
+- Implement complete EMIR and IFRS 9 evidence flows.
+- Add remaining entities and banks by data-quality readiness.
+- Create regional landing zones only for unresolved legal gates.
+- Prove DR objectives and obtain operational and model-risk sign-off.
+
+## 15. Decisions still required before implementation
+
+1. Exact TMS, ERP, SWIFT service bureau, bank API and trade repository interfaces.
+2. Treasury policy thresholds by entity, instrument, currency, tenor and counterparty.
+3. Authoritative definition of the 30-point forecast uplift and 15% hedging-cost reduction.
+4. Approved EU disaster-recovery region and permitted replication datasets.
+5. Signed country assessments for High and Very High cross-border risks.
+6. Whether MiFID II and DORA apply to any legal entity or only counterparties.
+7. EMIR classification and reporting responsibility for each entity.
+8. RTO/RPO exception or remediation plan for Fabric in Sweden Central.
+9. Initial Fabric and APIM capacity validation in the target subscription.
+10. Model-risk governance, override authority and production promotion criteria.
+11. Composite SLO calculation for each critical user journey, including external-dependency exclusions.
+12. Approval authority matrix, deputy model, dual-approval threshold and human exposure-attestation role.
+13. Fabric tenant-level private networking implications and tenant home-region metadata.
+14. Validate Logic Apps Standard host storage with private endpoints and shared-key access disabled; retain a documented Durable Functions or protected-key fallback.
+
+The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. No Azure resources or infrastructure-as-code have been created.

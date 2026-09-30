@@ -1,0 +1,72 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "github-copilot",
+  "elements": [
+    {"type":"text","id":"title","x":40,"y":20,"width":1500,"height":70,"text":"Agentic Treasury Platform - Azure Reference Architecture","fontSize":28,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+    {"type":"rectangle","id":"sources-container","x":30,"y":100,"width":230,"height":720,"strokeColor":"#0078D4","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"sources-label","x":50,"y":115,"width":190,"height":45,"text":"Authoritative sources","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+    {"type":"rectangle","id":"sources-box","x":55,"y":180,"width":180,"height":250,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"sources-text","x":70,"y":200,"width":150,"height":190,"text":"ERP / AR / AP\nPayroll and tax\nBank APIs / SWIFT\nMarket data\nTMS positions\nPolicies and mandates","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"execution-box","x":55,"y":500,"width":180,"height":220,"strokeColor":"#D13438","backgroundColor":"#FDE7E9","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"execution-text","x":70,"y":520,"width":150,"height":170,"text":"Systems of record\n\nTMS\nBank execution\nSWIFT\nTrade repository\nAccounting","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+
+    {"type":"rectangle","id":"data-container","x":300,"y":100,"width":260,"height":720,"strokeColor":"#0078D4","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"data-label","x":325,"y":115,"width":210,"height":45,"text":"Data and insight plane","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+    {"type":"rectangle","id":"fabric-box","x":330,"y":180,"width":200,"height":320,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"fabric-text","x":345,"y":200,"width":170,"height":270,"text":"Microsoft Fabric\nSweden Central\n\nData Factory\nOneLake Bronze/Silver/Gold\nWarehouse\nData Science + MLflow\nSemantic models\nPower BI liquidity view","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"purview-box","x":330,"y":550,"width":200,"height":150,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"purview-text","x":345,"y":570,"width":170,"height":100,"text":"Microsoft Purview\nCatalog, lineage,\nclassification, labels,\nregional collections","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+
+    {"type":"rectangle","id":"ai-container","x":600,"y":100,"width":260,"height":720,"strokeColor":"#107C10","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"ai-label","x":625,"y":115,"width":210,"height":45,"text":"Agent intelligence plane","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+    {"type":"rectangle","id":"foundry-box","x":630,"y":180,"width":200,"height":350,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"foundry-text","x":645,"y":200,"width":170,"height":300,"text":"Microsoft Foundry\n\nCash Forecast Agent\nFunding Agent\nFX Hedging Agent\nCovenant & Fee Agent\nRegulatory Agent\nSupervisor Agent\n\nPropose and explain only","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"search-box","x":630,"y":580,"width":200,"height":130,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"search-text","x":645,"y":600,"width":170,"height":80,"text":"Azure AI Search\nApproved policies,\nprocedures and\nregulatory knowledge","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+
+    {"type":"rectangle","id":"control-container","x":900,"y":100,"width":330,"height":720,"strokeColor":"#F7630C","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"control-label","x":925,"y":115,"width":280,"height":45,"text":"Deterministic control plane","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+    {"type":"rectangle","id":"policy-box","x":930,"y":180,"width":270,"height":150,"strokeColor":"#F7630C","backgroundColor":"#FFF4CE","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"policy-text","x":945,"y":200,"width":240,"height":100,"text":"Container Apps\nPolicy engine + Data API\nSchema validation\nLimit recalculation\nExecution adapters","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"workflow-box","x":930,"y":365,"width":270,"height":150,"strokeColor":"#F7630C","backgroundColor":"#FFF4CE","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"workflow-text","x":945,"y":385,"width":240,"height":100,"text":"Logic Apps Standard\nDurable cycle, approval,\ntimeout, execution and\nreconciliation workflows","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"state-box","x":930,"y":550,"width":125,"height":160,"strokeColor":"#F7630C","backgroundColor":"#FFF4CE","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"state-text","x":940,"y":575,"width":105,"height":110,"text":"Azure SQL\n\nACID state\nApprovals\nIdempotency\nEvidence refs","fontSize":14,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"bus-box","x":1075,"y":550,"width":125,"height":160,"strokeColor":"#F7630C","backgroundColor":"#FFF4CE","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"bus-text","x":1085,"y":575,"width":105,"height":110,"text":"Service Bus\nPremium\n\nCommands\nEvents\nDead letters","fontSize":14,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+
+    {"type":"rectangle","id":"edge-container","x":1270,"y":100,"width":270,"height":720,"strokeColor":"#5C2D91","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"edge-label","x":1295,"y":115,"width":220,"height":45,"text":"Approval and integration","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+    {"type":"rectangle","id":"portal-box","x":1300,"y":180,"width":210,"height":170,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"portal-text","x":1315,"y":205,"width":180,"height":120,"text":"Treasurer portal\nApplication Gateway WAF\nEntra ID + MFA\nExact request version\nSegregation of duties","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"apim-box","x":1300,"y":400,"width":210,"height":170,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"apim-text","x":1315,"y":425,"width":180,"height":120,"text":"Separate APIM gateways\nAgent/control tools\nExecution + RFQ\nmTLS and allowlists\nNo agent execution access","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"archive-box","x":1300,"y":620,"width":210,"height":110,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"archive-text","x":1315,"y":640,"width":180,"height":65,"text":"Immutable archive\nApprovals, decisions,\nacknowledgements, reports","fontSize":15,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+
+    {"type":"rectangle","id":"governance-box","x":300,"y":855,"width":940,"height":120,"strokeColor":"#1e1e1e","backgroundColor":"#F3F2F1","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"governance-text","x":325,"y":875,"width":890,"height":75,"text":"Cross-cutting controls: Azure Landing Zone | Hub-spoke + Firewall + Private Link | Managed identities + Key Vault | Purview | Azure Monitor + App Insights + Sentinel | Policy as code | Regional legal gates | Tested DR","fontSize":17,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"rectangle","id":"outcome-box","x":1270,"y":855,"width":270,"height":120,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"type":"text","id":"outcome-text","x":1285,"y":875,"width":240,"height":75,"text":"Measured outcomes\n+30 points forecast accuracy\nHundreds of millions less idle cash\n15% lower hedge cost\nSame-day liquidity","fontSize":15,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+
+    {"type":"arrow","id":"a1","x":235,"y":300,"width":95,"height":0,"strokeColor":"#0078D4","strokeWidth":2,"points":[[0,0],[95,0]],"endArrowhead":"arrow","startBinding":{"elementId":"sources-box","focus":0,"gap":1},"endBinding":{"elementId":"fabric-box","focus":0,"gap":1}},
+    {"type":"arrow","id":"a2","x":530,"y":330,"width":100,"height":0,"strokeColor":"#107C10","strokeWidth":2,"points":[[0,0],[100,0]],"endArrowhead":"arrow","startBinding":{"elementId":"fabric-box","focus":0,"gap":1},"endBinding":{"elementId":"foundry-box","focus":0,"gap":1}},
+    {"type":"arrow","id":"a3","x":830,"y":300,"width":100,"height":0,"strokeColor":"#F7630C","strokeWidth":2,"points":[[0,0],[100,0]],"endArrowhead":"arrow","startBinding":{"elementId":"foundry-box","focus":0,"gap":1},"endBinding":{"elementId":"policy-box","focus":0,"gap":1}},
+    {"type":"text","id":"a3-label","x":835,"y":250,"width":95,"height":40,"text":"Typed proposals only","fontSize":12,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"arrow","id":"a4","x":1200,"y":450,"width":100,"height":0,"strokeColor":"#5C2D91","strokeWidth":2,"points":[[0,0],[100,0]],"endArrowhead":"arrow","startBinding":{"elementId":"workflow-box","focus":0,"gap":1},"endBinding":{"elementId":"apim-box","focus":0,"gap":1}},
+    {"type":"arrow","id":"a5","x":235,"y":610,"width":1065,"height":110,"strokeColor":"#D13438","strokeWidth":2,"points":[[1065,-110],[0,0]],"endArrowhead":"arrow","startBinding":{"elementId":"apim-box","focus":0,"gap":1},"endBinding":{"elementId":"execution-box","focus":0,"gap":1}},
+    {"type":"text","id":"a5-label","x":1110,"y":520,"width":180,"height":40,"text":"RFQ / execute via TMS","fontSize":12,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"arrow","id":"a6","x":1200,"y":430,"width":100,"height":160,"strokeColor":"#5C2D91","strokeWidth":2,"points":[[100,-160],[0,0]],"endArrowhead":"arrow","startBinding":{"elementId":"portal-box","focus":0,"gap":1},"endBinding":{"elementId":"workflow-box","focus":0,"gap":1}},
+    {"type":"arrow","id":"a7","x":1405,"y":570,"width":0,"height":50,"strokeColor":"#5C2D91","strokeWidth":2,"points":[[0,0],[0,50]],"endArrowhead":"arrow","startBinding":{"elementId":"apim-box","focus":0,"gap":1},"endBinding":{"elementId":"archive-box","focus":0,"gap":1}},
+    {"type":"arrow","id":"a8","x":530,"y":450,"width":400,"height":180,"strokeColor":"#0078D4","strokeWidth":2,"points":[[400,180],[0,0]],"endArrowhead":"arrow","startBinding":{"elementId":"state-box","focus":0,"gap":1},"endBinding":{"elementId":"fabric-box","focus":0,"gap":1}},
+    {"type":"arrow","id":"a9","x":235,"y":650,"width":695,"height":0,"strokeColor":"#D13438","strokeWidth":2,"points":[[0,0],[695,0]],"endArrowhead":"arrow","startBinding":{"elementId":"execution-box","focus":0,"gap":1},"endBinding":{"elementId":"state-box","focus":0,"gap":1}},
+    {"type":"text","id":"a9-label","x":470,"y":655,"width":250,"height":40,"text":"Confirmations / reconciliation / unknown state","fontSize":12,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"middle"},
+    {"type":"arrow","id":"a10","x":730,"y":530,"width":0,"height":50,"strokeColor":"#107C10","strokeWidth":2,"points":[[0,50],[0,0]],"endArrowhead":"arrow","startBinding":{"elementId":"search-box","focus":0,"gap":1},"endBinding":{"elementId":"foundry-box","focus":0,"gap":1}}
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": 20
+  },
+  "files": {}
+}

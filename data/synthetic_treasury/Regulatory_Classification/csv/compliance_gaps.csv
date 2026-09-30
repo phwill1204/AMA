@@ -1,0 +1,11 @@
+﻿gap_id,regulation_or_area,current_gap,risk,required_action,status
+GAP-01,EMIR,"Current synthetic EMIR table is illustrative, not the full EMIR REFIT/ISO 20022 field set.",High,"Add lifecycle events, UPI, collateral, valuation, reporting responsibility, reconciliation and rejection handling.",Open
+GAP-02,MiFID II,Scope/exemption has not been legally determined and order/communication records are absent.,High,Obtain legal scope memorandum before claiming MiFID II compliance.,Open
+GAP-03,DORA,"No ICT third-party register, criticality, subcontractor, incident, test or exit-plan data.",High,Add DORA register and operational-resilience evidence if any entity is in scope.,Open
+GAP-04,GDPR,"No data-subject, purpose, lawful-basis, DPIA, retention or transfer-register tables.",High,Add privacy metadata and prevent unnecessary personal data entering prompts.,Open
+GAP-05,Swedish accounting,Synthetic records are not source vouchers or an immutable statutory archive.,High,Keep accounting system/archive authoritative; use Fabric as analytics unless archive controls are proven.,Open
+GAP-06,IFRS 9,"No hedge designation, risk component, effectiveness, OCI/P&L or journal evidence.",High,Add a hedge-accounting subledger and inception documentation.,Open
+GAP-07,Country localisation,Country recommendations are preliminary and do not replace local legal advice.,Very High,Complete signed assessments for High/Very High countries before production export.,Open
+GAP-08,Fabric metadata,Multi-Geo does not place all tenant metadata in the capacity region.,Medium,"Include metadata, credentials, screenshots, alerts and Purview scanning in the data-flow assessment.",Open
+GAP-09,BCDR,Sweden Central has a Power BI paired-region BCDR limitation.,High,Design and test workload-specific recovery; approve any replication geography.,Open
+GAP-10,Foundry processing,Global model deployments can process prompts outside the selected geography.,High,Use regional/EU Data Zone deployments for restricted treasury data.,Open

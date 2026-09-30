@@ -1,0 +1,14 @@
+﻿guarantee_id,entity_id,issuing_bank_id,beneficiary,currency,amount,issue_date,expiry_date,guarantee_type,status,renewal_instruction
+GUA-0003,ENT027,BNK015,Project Customer 003,SEK,5010744.86,2025-03-13,2026-09-28,Bid bond,Expiring <30 days,Review
+GUA-0008,ENT032,BNK010,Project Customer 008,SEK,45851131.2,2025-11-19,2027-06-02,Advance payment,Active,None
+GUA-0017,ENT029,BNK033,Project Customer 017,SEK,25489014.87,2025-04-16,2027-01-02,Advance payment,Active,None
+GUA-0022,ENT034,BNK028,Project Customer 022,SEK,47192620.99,2024-05-24,2028-02-13,Advance payment,Active,None
+GUA-0031,ENT031,BNK011,Project Customer 031,SEK,79076065.76,2025-02-08,2028-03-22,Bid bond,Active,None
+GUA-0036,ENT036,BNK006,Project Customer 036,SEK,26902732.24,2026-05-20,2026-09-23,Advance payment,Expiring <30 days,Review
+GUA-0040,ENT028,BNK034,Project Customer 040,SEK,4124882.37,2024-12-24,2027-09-17,Advance payment,Active,None
+GUA-0045,ENT033,BNK029,Project Customer 045,SEK,22858115.15,2026-01-02,2028-04-26,Bid bond,Active,None
+GUA-0054,ENT030,BNK012,Project Customer 054,SEK,84883507.74,2024-10-27,2028-03-01,Bid bond,Active,None
+GUA-0059,ENT035,BNK007,Project Customer 059,SEK,61514272.96,2025-08-02,2027-02-02,Bid bond,Active,None
+GUA-0063,ENT027,BNK035,Project Customer 063,SEK,55993203.63,2024-10-14,2027-08-10,Advance payment,Active,None
+GUA-0068,ENT032,BNK030,Project Customer 068,SEK,58758644.37,2026-04-20,2028-02-15,Bid bond,Active,None
+GUA-0077,ENT029,BNK013,Project Customer 077,SEK,48849164.45,2026-01-20,2026-12-24,Advance payment,Active,None

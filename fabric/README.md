@@ -1,0 +1,72 @@
+# Treasury Fabric medallion architecture (PoV)
+
+All workspaces run on Fabric capacity **`fctreasurypovswc`** (F2, Sweden Central, ID `6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6`) in `rg-treasury-data-pov-swc`. Item IDs are in [`deployment-manifest.json`](deployment-manifest.json).
+
+> **Status:** the structure is deployed, but **no data has been loaded and no pipeline has run.**
+
+```mermaid
+flowchart LR
+  subgraph B[Treasury-Bronze-PoV]
+    L[Files/landing/Europe, MEA, Asia] --> NB1[nb_bronze_ingest] --> BT[(lh_treasury_bronze<br/>bronze_* raw Delta)]
+  end
+  subgraph S[Treasury-Silver-PoV]
+    NB2[nb_silver_transform] --> ST[(lh_treasury_silver<br/>silver_* + silver_quarantine)]
+  end
+  subgraph G[Treasury-Governance-PoV]
+    REF[Files/reference/group_wide] --> NB4[nb_governance_reconciliation]
+    NB4 --> GT[(lh_treasury_governance<br/>dq_rule_results, recon_results, pipeline_run_audit)]
+    ORCH[pl_treasury_medallion_orchestrator]
+  end
+  subgraph Au[Treasury-Gold-PoV]
+    NB3[nb_gold_products] --> AU[(lh_treasury_gold<br/>12 data products)] --> WH[(wh_treasury_gold<br/>treasury.* views)]
+  end
+  BT --> NB2 --> NB4 -->|gate passed| NB3
+  NB2 -. DQ metrics .-> GT
+```
+
+## Layers
+
+| Layer | Item | What happens |
+|---|---|---|
+| Bronze | `lh_treasury_bronze`, `nb_bronze_ingest`, `pl_bronze_ingest` | Each region's CSVs are loaded as **all-string**, append-only `bronze_{table}` Delta tables. Each row gets `_source_region`, `_source_file`, `_load_date`, `_batch_id`, `_ingested_at_utc` and `_row_hash`. Row counts are checked against the landing `manifest.json` and logged in `bronze_ingestion_log`. |
+| Silver | `lh_treasury_silver`, `nb_silver_transform`, `pl_silver_transform` | Reads the latest batch per region. Trims values, converts blanks to null and casts types from the data dictionary. Reference data shipped in every region (`banks`, `fx_rates`, `treasury_policy`) is de-duplicated. Hard failures go to `silver_quarantine`. Soft rules are flagged in the `dq_warnings` column. Rule metrics go to Governance `dq_rule_results`. |
+| Governance | `lh_treasury_governance`, `nb_governance_reconciliation` | **Quality gate:** Silver rows plus quarantined rows must equal the Group_Wide control totals. When the reference CSVs are present, SEK amounts are also checked. Results go to `recon_results` and `pipeline_run_audit`. The run fails before Gold if any check fails. |
+| Gold | `lh_treasury_gold`, `wh_treasury_gold`, `nb_gold_products`, `pl_gold_publish` | Publishes the agent-ready products. Once data exists, the Warehouse serves them as `treasury.*` views ([`sql/wh_treasury_gold_views.sql`](sql/wh_treasury_gold_views.sql)). |
+
+## Data-quality rules (tied to the demo scenarios)
+
+| Rule | Type | Catches |
+|---|---|---|
+| `TYPE_CONVERSION`, `BUSINESS_KEY_PRESENT`, `BUSINESS_KEY_UNIQUE` | Quarantine | Contract violations |
+| `AP_POTENTIAL_DUPLICATE` | Quarantine | The three `-DUP` payables (SCN Duplicate payable) |
+| `STALE_BANK_FEED` | Warning | Missing feeds on ACC043-1, ACC020-1 and ACC027-1 (SCN Missing bank feed) |
+| `COVENANT_NOT_COMPLIANT`, `FEE_EXCEPTION`, `GUARANTEE_EXPIRING`, `OUTSIDE_POLICY`, `DISPUTED_RECEIVABLE`, `PO_MATCH_EXCEPTION`, `RATE_NOT_VALIDATED` | Warning | Covenant, fee, guarantee and funding exceptions |
+
+## Gold data products
+
+- **Dimensions:** `dim_entity` and `dim_bank`.
+- **Liquidity:**
+  - `fact_liquidity_daily`
+  - `liquidity_position_entity`: cash, plus expected AR (excluding disputes), minus AP due within the horizon, compared with the minimum buffer, with a confidence flag when a feed is stale.
+- **Forecasting:** `fact_cash_forecast_accuracy` and `agg_forecast_model_accuracy`, giving WAPE, MAPE and bias for the legacy and agent models.
+- **Risk:** `fx_hedge_coverage`, measured against the POL-FX-001/002 band, and `counterparty_exposure`, measured against the bank limit and POL-CP-001.
+- **Controls:** `covenant_headroom`, `bank_fee_exceptions`, `guarantee_expiry` and `emir_submission_status` (T+1).
+
+Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
+
+## Running it later (data movement, not yet done)
+
+1. Upload `data/synthetic_treasury/{Europe|MEA|Asia}/csv/*.csv` and that region's `manifest.json` to `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`.
+2. Upload the `Group_Wide/manifest.json` file (and optionally its CSVs) to `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count.
+3. Run `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV. Regions are processed sequentially to suit F2.
+4. Run `sql/wh_treasury_gold_views.sql` in `wh_treasury_gold`, then build the Direct Lake semantic model and report.
+5. Pause `fctreasurypovswc` when you are not demoing.
+
+## Redeploying
+
+```powershell
+python scripts\deploy_fabric_medallion.py --capacity-id 6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6   # idempotent: updates definitions
+python scripts\deploy_fabric_medallion.py --capacity-id 6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6 --verify-only
+```
+
+Edit the sources in `notebooks/*.py` (cells are marked with `# %%`) and `pipelines/*.json`. The deployer injects the schema, business keys and item IDs, converts the notebooks to ipynb and binds each one to its default lakehouse.

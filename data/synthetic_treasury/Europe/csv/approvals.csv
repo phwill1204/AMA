@@ -1,0 +1,11 @@
+﻿approval_id,request_type,request_id,requested_at_utc,requested_by,approver_role,decision,decision_at_utc,decision_reason,segregation_of_duties_check
+APR-0002,Intercompany funding,FUND-0004,2026-09-18T07:10:00,Intercompany Funding Agent,Group Treasurer,Pending,,Amount exceeds autonomous policy limit,Passed
+APR-0005,Intercompany funding,FUND-0010,2026-09-18T07:10:00,Intercompany Funding Agent,Group Treasurer,Pending,,Amount exceeds autonomous policy limit,Passed
+APR-0008,Intercompany funding,FUND-0016,2026-09-18T07:10:00,Intercompany Funding Agent,Group Treasurer,Pending,,Amount exceeds autonomous policy limit,Passed
+APR-0011,Intercompany funding,FUND-0022,2026-09-18T07:10:00,Intercompany Funding Agent,Group Treasurer,Pending,,Amount exceeds autonomous policy limit,Passed
+APR-0014,Intercompany funding,FUND-0028,2026-09-18T07:10:00,Intercompany Funding Agent,Group Treasurer,Pending,,Amount exceeds autonomous policy limit,Passed
+APR-0017,Intercompany funding,FUND-0034,2026-09-18T07:10:00,Intercompany Funding Agent,Group Treasurer,Pending,,Amount exceeds autonomous policy limit,Passed
+APR-0020,External FX trade,HEDGE-0053,2026-09-18T08:05:00,FX Hedging Agent,Group Treasurer,Pending,,Notional exceeds autonomous external trade limit,Passed
+APR-0021,External FX trade,HEDGE-0063,2026-09-18T08:05:00,FX Hedging Agent,Group Treasurer,Pending,,Notional exceeds autonomous external trade limit,Passed
+APR-0022,External FX trade,HEDGE-0073,2026-09-18T08:05:00,FX Hedging Agent,Group Treasurer,Approved,2026-09-18T08:24:00,Notional exceeds autonomous external trade limit,Passed
+APR-0023,External FX trade,HEDGE-0079,2026-09-18T08:05:00,FX Hedging Agent,Group Treasurer,Approved,2026-09-18T08:24:00,Notional exceeds autonomous external trade limit,Passed

@@ -1,0 +1,5 @@
+﻿covenant_id,facility_id,entity_id,bank_id,covenant_type,measurement_date,threshold,threshold_direction,actual,headroom_pct,status,next_test_date,evidence_reference
+COV-002,FAC-001,ENT021,BNK002,Interest cover,2026-09-18,4.0,Minimum,6.995,0.7487,Compliant,2026-09-30,CALC-COV-002
+COV-005,FAC-003,ENT024,BNK005,Interest cover,2026-09-18,4.0,Minimum,6.217,0.5542,Compliant,2026-09-30,CALC-COV-005
+COV-008,FAC-004,ENT056,BNK008,Interest cover,2026-09-18,4.0,Minimum,4.24,0.06,Early warning,2026-09-30,CALC-COV-008
+COV-011,FAC-006,ENT059,BNK011,Interest cover,2026-09-18,4.0,Minimum,6.439,0.6096,Compliant,2026-09-30,CALC-COV-011

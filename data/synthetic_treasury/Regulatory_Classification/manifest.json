@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "classification_as_of": "2026-09-21",
+  "status": "Preliminary - legal validation required",
+  "workbook": "treasury_regulatory_data_classification.xlsx",
+  "tables": {
+    "data_asset_classification": 22,
+    "jurisdiction_register": 36,
+    "hosting_decision_tree": 6,
+    "required_controls": 15,
+    "compliance_gaps": 10,
+    "sources": 11
+  }
+}

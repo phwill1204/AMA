@@ -1,0 +1,7 @@
+﻿decision_id,condition,recommended_pattern,regional_capacity,implementation
+DEC-01,EEA entity data without a stricter local requirement,Fabric capacity and OneLake in Sweden Central,No,Separate regional workspaces/domains; RBAC/RLS; Purview labels; private endpoints; immutable archive.
+DEC-02,Adequate or moderate-risk third country with lawful export,Sweden Central after documented local assessment,Usually no,Record transfer basis; contractual safeguards; remote-access controls; country-specific retention.
+DEC-03,High-risk jurisdiction but export is permitted after formal assessment,Local source remains system of record; approved subset replicated to Sweden,Maybe,Minimise/pseudonymise; exclude payroll and unnecessary identifiers; export approved treasury fields only.
+DEC-04,"Localisation, important-data, regulator, bank or contract restriction",Regional landing zone/capacity; publish approved aggregates to Sweden,Yes,Keep raw/restricted records in-region; federate metadata; centralise only authorised aggregates or tokenised data.
+DEC-05,Agent prompt contains Restricted or Very High impact data,Regional or EU Data Zone Foundry deployment; no Global deployment,Independent of Fabric decision,"No persistent agent state by default; redact identifiers; log tool actions, not full sensitive prompts."
+DEC-06,BCDR requirement exceeds Sweden Central native Power BI capability,Document workload-specific recovery design and legal basis for replication region,Possibly,Test restore/rebuild; define RTO/RPO; approve DR geography; track metadata and residual copies.

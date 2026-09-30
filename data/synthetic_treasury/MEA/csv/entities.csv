@@ -1,0 +1,13 @@
+﻿entity_id,legal_name,country,region,functional_currency,annual_revenue_sek_m,cash_pool_member,erp_system,risk_tier,active
+ENT020,Nordverk Türkiye 20 Ltd,Türkiye,MEA,TRY,2134.2,Y,Oracle ERP,Medium,Y
+ENT021,Nordverk United Arab Emirates 21 Ltd,United Arab Emirates,MEA,AED,3008.3,N,Oracle ERP,Low,Y
+ENT022,Nordverk Saudi Arabia 22 Ltd,Saudi Arabia,MEA,SAR,2137.5,Y,Oracle ERP,Medium,Y
+ENT023,Nordverk South Africa 23 Ltd,South Africa,MEA,ZAR,2842.7,N,Dynamics 365 Finance,Medium,Y
+ENT024,Nordverk Israel 24 Ltd,Israel,MEA,ILS,2699.2,Y,Dynamics 365 Finance,Medium,Y
+ENT025,Nordverk Morocco 25 Ltd,Morocco,MEA,EUR,1554.7,Y,Oracle ERP,Low,Y
+ENT026,Nordverk Egypt 26 Ltd,Egypt,MEA,USD,1256.4,N,SAP S/4HANA,Medium,Y
+ENT056,Nordverk Türkiye 56 Ltd,Türkiye,MEA,TRY,2708.9,Y,Dynamics 365 Finance,Low,Y
+ENT057,Nordverk United Arab Emirates 57 Ltd,United Arab Emirates,MEA,AED,1403.4,Y,Oracle ERP,Medium,Y
+ENT058,Nordverk Saudi Arabia 58 Ltd,Saudi Arabia,MEA,SAR,1553.9,Y,Oracle ERP,Medium,Y
+ENT059,Nordverk South Africa 59 Ltd,South Africa,MEA,ZAR,2594.0,Y,Oracle ERP,Low,Y
+ENT060,Nordverk Israel 60 Ltd,Israel,MEA,ILS,982.5,Y,SAP S/4HANA,Low,Y

@@ -1,0 +1,13 @@
+﻿event_id,event_timestamp_utc,geography,actor,action,object_reference,result,correlation_id,evidence_hash,human_override
+EUROPE-AUD-0001,2026-09-18T05:56:00,Europe,Cash Forecast Agent,Missing bank feed,ACC043-1,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00001,N
+EUROPE-AUD-0002,2026-09-18T06:07:00,Europe,Cash Forecast Agent,Forecast degradation,ENT017,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00002,N
+EUROPE-AUD-0003,2026-09-18T06:18:00,Europe,Cash Forecast Agent,Duplicate payable,AP-ENT017-0016-DUP,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00003,N
+EUROPE-AUD-0004,2026-09-18T06:29:00,Europe,Intercompany Funding Agent,Autonomous liquidity sweep,FUND-0001,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00004,N
+EUROPE-AUD-0005,2026-09-18T06:40:00,Europe,Intercompany Funding Agent,Funding approval gate,FUND-0004,PENDING,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00005,N
+EUROPE-AUD-0006,2026-09-18T06:51:00,Europe,FX Hedging Agent,In-policy hedge,HEDGE-0001,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00006,N
+EUROPE-AUD-0007,2026-09-18T07:02:00,Europe,FX Hedging Agent,Large external hedge,HEDGE-0053,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00007,N
+EUROPE-AUD-0008,2026-09-18T07:13:00,Europe,Covenant & Fee Monitoring Agent,Covenant exception,COV-004,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00008,N
+EUROPE-AUD-0009,2026-09-18T07:24:00,Europe,Covenant & Fee Monitoring Agent,Fee overcharge,FEE-202609-005-2,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00009,N
+EUROPE-AUD-0010,2026-09-18T07:35:00,Europe,Covenant & Fee Monitoring Agent,Expiring guarantee,GUA-0001,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00010,N
+EUROPE-AUD-0011,2026-09-18T07:46:00,Europe,Regulatory Reporting Agent,EMIR daily report,EMIR-00001,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00011,N
+EUROPE-AUD-0012,2026-09-18T07:57:00,Europe,Treasury Supervisor Agent,Morning liquidity cycle,2026-09-18,SUCCESS,CYCLE-20260918-EUROPE,sha256:synthetic-europe-00012,N

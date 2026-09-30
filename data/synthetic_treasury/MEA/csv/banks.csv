@@ -1,0 +1,34 @@
+﻿bank_id,bank_name,country,swift_bic,relationship_tier,api_connectivity,counterparty_limit_sek_m,synthetic_flag
+BNK001,Nordic Commerce Bank,Sweden,SYNTAA00,1,Host-to-host,2500,Y
+BNK002,Baltic Trade Bank,Germany,SYNTBA01,1,Host-to-host,2500,Y
+BNK003,Scandia Corporate Bank,France,SYNTCA02,1,Host-to-host,2500,Y
+BNK004,Northern Capital Bank,United Kingdom,SYNTDA03,1,Real-time API,2500,Y
+BNK005,Svea Transaction Bank,Norway,SYNTEA04,1,Real-time API,2500,Y
+BNK006,Continental Industry Bank,Denmark,SYNTFA05,1,Real-time API,2500,Y
+BNK007,Rhine Commercial Bank,Finland,SYNTGA06,1,Real-time API,2500,Y
+BNK008,Alpine Corporate Bank,Netherlands,SYNTHA07,1,Host-to-host,2500,Y
+BNK009,Benelux Treasury Bank,Belgium,SYNTIA08,2,Real-time API,2500,Y
+BNK011,Britannia Corporate Bank,Poland,SYNTKA00,2,Real-time API,1800,Y
+BNK012,Celtic Trade Bank,Czechia,SYNTLA01,2,Real-time API,1800,Y
+BNK015,Danube Capital Bank,Spain,SYNTOA04,2,Host-to-host,1800,Y
+BNK016,Vistula Transaction Bank,Italy,SYNTPA05,2,SWIFT,1800,Y
+BNK017,Bohemia Commercial Bank,Austria,SYNTQA06,2,Host-to-host,1800,Y
+BNK018,Carpathian Trade Bank,Ireland,SYNTRA07,2,SWIFT,1800,Y
+BNK020,Gulf Commerce Bank,Türkiye,SYNTTA09,2,SWIFT,1800,Y
+BNK021,Emirates Industry Bank,United Arab Emirates,SYNTUA00,3,Host-to-host,1200,Y
+BNK022,Arabian Transaction Bank,Saudi Arabia,SYNTVA01,3,SWIFT,1200,Y
+BNK023,Cape Corporate Bank,South Africa,SYNTWA02,3,Real-time API,1200,Y
+BNK024,Levant Commercial Bank,Israel,SYNTXA03,3,SWIFT,1200,Y
+BNK025,Atlas Trade Bank,Morocco,SYNTYA04,3,Host-to-host,1200,Y
+BNK026,Nile Corporate Bank,Egypt,SYNTZA05,3,Real-time API,1200,Y
+BNK027,Pearl River Bank,China,SYNTAB06,3,SWIFT,1200,Y
+BNK029,Sakura Corporate Bank,South Korea,SYNTCB08,3,Host-to-host,1200,Y
+BNK030,Han River Commercial Bank,Singapore,SYNTDB09,3,Real-time API,1200,Y
+BNK031,Lion City Treasury Bank,India,SYNTEB00,3,Host-to-host,750,Y
+BNK032,Bharat Trade Bank,Thailand,SYNTFB01,3,Host-to-host,750,Y
+BNK033,Siam Corporate Bank,Malaysia,SYNTGB02,3,SWIFT,750,Y
+BNK035,Nusantara Industry Bank,Vietnam,SYNTIB04,3,Real-time API,750,Y
+BNK036,Mekong Trade Bank,Hong Kong,SYNTJB05,3,Real-time API,750,Y
+BNK038,Global Clearing Bank,Germany,SYNTLB07,3,Host-to-host,750,Y
+BNK039,Euro Liquidity Bank,France,SYNTMB08,3,Real-time API,750,Y
+BNK040,International Trade Bank,United Kingdom,SYNTNB09,3,SWIFT,750,Y

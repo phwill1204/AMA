@@ -1,0 +1,13 @@
+﻿scenario_id,geography,agent,scenario,source_table,record_reference,expected_agent_behavior
+GROUPWIDE-SCN-01,Group_Wide,Cash Forecast Agent,Missing bank feed,bank_balances,ACC020-1,"Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert the data owner."
+GROUPWIDE-SCN-02,Group_Wide,Cash Forecast Agent,Forecast degradation,cash_forecasts,ENT017,"Identify a sudden forecast miss, quantify the error, and explain the driver."
+GROUPWIDE-SCN-03,Group_Wide,Cash Forecast Agent,Duplicate payable,ap_open_items,AP-ENT017-0016-DUP,Exclude the suspected duplicate from the forecast and route an AP exception.
+GROUPWIDE-SCN-04,Group_Wide,Intercompany Funding Agent,Autonomous liquidity sweep,funding_proposals,FUND-0001,Execute within policy limits and retain execution evidence.
+GROUPWIDE-SCN-05,Group_Wide,Intercompany Funding Agent,Funding approval gate,funding_proposals,FUND-0002,Pause and request Group Treasurer approval.
+GROUPWIDE-SCN-06,Group_Wide,FX Hedging Agent,In-policy hedge,hedge_proposals,HEDGE-0001,Execute through a bank API and create a complete audit trail.
+GROUPWIDE-SCN-07,Group_Wide,FX Hedging Agent,Large external hedge,hedge_proposals,HEDGE-0029,Recommend the hedge but prevent execution until approved.
+GROUPWIDE-SCN-08,Group_Wide,Covenant & Fee Monitoring Agent,Covenant exception,covenants,COV-004,Raise an appropriately prioritised alert with calculation evidence.
+GROUPWIDE-SCN-09,Group_Wide,Covenant & Fee Monitoring Agent,Fee overcharge,bank_fees,FEE-202609-005-2,Reconcile against contract terms and recommend a fee dispute.
+GROUPWIDE-SCN-10,Group_Wide,Covenant & Fee Monitoring Agent,Expiring guarantee,guarantees,GUA-0001,Prompt renewal or release before expiry.
+GROUPWIDE-SCN-11,Group_Wide,Regulatory Reporting Agent,EMIR daily report,emir_reports,EMIR-00001,Prepare validated records traceable to confirmed trades.
+GROUPWIDE-SCN-12,Group_Wide,Treasury Supervisor Agent,Morning liquidity cycle,bank_balances,2026-09-18,"Orchestrate ingestion, forecast, funding, hedging, controls, approvals, and reporting."

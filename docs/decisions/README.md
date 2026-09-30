@@ -1,0 +1,20 @@
+# Architecture decision records
+
+Short records of significant design decisions, one per file (`NNNN-title.md`). Supersede an ADR with a new one rather than rewriting it.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-agents-propose-deterministic-services-execute.md) | Agents propose; deterministic services validate, approve and execute | Accepted |
+| [0002](0002-fabric-medallion-with-reconciliation-gate.md) | Fabric medallion with a reconciliation gate before Gold | Accepted |
+| [0003](0003-fabric-workspace-layout.md) | One workspace per medallion layer for the PoV | Accepted (revisit) |
+
+Template:
+
+```markdown
+# NNNN. Title
+- Status: Proposed | Accepted | Superseded by NNNN
+- Date: YYYY-MM-DD
+## Context
+## Decision
+## Consequences
+```

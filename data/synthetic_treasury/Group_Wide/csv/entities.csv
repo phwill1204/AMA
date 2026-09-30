@@ -1,0 +1,61 @@
+﻿entity_id,legal_name,country,region,functional_currency,annual_revenue_sek_m,cash_pool_member,erp_system,risk_tier,active
+ENT001,Nordverk Group AB,Sweden,Europe,SEK,8200.0,Y,Oracle ERP,Medium,Y
+ENT002,Nordverk Germany 02 Ltd,Germany,Europe,EUR,1242.6,Y,Oracle ERP,Medium,Y
+ENT003,Nordverk France 03 Ltd,France,Europe,EUR,664.0,Y,SAP S/4HANA,Low,Y
+ENT004,Nordverk United Kingdom 04 Ltd,United Kingdom,Europe,GBP,2587.2,Y,Oracle ERP,Low,Y
+ENT005,Nordverk Norway 05 Ltd,Norway,Europe,NOK,2094.6,Y,Oracle ERP,High,Y
+ENT006,Nordverk Denmark 06 Ltd,Denmark,Europe,DKK,1694.6,Y,SAP S/4HANA,Low,Y
+ENT007,Nordverk Finland 07 Ltd,Finland,Europe,EUR,1771.5,Y,Oracle ERP,Medium,Y
+ENT008,Nordverk Netherlands 08 Ltd,Netherlands,Europe,EUR,860.2,Y,SAP S/4HANA,Medium,Y
+ENT009,Nordverk Belgium 09 Ltd,Belgium,Europe,EUR,1675.2,Y,SAP S/4HANA,Medium,Y
+ENT010,Nordverk Switzerland 10 Ltd,Switzerland,Europe,CHF,2439.8,Y,SAP S/4HANA,Low,Y
+ENT011,Nordverk Poland 11 Ltd,Poland,Europe,PLN,1705.6,Y,SAP S/4HANA,Low,Y
+ENT012,Nordverk Czechia 12 Ltd,Czechia,Europe,CZK,1714.7,Y,SAP S/4HANA,Medium,Y
+ENT013,Nordverk Hungary 13 Ltd,Hungary,Europe,HUF,2767.1,Y,Oracle ERP,Medium,Y
+ENT014,Nordverk Romania 14 Ltd,Romania,Europe,RON,1150.9,Y,SAP S/4HANA,Low,Y
+ENT015,Nordverk Spain 15 Ltd,Spain,Europe,EUR,804.8,Y,SAP S/4HANA,Medium,Y
+ENT016,Nordverk Italy 16 Ltd,Italy,Europe,EUR,1285.3,Y,Oracle ERP,Low,Y
+ENT017,Nordverk Austria 17 Ltd,Austria,Europe,EUR,576.5,Y,Dynamics 365 Finance,Low,Y
+ENT018,Nordverk Ireland 18 Ltd,Ireland,Europe,EUR,2393.2,Y,Oracle ERP,Low,Y
+ENT019,Nordverk Portugal 19 Ltd,Portugal,Europe,EUR,2748.8,Y,SAP S/4HANA,Medium,Y
+ENT020,Nordverk Türkiye 20 Ltd,Türkiye,MEA,TRY,2134.2,Y,Oracle ERP,Medium,Y
+ENT021,Nordverk United Arab Emirates 21 Ltd,United Arab Emirates,MEA,AED,3008.3,N,Oracle ERP,Low,Y
+ENT022,Nordverk Saudi Arabia 22 Ltd,Saudi Arabia,MEA,SAR,2137.5,Y,Oracle ERP,Medium,Y
+ENT023,Nordverk South Africa 23 Ltd,South Africa,MEA,ZAR,2842.7,N,Dynamics 365 Finance,Medium,Y
+ENT024,Nordverk Israel 24 Ltd,Israel,MEA,ILS,2699.2,Y,Dynamics 365 Finance,Medium,Y
+ENT025,Nordverk Morocco 25 Ltd,Morocco,MEA,EUR,1554.7,Y,Oracle ERP,Low,Y
+ENT026,Nordverk Egypt 26 Ltd,Egypt,MEA,USD,1256.4,N,SAP S/4HANA,Medium,Y
+ENT027,Nordverk China 27 Ltd,China,Asia,CNY,2334.4,Y,SAP S/4HANA,Low,Y
+ENT028,Nordverk Japan 28 Ltd,Japan,Asia,JPY,1701.6,N,Dynamics 365 Finance,Low,Y
+ENT029,Nordverk South Korea 29 Ltd,South Korea,Asia,KRW,1619.7,Y,SAP S/4HANA,Medium,Y
+ENT030,Nordverk Singapore 30 Ltd,Singapore,Asia,SGD,748.7,Y,Oracle ERP,Medium,Y
+ENT031,Nordverk India 31 Ltd,India,Asia,INR,2092.6,Y,SAP S/4HANA,Medium,Y
+ENT032,Nordverk Thailand 32 Ltd,Thailand,Asia,THB,2019.6,N,SAP S/4HANA,Low,Y
+ENT033,Nordverk Malaysia 33 Ltd,Malaysia,Asia,MYR,1940.7,Y,Dynamics 365 Finance,Low,Y
+ENT034,Nordverk Indonesia 34 Ltd,Indonesia,Asia,IDR,3123.6,N,SAP S/4HANA,Medium,Y
+ENT035,Nordverk Vietnam 35 Ltd,Vietnam,Asia,VND,2305.2,N,Dynamics 365 Finance,Medium,Y
+ENT036,Nordverk Hong Kong 36 Ltd,Hong Kong,Asia,USD,1763.5,Y,SAP S/4HANA,Medium,Y
+ENT037,Nordverk Sweden 37 Ltd,Sweden,Europe,SEK,2656.7,Y,Oracle ERP,Medium,Y
+ENT038,Nordverk Germany 38 Ltd,Germany,Europe,EUR,671.0,Y,SAP S/4HANA,Medium,Y
+ENT039,Nordverk France 39 Ltd,France,Europe,EUR,2460.6,Y,Oracle ERP,High,Y
+ENT040,Nordverk United Kingdom 40 Ltd,United Kingdom,Europe,GBP,2654.3,Y,Dynamics 365 Finance,High,Y
+ENT041,Nordverk Norway 41 Ltd,Norway,Europe,NOK,556.8,Y,SAP S/4HANA,Low,Y
+ENT042,Nordverk Denmark 42 Ltd,Denmark,Europe,DKK,1141.6,Y,SAP S/4HANA,Low,Y
+ENT043,Nordverk Finland 43 Ltd,Finland,Europe,EUR,1241.4,Y,Dynamics 365 Finance,Low,Y
+ENT044,Nordverk Netherlands 44 Ltd,Netherlands,Europe,EUR,1414.1,Y,SAP S/4HANA,Low,Y
+ENT045,Nordverk Belgium 45 Ltd,Belgium,Europe,EUR,977.8,Y,Dynamics 365 Finance,Medium,Y
+ENT046,Nordverk Switzerland 46 Ltd,Switzerland,Europe,CHF,2905.0,Y,Oracle ERP,Low,Y
+ENT047,Nordverk Poland 47 Ltd,Poland,Europe,PLN,1968.3,Y,Dynamics 365 Finance,Low,Y
+ENT048,Nordverk Czechia 48 Ltd,Czechia,Europe,CZK,2718.8,Y,Dynamics 365 Finance,Low,Y
+ENT049,Nordverk Hungary 49 Ltd,Hungary,Europe,HUF,2421.6,Y,Dynamics 365 Finance,Low,Y
+ENT050,Nordverk Romania 50 Ltd,Romania,Europe,RON,2259.5,Y,Dynamics 365 Finance,Medium,Y
+ENT051,Nordverk Spain 51 Ltd,Spain,Europe,EUR,1468.3,Y,Dynamics 365 Finance,Low,Y
+ENT052,Nordverk Italy 52 Ltd,Italy,Europe,EUR,2036.4,Y,Oracle ERP,Medium,Y
+ENT053,Nordverk Austria 53 Ltd,Austria,Europe,EUR,662.2,Y,Dynamics 365 Finance,Low,Y
+ENT054,Nordverk Ireland 54 Ltd,Ireland,Europe,EUR,1379.4,Y,Oracle ERP,Medium,Y
+ENT055,Nordverk Portugal 55 Ltd,Portugal,Europe,EUR,2834.9,Y,Dynamics 365 Finance,Low,Y
+ENT056,Nordverk Türkiye 56 Ltd,Türkiye,MEA,TRY,2708.9,Y,Dynamics 365 Finance,Low,Y
+ENT057,Nordverk United Arab Emirates 57 Ltd,United Arab Emirates,MEA,AED,1403.4,Y,Oracle ERP,Medium,Y
+ENT058,Nordverk Saudi Arabia 58 Ltd,Saudi Arabia,MEA,SAR,1553.9,Y,Oracle ERP,Medium,Y
+ENT059,Nordverk South Africa 59 Ltd,South Africa,MEA,ZAR,2594.0,Y,Oracle ERP,Low,Y
+ENT060,Nordverk Israel 60 Ltd,Israel,MEA,ILS,982.5,Y,SAP S/4HANA,Low,Y

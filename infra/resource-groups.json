@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "8369392253127417731"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "swedencentral",
+      "allowedValues": [
+        "swedencentral"
+      ],
+      "metadata": {
+        "description": "Azure region recorded on each resource group."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "solution": "treasury-agent",
+        "environment": "pov",
+        "dataClassification": "synthetic",
+        "owner": "phwill",
+        "managedBy": "bicep"
+      },
+      "metadata": {
+        "description": "Common governance tags applied to each resource group."
+      }
+    }
+  },
+  "variables": {
+    "resourceGroupNames": [
+      "rg-treasury-data-pov-swc",
+      "rg-treasury-ai-pov-swc",
+      "rg-treasury-control-pov-swc",
+      "rg-treasury-integration-pov-swc",
+      "rg-treasury-security-pov-swc",
+      "rg-treasury-network-pov-swc",
+      "rg-treasury-governance-pov-swc",
+      "rg-treasury-observability-pov-swc"
+    ]
+  },
+  "resources": [
+    {
+      "copy": {
+        "name": "resourceGroups",
+        "count": "[length(variables('resourceGroupNames'))]"
+      },
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('resourceGroupNames')[copyIndex()]]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]"
+    }
+  ],
+  "outputs": {
+    "resourceGroupNames": {
+      "type": "array",
+      "value": "[variables('resourceGroupNames')]"
+    }
+  }
+}

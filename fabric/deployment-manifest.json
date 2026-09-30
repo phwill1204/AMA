@@ -1,0 +1,103 @@
+{
+  "capacity": {
+    "id": "6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6",
+    "name": "fctreasurypovswc",
+    "sku": "F2",
+    "region": "Sweden Central"
+  },
+  "workspaces": {
+    "bronze": {
+      "name": "Treasury-Bronze-PoV",
+      "id": "6c46a0bf-40a3-4783-bd73-210776dcd3cd",
+      "capacityId": "6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6"
+    },
+    "silver": {
+      "name": "Treasury-Silver-PoV",
+      "id": "3c9b5ebf-3996-47fb-ace5-827c085c29ff",
+      "capacityId": "6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6"
+    },
+    "gold": {
+      "name": "Treasury-Gold-PoV",
+      "id": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "capacityId": "6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6"
+    },
+    "governance": {
+      "name": "Treasury-Governance-PoV",
+      "id": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
+      "capacityId": "6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6"
+    }
+  },
+  "lakehouses": {
+    "lh_treasury_bronze": {
+      "id": "4721ef0e-35bf-404f-a422-b4eb5d03c625",
+      "workspaceId": "6c46a0bf-40a3-4783-bd73-210776dcd3cd",
+      "type": "Lakehouse"
+    },
+    "lh_treasury_silver": {
+      "id": "16b8a9f6-471e-463b-b002-310784a1a0ce",
+      "workspaceId": "3c9b5ebf-3996-47fb-ace5-827c085c29ff",
+      "type": "Lakehouse"
+    },
+    "lh_treasury_gold": {
+      "id": "91718c99-4e8a-4e3d-987e-ec07cb8a140f",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "Lakehouse"
+    },
+    "lh_treasury_governance": {
+      "id": "a75caf3e-6bf2-49f3-abfe-75ddff760f78",
+      "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
+      "type": "Lakehouse"
+    }
+  },
+  "warehouses": {
+    "wh_treasury_gold": {
+      "id": "c1e4736e-4c5b-43da-b849-b877bb7028a8",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "Warehouse"
+    }
+  },
+  "notebooks": {
+    "nb_bronze_ingest": {
+      "id": "82b6ef74-b90c-4dc6-b26c-d482642c7060",
+      "workspaceId": "6c46a0bf-40a3-4783-bd73-210776dcd3cd",
+      "type": "Notebook"
+    },
+    "nb_silver_transform": {
+      "id": "27844d4d-f327-4101-8353-f64243b36522",
+      "workspaceId": "3c9b5ebf-3996-47fb-ace5-827c085c29ff",
+      "type": "Notebook"
+    },
+    "nb_gold_products": {
+      "id": "67c856af-64e3-4f0a-884c-8c5b80bb31f2",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "Notebook"
+    },
+    "nb_governance_reconciliation": {
+      "id": "b927e66b-55e3-4cc2-8ad1-8adcd47c434e",
+      "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
+      "type": "Notebook"
+    }
+  },
+  "pipelines": {
+    "pl_bronze_ingest": {
+      "id": "b65d0310-9c0c-4352-90fa-ce3c6e904059",
+      "workspaceId": "6c46a0bf-40a3-4783-bd73-210776dcd3cd",
+      "type": "DataPipeline"
+    },
+    "pl_silver_transform": {
+      "id": "68255f3f-6f73-4ec6-b952-84d753597aaa",
+      "workspaceId": "3c9b5ebf-3996-47fb-ace5-827c085c29ff",
+      "type": "DataPipeline"
+    },
+    "pl_gold_publish": {
+      "id": "d0942ea1-09c6-4dec-ae1d-b0b0c3af821b",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "DataPipeline"
+    },
+    "pl_treasury_medallion_orchestrator": {
+      "id": "4812ca42-09c5-4470-9236-f619f1ccd6cf",
+      "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
+      "type": "DataPipeline"
+    }
+  }
+}

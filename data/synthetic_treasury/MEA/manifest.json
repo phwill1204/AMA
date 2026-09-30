@@ -1,0 +1,50 @@
+{
+  "synthetic": true,
+  "geography": "MEA",
+  "as_of_date": "2026-09-18",
+  "seed": 410926,
+  "workbook": "treasury_agent_synthetic_data_mea.xlsx",
+  "entity_count": 12,
+  "countries": [
+    "Egypt",
+    "Israel",
+    "Morocco",
+    "Saudi Arabia",
+    "South Africa",
+    "T\u00fcrkiye",
+    "United Arab Emirates"
+  ],
+  "currencies": [
+    "AED",
+    "EUR",
+    "ILS",
+    "SAR",
+    "TRY",
+    "USD",
+    "ZAR"
+  ],
+  "tables": {
+    "entities": 12,
+    "banks": 33,
+    "bank_accounts": 24,
+    "bank_balances": 1560,
+    "bank_transactions": 1200,
+    "ar_open_items": 300,
+    "ap_open_items": 300,
+    "cash_forecasts": 1740,
+    "fx_rates": 1105,
+    "fx_exposures": 36,
+    "treasury_policy": 9,
+    "funding_proposals": 12,
+    "hedge_proposals": 19,
+    "fx_trades": 17,
+    "covenants": 4,
+    "bank_fees": 84,
+    "guarantees": 15,
+    "approvals": 9,
+    "emir_reports": 17,
+    "demo_scenarios": 12,
+    "audit_log": 12,
+    "data_dictionary": 226
+  }
+}

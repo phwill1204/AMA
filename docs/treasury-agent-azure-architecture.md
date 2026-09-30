@@ -12,27 +12,27 @@ Microsoft Fabric is the analytical system of insight. Azure SQL Database is the 
 
 ```mermaid
 flowchart LR
-    S[ERP / AR / AP / payroll / banks / market data / TMS] --> I[Fabric Data Factory and governed ingestion]
-    I --> O[OneLake Bronze / Silver / Gold]
-    O --> M[Forecasting and treasury models]
-    M --> A[Foundry treasury agents]
+    S["ERP / AR / AP / payroll / banks / market data / TMS"] --> I["Fabric Data Factory and governed ingestion"]
+    I --> O["OneLake Bronze / Silver / Gold"]
+    O --> M["Forecasting and treasury models"]
+    M --> A["Foundry treasury agents"]
     O --> A
-    K[Policies / mandates / regulation in AI Search] --> A
-    A --> P[Structured proposal API]
-    P --> D[Deterministic policy engine]
-    D --> X[(Azure SQL workflow ledger)]
-    D --> G{Approval required?}
-    G -- No --> Q[Service Bus execution command]
-    G -- Yes --> H[Treasurer approval portal]
+    K["Policies / mandates / regulation in AI Search"] --> A
+    A --> P["Structured proposal API"]
+    P --> D["Deterministic policy engine"]
+    D --> X[("Azure SQL workflow ledger")]
+    D --> G{"Approval required?"}
+    G -->|No| Q["Service Bus execution command"]
+    G -->|Yes| H["Treasurer approval portal"]
     H --> X
     X --> Q
-    Q --> E[Execution adapter through APIM]
-    E --> T[TMS / bank API / SWIFT]
-    T --> R[Reconciliation]
+    Q --> E["Execution adapter through APIM"]
+    E --> T["TMS / bank API / SWIFT"]
+    T --> R["Reconciliation"]
     R --> X
     R --> O
-    X --> W[Immutable evidence archive]
-    O --> B[Same-day liquidity and outcome dashboards]
+    X --> W["Immutable evidence archive"]
+    O --> B["Same-day liquidity and outcome dashboards"]
 ```
 
 ## 2. Architecture planes

@@ -6,22 +6,26 @@ All workspaces run on Fabric capacity **`fctreasurypovswc`** (F2, Sweden Central
 
 ```mermaid
 flowchart LR
-  subgraph B[Treasury-Bronze-PoV]
-    L[Files/landing/Europe, MEA, Asia] --> NB1[nb_bronze_ingest] --> BT[(lh_treasury_bronze<br/>bronze_* raw Delta)]
+  subgraph BZ["Treasury-Bronze-PoV"]
+    L["Files/landing/Europe, MEA, Asia"] --> NB1["nb_bronze_ingest"]
+    NB1 --> BT[("lh_treasury_bronze<br/>raw bronze Delta tables")]
   end
-  subgraph S[Treasury-Silver-PoV]
-    NB2[nb_silver_transform] --> ST[(lh_treasury_silver<br/>silver_* + silver_quarantine)]
+  subgraph SL["Treasury-Silver-PoV"]
+    NB2["nb_silver_transform"] --> ST[("lh_treasury_silver<br/>silver tables and quarantine")]
   end
-  subgraph G[Treasury-Governance-PoV]
-    REF[Files/reference/group_wide] --> NB4[nb_governance_reconciliation]
-    NB4 --> GT[(lh_treasury_governance<br/>dq_rule_results, recon_results, pipeline_run_audit)]
-    ORCH[pl_treasury_medallion_orchestrator]
+  subgraph GV["Treasury-Governance-PoV"]
+    REF["Files/reference/group_wide"] --> NB4["nb_governance_reconciliation"]
+    NB4 --> GT[("lh_treasury_governance<br/>dq_rule_results, recon_results, pipeline_run_audit")]
+    ORCH["pl_treasury_medallion_orchestrator"]
   end
-  subgraph Au[Treasury-Gold-PoV]
-    NB3[nb_gold_products] --> AU[(lh_treasury_gold<br/>12 data products)] --> WH[(wh_treasury_gold<br/>treasury.* views)]
+  subgraph AU["Treasury-Gold-PoV"]
+    NB3["nb_gold_products"] --> GL[("lh_treasury_gold<br/>12 data products")]
+    GL --> WH[("wh_treasury_gold<br/>treasury schema views")]
   end
-  BT --> NB2 --> NB4 -->|gate passed| NB3
-  NB2 -. DQ metrics .-> GT
+  BT --> NB2
+  NB2 --> NB4
+  NB4 -->|gate passed| NB3
+  NB2 -.->|DQ metrics| GT
 ```
 
 ## Layers

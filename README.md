@@ -1,142 +1,198 @@
 # Agentic Treasury and Cash Forecasting on Azure
 
-A proof of value (PoV) showing how AI agents on Microsoft Azure and Microsoft Fabric can run group treasury for a multinational: forecasting cash, moving funding between subsidiaries, hedging FX risk and monitoring covenants and fees. Every action stays inside policy, under human control and fully auditable.
+A reference implementation of an agentic group treasury platform on Microsoft Azure and Microsoft Fabric. AI agents forecast cash, propose intercompany funding and FX hedges, and monitor covenants, bank fees, guarantees and regulatory reporting. Deterministic services enforce policy, obtain treasurer approval, execute through the treasury management system (TMS) and banks, and reconcile every outcome.
 
-> ⚠️ All data in this repository is **synthetic and fictional**. It must not be used for trading, reporting or financial decisions.
+> ⚠️ The data in this repository is **synthetic and fictional**. It must not be used for trading, reporting or financial decisions.
 
-## The problem
+## Purpose
 
-The case study is a Swedish industrial group with **60 subsidiaries, 40 banks and 25 currencies** across Europe, the Middle East and Africa (MEA), and Asia. Treasury today is largely manual and fragmented:
+### The problem
+
+The solution is built for a Swedish industrial group with **60 subsidiaries, 40 banks and 25 currencies** across Europe, the Middle East and Africa (MEA), and Asia. Its treasury operation is manual and fragmented:
 
 - **No same-day view of group liquidity.** Balances and flows sit in dozens of ERPs, bank portals and spreadsheets, so the treasurer decides on data that is days old.
 - **Inaccurate cash forecasts.** Subsidiary forecasts are compiled by hand, are inconsistent and are rarely reconciled against actuals.
-- **Idle and trapped cash.** Without reliable visibility, entities hold excess buffers while others borrow externally.
+- **Idle and trapped cash.** Without reliable visibility, some entities hold excess buffers while others borrow externally.
 - **Costly, reactive FX hedging.** Exposures are aggregated late, leading to over- or under-hedging and poor execution pricing.
 - **Missed obligations.** Covenant headroom, bank fee overcharges, expiring guarantees and EMIR derivative reporting are tracked manually.
 
-## Target outcomes
+### Target outcomes
 
 | Outcome | How it is measured |
 |---|---|
-| Cash forecast accuracy **+30 points** | Weighted accuracy at 1/4/8/13 weeks against a frozen legacy baseline |
+| Cash forecast accuracy **+30 points** | Weighted accuracy at 1, 4, 8 and 13 weeks against a frozen legacy baseline |
 | Idle cash reduced by **hundreds of millions** | Average unrestricted cash above approved buffers |
 | Hedging cost **down 15%** | All-in spread, slippage and over/under-hedge cost against a benchmark |
 | **Same-day** group liquidity | Share of accounts and entities loaded and reconciled by the cut-off |
 | **Safe autonomy** | Policy denials, approvals, overrides and duplicates prevented |
 
-## Why an agentic approach, and why it is safe
+### Why agents, and why it is safe
 
 Treasury is a good fit for agents. The work is continuous and data-heavy, and much of it is explaining exceptions and drafting well-evidenced proposals. It is also high-risk, because mistakes move real money. The core design principle is therefore:
 
 > **Agents analyse evidence and propose actions. Deterministic services validate policy, obtain approval, execute and reconcile.**
 
-| Agent | What it does | Autonomy |
-|---|---|---|
-| Cash Forecast | Explains forecasts, confidence and anomalies | Analysis only |
-| Intercompany Funding | Proposes loans and sweeps between entities | Within policy |
-| FX Hedging | Proposes hedges against net exposure | Under policy thresholds |
-| Covenant and Fee | Flags covenant breaches, fee overcharges and expiring guarantees | Alerts |
-| Regulatory Reporting | Drafts and validates EMIR reports | Drafts |
-| Treasury Supervisor | Coordinates the treasury cycle and escalates | No execution |
-
-A policy engine recalculates every proposal independently. Anything above policy thresholds goes to a treasurer for approval. Only the control plane can reach the treasury management system (TMS) or the banks. See [ADR 0001](docs/decisions/0001-agents-propose-deterministic-services-execute.md).
+See [ADR 0001](docs/decisions/0001-agents-propose-deterministic-services-execute.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    S[ERP / banks / TMS / market data] --> B[Fabric Bronze]
-    B --> SV[Silver: cleansed + quarantine]
-    SV --> R{Reconciliation gate}
-    R -- pass --> G[Gold data products]
-    G --> A[Foundry treasury agents]
-    K[Policy and regulation in AI Search] --> A
-    A --> P[Typed proposal]
-    P --> D[Deterministic policy engine]
-    D --> H{Approval needed?}
-    H -- yes --> T[Treasurer approval]
-    H -- no --> E[Execution gateway]
+    S["ERP, banks, TMS, market data"] --> B["Fabric Bronze"]
+    B --> SV["Silver - cleansed and quarantine"]
+    SV --> R{"Reconciliation gate"}
+    R -->|pass| G["Gold data products"]
+    G --> A["Foundry treasury agents"]
+    K["Policy and regulation in AI Search"] --> A
+    A --> P["Typed proposal"]
+    P --> D["Deterministic policy engine"]
+    D --> H{"Approval needed"}
+    H -->|yes| T["Treasurer approval"]
+    H -->|no| E["Execution gateway"]
     T --> E
-    E --> X[TMS / bank / SWIFT]
-    D --> L[(Workflow ledger + audit)]
+    E --> X["TMS, bank, SWIFT"]
+    D --> L[("Workflow ledger and audit")]
 ```
 
-- Full architecture: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azure-architecture.md)
-- Diagrams: [docs/architecture/](docs/architecture/)
-- Deployment plan and proof: [.azure/deployment-plan.md](.azure/deployment-plan.md)
+### Architecture planes
 
-## What is built so far
+| Plane | Responsibility | Azure services | Resource group |
+|---|---|---|---|
+| Data and insight | Ingest, reconcile, standardise, forecast and publish liquidity views | Microsoft Fabric (Data Factory, OneLake lakehouses, Warehouse, Data Science, Power BI) | `rg-treasury-data-*` |
+| Agent intelligence | Interpret evidence, retrieve policy, draft proposals and reports | Microsoft Foundry, Azure AI Search | `rg-treasury-ai-*` |
+| Deterministic control | Validate proposals, enforce policy, manage approvals, idempotency and state | Container Apps, Logic Apps Standard, Azure SQL, Service Bus | `rg-treasury-control-*` |
+| Integration and execution | Narrow, allowlisted interfaces to the TMS, banks, SWIFT and trade repositories | Separate agent-tool and execution API Management gateways | `rg-treasury-integration-*` |
+| Security | Secrets, certificates, identities and images | Key Vault, managed identities, Container Registry | `rg-treasury-security-*` |
+| Network | Private connectivity and controlled egress | Hub and spoke VNets, Azure Firewall, Application Gateway WAF, Private Link | `rg-treasury-network-*` |
+| Governance | Data catalogue, classification and lineage | Microsoft Purview | `rg-treasury-governance-*` |
+| Observability | Monitoring, tracing and alerting | Log Analytics, Application Insights, Azure Monitor | `rg-treasury-observability-*` |
 
-| Component | Status |
+### Agents
+
+| Agent | Output | Autonomy | Deterministic guardrail |
+|---|---|---|---|
+| Cash Forecast | Forecast explanation, confidence and anomalies | Analysis only | Forecasts are produced and evaluated in Fabric; the agent cannot alter actuals |
+| Intercompany Funding | Loan or sweep proposal | Within policy | Policy engine recalculates amount, tenor, entities, currency and limits |
+| FX Hedging | Hedge proposal (instrument, notional, tenor, rationale) | Under policy thresholds | Policy engine recomputes exposure and coverage; the execution adapter enforces an allowlist and idempotency |
+| Covenant and Fee | Covenant, fee and guarantee alerts with evidence | Alerts | Covenant formulas and contract comparisons are deterministic and versioned |
+| Regulatory Reporting | Validated EMIR drafts and exceptions | Drafts | Schema validation and reconciliation must pass before submission |
+| Treasury Supervisor | Coordinates the treasury cycle and escalates | No execution | Logic Apps owns the durable cycle and state transitions |
+
+### Data platform
+
+A Fabric medallion architecture turns source data into agent-ready data products:
+
+| Layer | Contents |
 |---|---|
-| Synthetic dataset (Group_Wide, Europe, MEA, Asia) and regulatory classification | ✅ Complete |
-| Architecture document and diagrams | ✅ Complete |
-| Eight resource groups in Sweden Central (single subscription) | ✅ Deployed |
-| Fabric F2 capacity `fctreasurypovswc` | ✅ Created |
-| Fabric medallion structure: 4 workspaces, lakehouses, Gold warehouse, notebooks and pipelines | ✅ Deployed, no data loaded yet |
-| First data load and Gold warehouse views | ⏳ Next |
-| Foundry agents, AI Search knowledge store | ⏳ Planned |
-| Control plane (policy engine, SQL ledger, approvals) and execution gateway | ⏳ Planned |
+| **Bronze** | Raw source payloads, as received, in date-stamped landing folders with lineage columns |
+| **Silver** | Typed, de-duplicated canonical treasury model. Rows that fail data-quality rules are quarantined, not deleted |
+| **Governance** | Reconciliation against group control totals. Gold publishes only if it passes ([ADR 0002](docs/decisions/0002-fabric-medallion-with-reconciliation-gate.md)) |
+| **Gold** | 12 data products, including daily liquidity, the 13-week cash forecast, net FX exposure, hedge coverage, covenant headroom and fee variance. A warehouse exposes them as `treasury.*` views |
 
-## Synthetic data
+### How a treasury cycle works
 
-`data/synthetic_treasury/` contains a deterministic, linked dataset covering the full agent journey: entities, banks, balances and transactions, AR/AP, cash forecasts and actuals, FX rates and exposures, policy, funding and hedge proposals, covenants, fees, guarantees, approvals, EMIR drafts and audit events.
+1. Bank, ERP and TMS feeds land in Bronze on a regional schedule, then flow through Silver and the reconciliation gate into Gold.
+2. The Treasury Supervisor starts the cycle. Each specialist agent reads the Gold products and the policy knowledge base.
+3. The agents emit typed proposals with evidence references, a data watermark and a rationale.
+4. The policy engine ignores any claim by the agent to be within policy and recalculates the limits itself. It rejects stale data and records everything in the workflow ledger.
+5. Proposals within autonomous limits proceed. Anything above the thresholds goes to a treasurer, who approves the exact version.
+6. The control plane sends the command through the execution gateway to the TMS or bank. The result is then reconciled back into the ledger and OneLake.
 
-- The regional packages feed the medallion pipelines.
-- **Group_Wide** is the control total used for reconciliation.
-- Each region's `demo_scenarios` table indexes scripted demo moments. Examples include data-quality failures, duplicate payables, approval-gated FX hedges, covenant exceptions and fee overcharges.
-
-See [data/synthetic_treasury/README.md](data/synthetic_treasury/README.md).
+Full design: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azure-architecture.md). Diagrams: [docs/architecture/](docs/architecture/).
 
 ## Repository structure
 
 ```text
 .
-├── .azure/                    Deployment plan, validation and deployment proof
+├── .azure/                    Deployment plan and deployment evidence
 ├── .github/                   CI workflow and pull request template
-├── data/synthetic_treasury/   Synthetic dataset (CSV, Excel, manifests)
+├── data/synthetic_treasury/   Synthetic dataset: regional packages, Group_Wide control totals, regulatory classification
 ├── docs/
-│   ├── architecture/          Architecture diagrams (Excalidraw / SVG)
+│   ├── architecture/          Architecture diagrams
 │   ├── decisions/             Architecture decision records (ADRs)
 │   ├── runbooks/              Operational runbooks
 │   └── treasury-agent-azure-architecture.md
-├── fabric/                    Medallion notebooks, pipelines, warehouse SQL, deployment manifest
+├── fabric/                    Medallion notebooks, pipelines and warehouse SQL
 ├── infra/                     Bicep infrastructure as code
-├── scripts/                   Data generators, diagram generators, Fabric deployer
+├── scripts/                   Data generators and the Fabric deployer
 ├── src/
-│   ├── agents/                Foundry agent definitions (planned)
-│   ├── control-plane/         Policy engine, workflow ledger, orchestration (planned)
-│   └── integration/           API gateways and execution adapters (planned)
-└── tests/                     Offline validation of data, Fabric and infra artefacts
+│   ├── agents/                Foundry agent instructions, tools and evaluations
+│   ├── control-plane/         Policy engine, workflow ledger and orchestration
+│   └── integration/           API gateways and execution adapters
+└── tests/                     Offline validation of data, Fabric and infrastructure artefacts
 ```
 
-## Getting started
+## Synthetic data
 
-Prerequisites: Python 3.11+, Azure CLI with Bicep, and access to the target subscription and a Fabric capacity.
+`data/synthetic_treasury/` contains a deterministic, linked dataset covering the full agent journey. It includes entities, banks, balances and transactions, AR/AP, cash forecasts and actuals, FX rates and exposures, policy, funding and hedge proposals, covenants, fees, guarantees, approvals, EMIR drafts and audit events.
+
+- The Europe, MEA and Asia packages feed the medallion pipelines.
+- **Group_Wide** provides the control totals for reconciliation.
+- Each region's `demo_scenarios` table indexes scripted demo moments. Examples include data-quality failures, duplicate payables, approval-gated FX hedges, covenant exceptions and fee overcharges.
+
+See [data/synthetic_treasury/README.md](data/synthetic_treasury/README.md).
+
+## Setup
+
+### Prerequisites
+
+- An Azure subscription with Owner or Contributor and User Access Administrator rights
+- A Microsoft Fabric capacity (F2 or larger) and Fabric admin permission to create workspaces
+- Azure CLI with Bicep, and Python 3.11 or later
+- Model quota in Microsoft Foundry for the chosen region
+
+### Deploy
 
 ```powershell
 pip install -r requirements.txt
+az login
+az account set --subscription <subscription-id>
 
-# Validate everything offline
+# 1. Validate the repository offline
 python -m unittest discover -s tests -v
 
-# Regenerate the synthetic data (optional; output is deterministic)
-python scripts\generate_treasury_synthetic_data.py
+# 2. Create the resource groups
+az deployment sub create --location swedencentral --template-file infra\resource-groups.bicep --name treasury-resource-groups
 
-# Deploy the resource groups
-az login
-az deployment sub create --location swedencentral --template-file infra\resource-groups.bicep --name treasury-resource-groups-pov
-
-# Deploy or verify the Fabric medallion structure (no data is moved)
+# 3. Deploy the Fabric medallion architecture onto your capacity
 python scripts\deploy_fabric_medallion.py --capacity-id <fabric-capacity-guid>
 python scripts\deploy_fabric_medallion.py --capacity-id <fabric-capacity-guid> --verify-only
 ```
 
-Next, load data and run the pipelines using [fabric/README.md](fabric/README.md). Pause the capacity when idle; see [docs/runbooks/fabric-capacity-operations.md](docs/runbooks/fabric-capacity-operations.md).
+Then:
+
+4. **Load data.** Upload the regional CSVs and manifests to `lh_treasury_bronze/Files/landing/{region}/{yyyy-MM-dd}/`. Upload the Group_Wide manifest to `lh_treasury_governance/Files/reference/group_wide/`.
+5. **Run the medallion.** Run `pl_treasury_medallion_orchestrator`, then apply [fabric/sql/wh_treasury_gold_views.sql](fabric/sql/wh_treasury_gold_views.sql) to `wh_treasury_gold`.
+6. **Deploy the agent, control and integration layers.** See the READMEs in [src/agents](src/agents/README.md), [src/control-plane](src/control-plane/README.md) and [src/integration](src/integration/README.md).
+7. **Operate.** Pause the Fabric capacity when idle; see [docs/runbooks/fabric-capacity-operations.md](docs/runbooks/fabric-capacity-operations.md).
+
+Full Fabric details: [fabric/README.md](fabric/README.md).
+
+## Known limitations
+
+**By design**
+- **Agents never execute.** Every action passes through the deterministic policy engine and, above the thresholds, a treasurer. This adds latency compared with a fully autonomous design.
+- **Agent confidence is not a control.** It is shown as context only and never gates approval or execution.
+- **Gold is only as current as its sources.** Group liquidity is same-day, not real-time. It depends on bank and ERP feed schedules, and a failed reconciliation deliberately blocks Gold.
+
+**Data and forecasting**
+- The repository ships with synthetic data only. Real ERP, TMS and bank formats need source-specific ingestion and mapping.
+- Forecast accuracy depends on history. Entities with sparse or volatile cash flows fall back to simpler models, and the +30-point target requires an agreed baseline and backtesting before it can be claimed.
+- The regulatory data classification is illustrative and is not legal or compliance advice.
+
+**Execution and integration**
+- The execution adapters in this repository simulate the TMS, bank and SWIFT interfaces. Live execution requires bank onboarding, certificates and TMS integration testing.
+- EMIR reports are drafted and validated. Submission to a trade repository is outside the scope of this repository.
+
+**Platform**
+- The reference deployment uses a single subscription in Sweden Central. Production requires separate dev, test and prod environments. Countries with data-residency restrictions may need regional landing zones.
+- The Fabric layout uses one workspace per medallion layer. For larger estates, consider a single schema-enabled lakehouse per environment ([ADR 0003](docs/decisions/0003-fabric-workspace-layout.md)).
+- An F2 capacity suits demonstration volumes only. Size the capacity to real data volumes and refresh frequency.
+- The Fabric deployer authenticates with the signed-in user's Azure CLI token. Automated CI/CD should use a service principal or workload identity.
 
 ## Conventions
 
 - Resource names follow `<type>-treasury-<workload>-<env>-<region>`, for example `rg-treasury-data-pov-swc`.
-- Tags: `solution=treasury-agent`, `environment=pov`, `dataClassification=synthetic`, `owner`, `managedBy`.
+- Tags: `solution=treasury-agent`, `environment`, `dataClassification`, `owner`, `managedBy`.
 - Design changes are recorded as ADRs in `docs/decisions/`.
-- No secrets in the repository. Use managed identities and Key Vault.
+- No secrets are stored in the repository. Use managed identities and Key Vault.

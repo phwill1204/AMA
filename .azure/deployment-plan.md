@@ -379,6 +379,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 ## 15. Current Decision
 
-**Current phase:** Resource groups deployed; Fabric medallion structure deployed on the user-created F2 capacity.
+**Current phase:** Resource groups deployed; Fabric medallion structure deployed on the user-created F2 capacity; degraded raw landing data uploaded.
 
-No data has been moved and no pipeline has been run. Next approved step would be landing the regional packages in `lh_treasury_bronze/Files/landing/{region}/{load_date}/`, the Group_Wide control totals in `lh_treasury_governance/Files/reference/group_wide/`, and running `pl_treasury_medallion_orchestrator`. All other Azure platform components remain deferred pending explicit approval.
+Raw landing upload (2026-09-30): 75 files (about 4.8 MB) were uploaded to `lh_treasury_bronze/Files/landing/{Europe,MEA,Asia}/2026-09-18/`. The Group_Wide control totals were uploaded to `lh_treasury_governance/Files/reference/group_wide/`, and the defect register and profile to `Files/reference/raw_landing_defects/`. All sizes were verified. The notebook definitions were redeployed with the rule-driven Silver cleanse. `--verify-only` confirms 0 runs and 0 schedules on all four pipelines.
+
+No transformation pipeline has been run, scheduled or enabled. The next approved step would be running `pl_treasury_medallion_orchestrator`. All other Azure platform components remain deferred pending explicit approval.

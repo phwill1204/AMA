@@ -1,0 +1,5 @@
+﻿covenant_id;facility_id;entity_id;bank_id;covenant_type;measurement_date;threshold;threshold_direction;actual;headroom_pct;status;next_test_date;evidence_reference
+COV-001;FAC-001;ENT001;BNK001;Net debt / EBITDA;18.09.2026;3,5;mAXIMUM;2,289;0,3461;Compliant;30.09.2026;CALC-COV-001
+COV-004;FAC-002;ENT004;BNK004;Net debt / EBITDA;18.09.2026;3,5;Maximum;3,31;0,0543;Early warning;2026-09-30;CALC-COV-004
+COV-007;FAC-004;ENT007;BNK007;Net debt / EBITDA;18.09.2026;3,5;Maximum;2,324;0,3359;Compliant;30.09.2026;CALC-COV-007
+COV-010;fac-005;ENT010;BNK010;Net debt / EBITDA;2026-09-18;3,5;Maximum;2,633;0,2477;Compliant;30.09.2026;CALC-COV-010

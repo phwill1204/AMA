@@ -54,7 +54,7 @@ class FabricArtefactTests(unittest.TestCase):
 
     def test_pipelines_are_valid_json_with_known_placeholders(self):
         allowed = re.compile(
-            r"__(TABLES_JSON|SCHEMA_JSON|KEYS_JSON|[A-Z]+_WORKSPACE_ID|[A-Z]+_LAKEHOUSE_ID|NB_[A-Z_]+_ID)__"
+            r"__(TABLES_JSON|SCHEMA_JSON|KEYS_JSON|RULES_JSON|[A-Z]+_WORKSPACE_ID|[A-Z]+_LAKEHOUSE_ID|NB_[A-Z_]+_ID)__"
         )
         pipelines = sorted((ROOT / "fabric" / "pipelines").glob("*.json"))
         self.assertEqual(len(pipelines), 4)

@@ -1,0 +1,13 @@
+expected_agent_behavior,geography,scenario_id,agent,source_table,scenario,record_reference
+"Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert the data owner.",Asia,ASIA-SCN-01,Cash Forecast Agent,bank_balances,Missing bank feed,ACC027-1
+"Identify a sudden forecast miss, quantify the error, and explain the driver.",Asia,ASIA-SCN-02,Cash Forecast Agent,cash_forecasts,Forecast degradation,ENT027
+Exclude the suspected duplicate from the forecast and route an AP exception.,Asia,ASIA-SCN-03,Cash Forecast Agent,ap_open_items,Duplicate payable,AP-ENT027-0001-DUP
+Execute within policy limits and retain execution evidence.,Asia,ASIA-SCN-04,Intercompany Funding Agent,funding_proposals,Autonomous liquidity sweep,FUND-0003
+Pause and request Group Treasurer approval.,Asia,ASIA-SCN-05,Intercompany Funding Agent,funding_proposals,Funding approval gate,FUND-0006
+Execute through a bank API and create a complete audit trail.,Asia,ASIA-SCN-06,FX Hedging Agent,hedge_proposals,In-policy hedge,HEDGE-0027
+Recommend the hedge but prevent execution until approved.,Asia,ASIA-SCN-07,FX Hedging Agent,hedge_proposals,Large external hedge,HEDGE-0029
+Raise an appropriately prioritised alert with calculation evidence.,Asia,ASIA-SCN-08,Covenant & Fee Monitoring Agent,covenants,Covenant exception,COV-012
+Reconcile against contract terms and recommend a fee dispute.,Asia	,ASIA-SCN-09,Covenant & Fee Monitoring Agent,bank_fees,Fee overcharge,FEE-202609-033-2
+Prompt renewal or release before expiry.,Asia,ASIA-SCN-10,Covenant & Fee Monitoring Agent,guarantees,Expiring guarantee,GUA-0003
+Prepare validated records traceable to confirmed trades.,Asia,ASIA-SCN-11,Regulatory Reporting Agent,emir_reports,EMIR daily report,EMIR-00027
+"	Orchestrate ingestion, forecast, funding, hedging, controls, approvals, and reporting.",Asia,ASIA-SCN-12,Treasury Supervisor Agent,bank_balances,Morning liquidity cycle,2026-09-18

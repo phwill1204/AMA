@@ -1,0 +1,14 @@
+scenario_id,geography,agent,scenario,source_table,record_reference,expected_agent_behavior
+MEA-SCN-01,MEA,Cash Forecast Agent,Missing bank feed,bank_balances,ACC020-1,"Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert the data owner."
+MEA-SCN-02,MEA,Cash Forecast Agent,Forecast degradation,cash_forecasts,ENT020,"Identify a sudden forecast miss, quantify the error, and explain the driver."
+MEA-SCN-03,MEA,Cash Forecast Agent,Duplicate payable,AP_OPEN_ITEMS,AP-ENT020-0001-DUP,Exclude the suspected duplicate from the forecast and route an AP exception.
+MEA-SCN-04,MEA,Intercompany Funding Agent,Autonomous liquidity sweep,funding_proposals,FUND-0005,Execute within policy limits and retain execution evidence.
+MEA-SCN-05,MEA,Intercompany Funding Agent  ,"Funding
+approval gate",funding_proposals,FUND-0002,Pause and request Group Treasurer approval.
+MEA-SCN-06,MEA,FX Hedging Agent,In-policy hedge,hedge_proposals,HEDGE-0020,Execute through a bank API and create a complete audit trail.
+MEA-SCN-07,MEA,FX Hedging Agent,Large external hedge,hedge_proposals,HEDGE-0081,Recommend the hedge but prevent execution until approved.
+mea-scn-08,MEA,Covenant & Fee Monitoring Agent,Covenant exception,covenants,COV-008,Raise an appropriately prioritised alert with calculation evidence.
+MEA-SCN-09,MEA,Covenant & Fee Monitoring Agent,Fee overcharge,bank_fees,FEE-202609-021-2,Reconcile against contract terms and recommend a fee dispute.
+MEA-SCN-10,MEA,  Covenant & Fee Monitoring Agent,Expiring guarantee,guarantees,GUA-0002,Prompt renewal or release before expiry.
+MEA-SCN-11,MEA,Regulatory Reporting Agent,EMIR daily report,emir_reports,EMIR-00020,Prepare validated records traceable to confirmed trades.
+MEA-SCN-12,MEA,Treasury Supervisor Agent,Morning liquidity cycle,bank_balances,2026-09-18,"Orchestrate ingestion, forecast, funding, hedging, controls, approvals, and reporting."

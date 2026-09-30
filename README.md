@@ -106,7 +106,9 @@ Full design: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azu
 .
 ├── .azure/                    Deployment plan and deployment evidence
 ├── .github/                   CI workflow and pull request template
-├── data/synthetic_treasury/   Synthetic dataset: regional packages, Group_Wide control totals, regulatory classification
+├── data/
+│   ├── synthetic_treasury/    Clean "golden" dataset: regional packages, Group_Wide control totals, regulatory classification
+│   └── raw_landing/           Degraded regional extracts as they land in Bronze, plus the defect register
 ├── docs/
 │   ├── architecture/          Architecture diagrams
 │   ├── decisions/             Architecture decision records (ADRs)
@@ -131,6 +133,8 @@ Full design: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azu
 - Each region's `demo_scenarios` table indexes scripted demo moments. Examples include data-quality failures, duplicate payables, approval-gated FX hedges, covenant exceptions and fee overcharges.
 
 See [data/synthetic_treasury/README.md](data/synthetic_treasury/README.md).
+
+Real source extracts are never that tidy. `data/raw_landing/` holds the same facts as they would actually arrive from regional ERPs, bank portals and spreadsheets. The files use regional delimiters, decimal commas, local date formats and time offsets, and contain inconsistent casing, placeholder nulls, re-extracted duplicates and a small set of unrecoverable records. Bronze stores these files as received. Silver cleanses them using [fabric/config/silver_cleansing_rules.json](fabric/config/silver_cleansing_rules.json), and offline tests prove that the cleansed output matches the golden dataset exactly. See [data/raw_landing/README.md](data/raw_landing/README.md).
 
 ## Setup
 
@@ -161,7 +165,7 @@ python scripts\deploy_fabric_medallion.py --capacity-id <fabric-capacity-guid> -
 
 Then:
 
-4. **Load data.** Upload the regional CSVs and manifests to `lh_treasury_bronze/Files/landing/{region}/{yyyy-MM-dd}/`. Upload the Group_Wide manifest to `lh_treasury_governance/Files/reference/group_wide/`.
+4. **Load data.** Run `python scripts\upload_raw_landing.py`. It lands the raw regional extracts in `lh_treasury_bronze/Files/landing/{region}/{yyyy-MM-dd}/` and the Group_Wide control files in `lh_treasury_governance/Files/reference/group_wide/`. It copies files only.
 5. **Run the medallion.** Run `pl_treasury_medallion_orchestrator`, then apply [fabric/sql/wh_treasury_gold_views.sql](fabric/sql/wh_treasury_gold_views.sql) to `wh_treasury_gold`.
 6. **Deploy the agent, control and integration layers.** See the READMEs in [src/agents](src/agents/README.md), [src/control-plane](src/control-plane/README.md) and [src/integration](src/integration/README.md).
 7. **Operate.** Pause the Fabric capacity when idle; see [docs/runbooks/fabric-capacity-operations.md](docs/runbooks/fabric-capacity-operations.md).

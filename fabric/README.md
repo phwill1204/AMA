@@ -32,8 +32,8 @@ flowchart LR
 
 | Layer | Item | What happens |
 |---|---|---|
-| Bronze | `lh_treasury_bronze`, `nb_bronze_ingest`, `pl_bronze_ingest` | Each region's CSVs are loaded as **all-string**, append-only `bronze_{table}` Delta tables. Each row gets `_source_region`, `_source_file`, `_load_date`, `_batch_id`, `_ingested_at_utc` and `_row_hash`. Row counts are checked against the landing `manifest.json` and logged in `bronze_ingestion_log`. |
-| Silver | `lh_treasury_silver`, `nb_silver_transform`, `pl_silver_transform` | Reads the latest batch per region. Trims values, converts blanks to null and casts types from the data dictionary. Reference data shipped in every region (`banks`, `fx_rates`, `treasury_policy`) is de-duplicated. Hard failures go to `silver_quarantine`. Soft rules are flagged in the `dq_warnings` column. Rule metrics go to Governance `dq_rule_results`. |
+| Bronze | `lh_treasury_bronze`, `nb_bronze_ingest`, `pl_bronze_ingest` | Each region's CSVs are loaded **as received**, as all-string, append-only `bronze_{table}` Delta tables with no trimming or typing. The delimiter and encoding come from the landing `manifest.json`. Each row gets `_source_region`, `_source_file`, `_load_date`, `_batch_id`, `_ingested_at_utc` and `_row_hash`. Row counts are checked against the manifest and logged in `bronze_ingestion_log`. |
+| Silver | `lh_treasury_silver`, `nb_silver_transform`, `pl_silver_transform` | Reads the latest batch per region and applies the cleansing contract in [`config/silver_cleansing_rules.json`](config/silver_cleansing_rules.json), which the deployer injects into the notebook. The contract covers: collapsing whitespace, line breaks and null tokens; upper-casing IDs and currencies; mapping coded values and Y/N synonyms to canonical domains; normalising locale numbers (decimal comma, thousands separators, trailing-minus and parenthesised negatives, currency codes, scientific notation); parsing regional dates and timestamps (offsets converted to UTC); and applying the column contract. Re-extracted duplicates are removed (`EXACT_DUPLICATE_REMOVED`). Master data is published first, so orphan references fail `REFERENTIAL_INTEGRITY`. Hard failures go to `silver_quarantine`. Soft rules are flagged in the `dq_warnings` column. Rule metrics go to Governance `dq_rule_results`. |
 | Governance | `lh_treasury_governance`, `nb_governance_reconciliation` | **Quality gate:** Silver rows plus quarantined rows must equal the Group_Wide control totals. When the reference CSVs are present, SEK amounts are also checked. Results go to `recon_results` and `pipeline_run_audit`. The run fails before Gold if any check fails. |
 | Gold | `lh_treasury_gold`, `wh_treasury_gold`, `nb_gold_products`, `pl_gold_publish` | Publishes the agent-ready products. Once data exists, the Warehouse serves them as `treasury.*` views ([`sql/wh_treasury_gold_views.sql`](sql/wh_treasury_gold_views.sql)). |
 
@@ -41,7 +41,9 @@ flowchart LR
 
 | Rule | Type | Catches |
 |---|---|---|
-| `TYPE_CONVERSION`, `BUSINESS_KEY_PRESENT`, `BUSINESS_KEY_UNIQUE` | Quarantine | Contract violations |
+| `TYPE_CONVERSION`, `BUSINESS_KEY_PRESENT`, `BUSINESS_KEY_UNIQUE` | Quarantine | Contract violations (for example `#VALUE!`, `#REF!`, `2026-02-30`, a missing `transaction_id`) |
+| `REFERENTIAL_INTEGRITY` | Quarantine | Orphan `entity_id` / `account_id` values (`ENT999`, `ACC999-9`) |
+| `EXACT_DUPLICATE_REMOVED` | Info | Rows re-extracted with different formatting; removed rather than quarantined |
 | `AP_POTENTIAL_DUPLICATE` | Quarantine | The three `-DUP` payables (SCN Duplicate payable) |
 | `STALE_BANK_FEED` | Warning | Missing feeds on ACC043-1, ACC020-1 and ACC027-1 (SCN Missing bank feed) |
 | `COVENANT_NOT_COMPLIANT`, `FEE_EXCEPTION`, `GUARANTEE_EXPIRING`, `OUTSIDE_POLICY`, `DISPUTED_RECEIVABLE`, `PO_MATCH_EXCEPTION`, `RATE_NOT_VALIDATED` | Warning | Covenant, fee, guarantee and funding exceptions |
@@ -58,13 +60,12 @@ flowchart LR
 
 Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
 
-## Running it later (data movement, not yet done)
+## Running it
 
-1. Upload `data/synthetic_treasury/{Europe|MEA|Asia}/csv/*.csv` and that region's `manifest.json` to `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`.
-2. Upload the `Group_Wide/manifest.json` file (and optionally its CSVs) to `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count.
-3. Run `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV. Regions are processed sequentially to suit F2.
-4. Run `sql/wh_treasury_gold_views.sql` in `wh_treasury_gold`, then build the Direct Lake semantic model and report.
-5. Pause `fctreasurypovswc` when you are not demoing.
+1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count.
+2. Run `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV. Regions are processed sequentially to suit F2.
+3. Run `sql/wh_treasury_gold_views.sql` in `wh_treasury_gold`, then build the Direct Lake semantic model and report.
+4. Pause `fctreasurypovswc` when you are not demoing.
 
 ## Redeploying
 

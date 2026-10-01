@@ -6,6 +6,7 @@ Bicep infrastructure as code for the PoV. Everything targets a single subscripti
 |---|---|---|
 | `resource-groups.bicep` | Subscription | Creates the eight `rg-treasury-*-pov-swc` resource groups with governance tags |
 | `resource-groups.json` | Subscription | Compiled ARM template of the above |
+| `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 23:00 UK time nightly; managed identity with Contributor on the capacity only |
 
 Deploy (after selecting the subscription):
 

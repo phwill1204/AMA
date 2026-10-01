@@ -445,6 +445,7 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Fabric medallion structure | `python scripts\deploy_fabric_medallion.py --capacity-id 6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6` | Created 4 workspaces, 4 lakehouses, `wh_treasury_gold`, 4 notebooks, 4 pipelines and empty landing/reference folders; IDs in `fabric/deployment-manifest.json` | 2026-09-30 |
 | Fabric capacity binding | Fabric `GET /v1/workspaces/{id}` | All four workspaces report capacityId `6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6` | 2026-09-30 |
 | No data movement | Fabric job instances and schedules for all pipelines | 0 runs, 0 schedules; no files uploaded | 2026-09-30 |
+| Fabric nightly auto-pause | `az deployment group create -g rg-treasury-data-pov-swc --template-file infra\fabric-capacity-pause-schedule.bicep` (lint clean; what-if: 2 creates) | Succeeded; correlation ID `918f3ebc-1ca0-49ef-a048-9f22adf07667`. Logic App `logic-treasury-fabricpause-pov-swc` is Enabled, runs daily at 23:00 GMT Standard Time, and its identity has Contributor on the capacity only. Manual test run: Get_capacity OK, suspend skipped because the capacity was already Paused. | 2026-10-01 |
 
 ---
 

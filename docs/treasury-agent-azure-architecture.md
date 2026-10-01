@@ -8,6 +8,8 @@ The most important design decision is the authority boundary:
 
 > **Agents analyse evidence and propose actions. Deterministic services validate policy, persist state, obtain approval, execute through the TMS/bank boundary, and reconcile.**
 
+The trade-offs behind these choices, and the Azure alternatives that were discounted, are in [architecture-trade-offs.md](architecture-trade-offs.md).
+
 Microsoft Fabric is the analytical system of insight. Azure SQL Database is the transaction and approval ledger. The existing treasury management system (TMS), bank APIs and SWIFT channels remain the systems of record for execution and settlement.
 
 ```mermaid

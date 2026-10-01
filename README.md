@@ -62,6 +62,7 @@ flowchart LR
 ```
 
 - Full architecture: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azure-architecture.md)
+- Trade-offs, technology choices and discounted alternatives: [docs/architecture-trade-offs.md](docs/architecture-trade-offs.md)
 - Diagrams: [docs/architecture/](docs/architecture/)
 - Deployment plan and proof: [.azure/deployment-plan.md](.azure/deployment-plan.md)
 

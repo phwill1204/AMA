@@ -44,7 +44,7 @@ No Fabric capacity, network, storage, AI, control, integration, governance, moni
 | Subscription ID | `374a14f9-ffda-4eb9-a628-8ae60a2de9d0` |
 | Primary location | Sweden Central |
 | Data | Repository synthetic data only |
-| Availability | PoV availability; production RTO/RPO is not claimed |
+| Availability | Zone-redundant across the three Sweden Central availability zones wherever the service supports it (Section 6.6). A standby DR region is optional (Section 6.7). PoV RTO/RPO is not contractually claimed. |
 
 ### Permissions and policy
 
@@ -115,7 +115,7 @@ Resources will be tagged with `solution=treasury-agent`, `environment=pov`, `dat
 
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
-| Fabric capacity | Microsoft Fabric capacity | F2 in Sweden Central; pausable when not in use |
+| Fabric capacity | Microsoft Fabric capacity | F2 in Sweden Central; pausable when not in use; platform zone-redundant (OneLake ZRS, no configuration) |
 | Bronze storage | Fabric Lakehouse | Regional/source-aligned raw files plus ingestion metadata |
 | Silver storage | Fabric Lakehouse | Typed, deduplicated and enriched Delta tables |
 | Gold analytics | Fabric Lakehouse `lh_treasury_gold` + Warehouse `wh_treasury_gold` | Spark-published curated liquidity, forecast, FX, counterparty, covenant, fee, guarantee and EMIR products; Warehouse exposes governed `treasury.*` T-SQL views |
@@ -139,7 +139,7 @@ The regional packages are the ingestion sources. `Group_Wide` is used for reconc
 | Agent project | Microsoft Foundry | One S0 AIServices account and one project |
 | Reasoning model | Foundry model deployment | `gpt-4.1-mini`, Data Zone Standard, initial 20 capacity units |
 | Embeddings | Foundry model deployment | `text-embedding-3-small`, Data Zone Standard, initial 10 capacity units |
-| Policy retrieval | Azure AI Search | S1, one replica/partition for PoV |
+| Policy retrieval | Azure AI Search | S1, one partition, **three replicas** (one per zone; required for zone spread and the read/write SLA) |
 | Treasury agents | Foundry prompt agents | Forecast, funding, FX, covenant/fee, regulatory and supervisor |
 
 Agents remain stateless per invocation. Durable business state is stored in SQL, Fabric and immutable Storage. Agent identities cannot access the execution gateway.
@@ -148,15 +148,15 @@ Agents remain stateless per invocation. Durable business state is stored in SQL,
 
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
-| Runtime | Azure Container Apps | One consumption environment |
+| Runtime | Azure Container Apps | One VNet-integrated, **zone-redundant** consumption environment (/23 subnet; set at creation); critical apps run a minimum of 3 replicas |
 | Control portal/API | Container App | Proposal, status and approval UX/API |
 | Policy engine | Container App | Deterministic limits, thresholds and segregation-of-duties checks |
 | RFQ/execution simulator | Container App | Synthetic multi-bank quotes and synthetic fills only |
 | Reconciliation worker | Container App | Confirmation, partial-fill and break simulation |
 | Regulatory validator | Container App | EMIR draft schema and completeness validation |
-| Durable workflow | Logic Apps Standard | WS1; approval, timeout and reconciliation workflows |
-| Messaging | Service Bus Premium | One messaging unit; queues/topics with dead-letter handling |
-| Workflow ledger | Azure SQL Database | General Purpose serverless; Entra-only authentication |
+| Durable workflow | Logic Apps Standard | WS1, **zone-redundant plan** with at least 2 instances and a ZRS runtime storage account; approval, timeout and reconciliation workflows |
+| Messaging | Service Bus Premium | One messaging unit (zone-redundant by default); queues/topics with dead-letter handling |
+| Workflow ledger | Azure SQL Database | General Purpose serverless, **zone-redundant** (`zoneRedundant: true`) with zone-redundant backup storage; Entra-only authentication. If `what-if` rejects zone redundancy for serverless, fall back to provisioned General Purpose 2 vCore. Auto-pause still applies. |
 
 The SQL server will not contain `administratorLogin` or a SQL administrator password. Managed identities and Entra-only authentication are mandatory.
 
@@ -164,8 +164,8 @@ The SQL server will not contain `administratorLogin` or a SQL administrator pass
 
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
-| Agent/control API gateway | API Management | Standard v2, one unit |
-| Isolated execution API gateway | API Management | Standard v2, one unit |
+| Agent/control API gateway | API Management | Standard v2, one unit, **zone-redundant (creation-time only)** |
+| Isolated execution API gateway | API Management | Standard v2, one unit, **zone-redundant (creation-time only)** |
 | External integrations | Simulated APIs | No real TMS, bank, SWIFT or repository endpoint |
 
 The execution APIM authorizes only the execution-adapter managed identity. Foundry agent identities are explicitly denied.
@@ -175,17 +175,86 @@ The execution APIM authorizes only the execution-adapter managed identity. Found
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
 | Network topology | Virtual Network | One hub and one treasury spoke |
-| Egress control | Azure Firewall | Basic tier for PoV |
-| Portal ingress | Application Gateway | WAF_v2, minimum practical capacity |
+| Egress control | Azure Firewall | Basic tier for PoV, deployed across zones 1, 2 and 3 with zone-redundant Standard public IPs |
+| Portal ingress | Application Gateway | WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP |
+| Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with immutability for the audit/evidence archive |
 | Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, ACR and Foundry where supported |
-| Secrets/certificates | Key Vault | Standard; RBAC authorization; purge protection |
-| Images | Container Registry | Basic |
+| Secrets/certificates | Key Vault | Standard; RBAC authorization; purge protection; zone-redundant and paired-region replicated by the platform |
+| Images | Container Registry | Basic (zone-redundant by default in Sweden Central); Premium only if geo-replication or private endpoints are required |
 | Workload identities | User-assigned managed identities | Separate identities by role |
 | Governance | Microsoft Purview | One account; synthetic classifications and lineage |
 | Monitoring | Log Analytics/Application Insights | Pay-as-you-go |
 | Security operations | Existing managed-environment workspace plus alerts | No duplicate Sentinel commitment tier |
 
 Fabric is SaaS and does not sit inside the solution VNet. Access is controlled with Entra, Fabric workspace roles, tenant settings, sensitivity labels and managed private endpoints where Fabric supports them.
+
+### 6.6 Reliability: zone redundancy in Sweden Central
+
+Design goal: **losing any one of the three Sweden Central availability zones causes no data loss and no manual failover.** At most, in-flight requests are retried. Settings marked "creation-time" cannot be changed later without recreating the resource, so they must be in the Bicep before first deployment.
+
+| Component | Zone-redundant setting | Creation-time? | Zone-loss behaviour |
+|-----------|------------------------|:--------------:|---------------------|
+| Fabric F2 / OneLake | Platform-managed; OneLake is ZRS | n/a | Self-heals; running Spark jobs or Warehouse queries on the lost zone fail and are resubmitted by pipeline retry |
+| Foundry models | Data Zone Standard (EU routing) | n/a | Requests route to healthy EU capacity |
+| AI Search | S1 × 3 replicas | No (replica count) | Two replicas keep serving queries and indexing |
+| Container Apps | Zone-redundant VNet-integrated environment; min 3 replicas | **Yes** | Replicas in healthy zones serve traffic; the platform reschedules lost replicas |
+| Logic Apps Standard | Zone-redundant WS1 plan, ≥ 2 instances, ZRS storage | No (can be enabled later) | Workflow state persists in ZRS storage; runs resume on surviving instances |
+| Service Bus Premium | Zone-redundant by default | n/a | Messages and DLQ preserved; clients reconnect |
+| Azure SQL | General Purpose zone-redundant + ZRS backups | No (online change) | Automatic failover inside the region; connection retry needed |
+| API Management × 2 | Standard v2 zone-redundant | **Yes** | Gateway compute in the surviving zone keeps serving (99.95% SLA) |
+| Application Gateway WAF_v2 | Zones 1/2/3, minimum 2 instances | **Yes** | Instances in healthy zones serve; autoscale backfills |
+| Azure Firewall Basic | Zones 1/2/3 | **Yes** | Egress continues through healthy zones |
+| Public IPs | Standard, zone-redundant | **Yes** | Unaffected |
+| Storage | ZRS (runtime); GZRS + immutability (audit evidence) | Changeable via conversion | No data loss; GZRS adds a paired-region copy |
+| Key Vault | Platform zone-redundant | n/a | Read/write continues |
+| Container Registry | Zone-redundant by default | n/a | Image pulls continue |
+| Purview / Log Analytics / App Insights | Platform-managed | n/a | Governance and telemetry may lag briefly; no execution dependency |
+
+**Fail-closed rule:** if the policy engine, SQL ledger, execution APIM or approval workflow is unavailable, no proposal can be approved or executed. Agents may keep producing proposals, which queue in Service Bus until the control plane recovers. Zone redundancy removes the most likely cause of such a stop.
+
+### 6.7 Optional: standby DR region (if higher availability is needed at a regional level)
+
+Not deployed for the PoV. Use this design if the customer needs to survive the loss of all of Sweden Central.
+
+**Region choice**
+
+| Option | Notes |
+|--------|-------|
+| Sweden South (Azure pair) | Keeps data in Sweden. It is a restricted-access region: passive replication (GRS/GZRS, Key Vault, Fabric DR) works by default, but active compute needs a Microsoft access request. Fabric DR replicates here automatically. |
+| North Europe or Norway East | Unrestricted, but residency and legal sign-off are needed. Fabric DR still targets the fixed pair, so Fabric would be rebuilt from replicated data. |
+
+**Pattern: warm standby for data, pilot light for compute, fail-closed for execution.**
+
+| Component | Standby design | Recovery |
+|-----------|----------------|----------|
+| Fabric / OneLake | Enable the capacity **Disaster Recovery** setting (asynchronous OneLake replication to the pair). Extra storage and replication cost. | Create a capacity and workspaces in the DR region, then rerun `scripts\deploy_fabric_medallion.py` to recreate items. Copy Lakehouse data, including `_delta_log`, from the replicated OneLake. Recent writes may be lost. No automatic failback. |
+| Azure SQL ledger | Failover group to the DR region (read-only listener for evidence) | Planned or forced failover; RPO typically under 5 seconds for planned failover, about 1 hour worst-case for forced failover |
+| Service Bus Premium | Geo-replication to a DR namespace | Promote the secondary; the namespace alias keeps endpoints stable |
+| Storage audit archive | GZRS / RA-GZRS (immutability retained) | Customer-initiated failover, or read from the secondary |
+| Key Vault | Separate DR vault populated by IaC (avoids depending on Microsoft-initiated paired failover) | Already in place |
+| Container Registry | Upgrade to Premium and geo-replicate | Already in place |
+| Container Apps / Logic Apps | Pilot light: DR environment and plan created by the same Bicep with `minReplicas: 0` / minimum instances | Scale up and repoint configuration; RTO depends on image pull and warm-up |
+| API Management | Second Standard v2 instance per boundary, deployed from the same APIOps definitions | DNS / Front Door switch |
+| AI Search | Second service; indexes rebuilt from the policy corpus in Storage | Re-index (minutes for the PoV corpus) |
+| Foundry | Second Foundry project in the DR region with the same agent definitions (`foundry/agents/`) and Data Zone deployments | Repoint the agent runtime |
+| Ingress | Azure Front Door Premium (WAF) in front of both Application Gateways, with health probes | Automatic origin failover for the portal and API |
+| Network | Pre-built hub and spoke in the DR region (non-overlapping address space), Firewall deployed on failover or pre-deployed | IaC |
+
+**Failover runbook (summary):**
+
+1. Declare the incident; execution is already failing closed.
+2. Fail over the SQL failover group, the Service Bus alias and storage.
+3. Scale up DR compute.
+4. Recreate the Fabric capacity and items and copy the data.
+5. Run the Governance reconciliation before re-opening approvals.
+6. Switch Front Door.
+7. Re-enable execution only after a treasury officer signs off on reconciliation.
+
+| Tier | Target RTO / RPO | Indicative cost uplift |
+|------|------------------|------------------------|
+| Zone-redundant only (this PoV) | Zone loss: minutes / 0. Region loss: rebuild from IaC plus backups, about 1–2 days | Baseline |
+| Pilot-light DR region | Control plane about 4 h; data RPO under 15 min (SQL, Service Bus); Fabric rebuild about 1 day | +25–40% (replication, standby SQL, Front Door, Fabric DR) |
+| Warm standby (DR compute pre-scaled, Fabric capacity pre-created) | About 1 h / under 15 min | +60–90% |
 
 ---
 
@@ -299,6 +368,8 @@ Fabric-dependent tests remain blocked until the account is licensed.
 - Container Apps use consumption compute and may scale to zero where safe.
 - SQL uses serverless compute with auto-pause for the PoV.
 - Azure Firewall, Application Gateway, two APIM Standard v2 services, Service Bus Premium, Logic Apps Standard and Purview incur continuing cost while deployed.
+- Zone redundancy adds cost in four places: AI Search goes from 1 to 3 replicas (about 3× Search cost), Logic Apps runs at least 2 instances, Container Apps critical apps keep at least 3 replicas (no scale-to-zero for those apps), and Application Gateway keeps at least 2 instances. ZRS storage carries a small premium over LRS. Zone redundancy for APIM Standard v2, Service Bus Premium, Key Vault, ACR and Fabric carries no extra SKU charge.
+- The optional DR region (Section 6.7) is not deployed. Its cost applies only if the customer chooses it.
 - A budget and cost alert will be created before or with the workload resources.
 - Teardown is not automatic. Any later deletion requires explicit user confirmation.
 
@@ -384,3 +455,5 @@ This section must be populated by the `azure-validate` workflow before deploymen
 Raw landing upload (2026-09-30): 75 files (about 4.8 MB) were uploaded to `lh_treasury_bronze/Files/landing/{Europe,MEA,Asia}/2026-09-18/`. The Group_Wide control totals were uploaded to `lh_treasury_governance/Files/reference/group_wide/`, and the defect register and profile to `Files/reference/raw_landing_defects/`. All sizes were verified. The notebook definitions were redeployed with the rule-driven Silver cleanse. `--verify-only` confirms 0 runs and 0 schedules on all four pipelines.
 
 No transformation pipeline has been run, scheduled or enabled. The next approved step would be running `pl_treasury_medallion_orchestrator`. All other Azure platform components remain deferred pending explicit approval.
+
+Zone-redundancy design update (2026-09-30): Sections 6.6 and 6.7 make every component zone-redundant where supported and add an optional standby DR region. **No redeployment is required.** The eight resource groups have no zonal properties. Fabric F2 is already platform zone-redundant in Sweden Central. Every other component is not yet deployed, so the creation-time settings (Container Apps environment, both APIM Standard v2 instances, Application Gateway, Firewall and public IPs) will be set in the workload Bicep before first deployment. Fabric's regional Disaster Recovery capacity setting stays off unless the DR option is chosen.

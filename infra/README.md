@@ -16,3 +16,10 @@ az deployment sub create --location swedencentral --template-file infra\resource
 The Fabric capacity `fctreasurypovswc` (F2) was created in the portal in `rg-treasury-data-pov-swc`. Fabric workspaces and items are deployed by `scripts\deploy_fabric_medallion.py`, not Bicep.
 
 Future modules (AI, control plane, integration, security, network, governance, observability) should go in `infra\modules\` and be composed from a `main.bicep`, with one `.bicepparam` file per environment.
+
+Zone redundancy is the default ([ADR 0004](../docs/decisions/0004-zone-redundancy-and-optional-dr-region.md)). Some zone settings can only be set at creation and must be correct in the first deployment:
+
+- the Container Apps environment (`zoneRedundant`, VNet-integrated);
+- API Management Standard v2 zones;
+- Application Gateway and Firewall `zones: ['1','2','3']`;
+- Standard public IP zones.

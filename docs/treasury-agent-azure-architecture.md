@@ -309,17 +309,39 @@ China may require a separate Azure China/21Vianet architecture and identity boun
 
 Target: **99.9% service availability, RTO 4 hours, RPO 1 hour**.
 
-| Component | Availability approach | Recovery approach |
+The production design is **zone-redundant in Sweden Central for every component that supports it**. Losing one of the three availability zones must cause no data loss and need no manual failover. Regional loss is handled by the optional standby DR region below.
+
+| Component | Availability approach (zone) | Recovery approach (region) |
 |---|---|---|
-| SQL workflow ledger | Business Critical zone redundancy | PITR and approved EU geo-secondary/failover group |
-| Service Bus | Premium zone redundancy | Provision the approved EU geo-secondary at creation; replay authoritative SQL state and reconcile with TMS/banks after promotion |
-| Container Apps | Minimum two replicas across zones | Redeploy from signed images and IaC in recovery region |
-| Logic Apps Standard | Zone-redundant plan and ZRS state | Redeploy definitions; restore state where supported; reconcile from SQL |
-| API Management | Multiple Premium units across zones | Redeploy/synchronise to approved EU recovery region |
-| Storage archive | ZRS and immutability | Approved geo-copy or independent immutable recovery copy |
-| AI Search | Three replicas | Second service; rebuild indexes from governed source |
-| Foundry | Timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
-| Fabric | Platform zone handling and reloadable definitions | Explicit exception: Sweden Central paired-region limitation requires tested rebuild/reload in an approved EU region |
+| SQL workflow ledger | Business Critical, zone-redundant (replicas in 3 zones) | PITR and approved EU geo-secondary/failover group |
+| Service Bus | Premium, zone-redundant by default | Geo-replication to the approved EU DR namespace; replay authoritative SQL state and reconcile with TMS/banks after promotion |
+| Container Apps | Zone-redundant VNet-integrated environment (creation-time); minimum **three** replicas (one per zone) for every control-plane app | Pilot-light environment in the DR region from signed images and IaC |
+| Logic Apps Standard | Zone-redundant WS2 plan, ≥ 2 instances (3 recommended), ZRS state | Redeploy definitions; restore state where supported; reconcile from SQL |
+| API Management | Premium, units spread across zones (99.99% SLA) | Premium multi-region gateway or second instance in the approved EU recovery region |
+| Application Gateway / Firewall | WAF_v2 and Firewall Premium across zones 1/2/3; zone-redundant public IPs (creation-time) | Pre-built DR hub; Front Door fails over between regional Application Gateways |
+| Storage archive | ZRS (runtime), GZRS with immutability (evidence) | Customer-initiated GZRS failover or independent immutable recovery copy |
+| Key Vault / Container Registry | Platform zone-redundant; ACR Premium | Separate DR vault from IaC; ACR geo-replication |
+| AI Search | Three replicas (one per zone) | Second service; rebuild indexes from governed source |
+| Foundry | Data Zone deployments; timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
+| Fabric | Platform zone-redundant (OneLake ZRS); Spark/Warehouse retries | Capacity DR setting (async OneLake replication to Sweden South); rebuild items in an approved region with `deploy_fabric_medallion.py` |
+
+### Zone-failure behaviour
+
+| Failure | Expected behaviour |
+|---|---|
+| One zone lost | Control plane, gateways and ingress keep serving from the other two zones. SQL and Service Bus fail over internally with no data loss. Clients retry transient errors. Fabric Spark jobs on the lost zone are resubmitted by pipeline retry. |
+| Two zones lost | Treated as a regional event: execution fails closed and the DR runbook is invoked |
+| Control-plane dependency unavailable | Execution fails closed. Agents may still produce proposals, which queue durably in Service Bus. |
+
+### Optional: standby DR region (if higher availability is needed at a regional level)
+
+Use this only if the customer needs to survive the loss of the whole of Sweden Central.
+
+- **Region.** Sweden South (Azure pair, keeps data in Sweden, restricted access: compute needs a Microsoft access request; Fabric DR replicates here by default) or an approved EU region such as North Europe or Norway East after residency sign-off.
+- **Pattern.** Warm standby for data (SQL failover group, Service Bus geo-replication, GZRS evidence, ACR geo-replication, Fabric DR setting) and pilot light for compute (Container Apps, Logic Apps, APIM, Search and Foundry deployed from the same IaC at minimum scale). Azure Front Door Premium sits in front of both regions' Application Gateways.
+- **Fabric.** After a regional failover, create a capacity and workspaces in the DR region, then rerun the repository deployer to recreate items. Copy Lakehouse tables, including `_delta_log`, from the replicated OneLake. There is no automatic failback, and recent writes may be lost.
+- **Runbook.** Execution fails closed. Fail over SQL, Service Bus and storage. Scale up DR compute. Rebuild Fabric. Run the Governance reconciliation. Switch Front Door. Re-enable execution only after treasury sign-off.
+- **Indicative tiers.** Pilot light: RTO about 4 h, data RPO under 15 min (Fabric about 1 day), +25–40% cost. Warm standby: RTO about 1 h, +60–90% cost.
 
 The execution plane must fail safely when Fabric or Foundry is unavailable. Existing approved actions can be reconciled, but no new action is inferred from stale or incomplete analytical data.
 
@@ -402,11 +424,11 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 1. Exact TMS, ERP, SWIFT service bureau, bank API and trade repository interfaces.
 2. Treasury policy thresholds by entity, instrument, currency, tenor and counterparty.
 3. Authoritative definition of the 30-point forecast uplift and 15% hedging-cost reduction.
-4. Approved EU disaster-recovery region and permitted replication datasets.
+4. Whether the optional standby DR region is required; if so, Sweden South (access request) versus another approved EU region, and the permitted replication datasets.
 5. Signed country assessments for High and Very High cross-border risks.
 6. Whether MiFID II and DORA apply to any legal entity or only counterparties.
 7. EMIR classification and reporting responsibility for each entity.
-8. RTO/RPO exception or remediation plan for Fabric in Sweden Central.
+8. Whether to enable the Fabric capacity Disaster Recovery setting, and acceptance of Fabric's asynchronous RPO and manual rebuild RTO.
 9. Initial Fabric and APIM capacity validation in the target subscription.
 10. Model-risk governance, override authority and production promotion criteria.
 11. Composite SLO calculation for each critical user journey, including external-dependency exclusions.
@@ -414,4 +436,4 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
 14. Validate Logic Apps Standard host storage with private endpoints and shared-key access disabled; retain a documented Durable Functions or protected-key fallback.
 
-The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. No Azure resources or infrastructure-as-code have been created.
+The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. The PoV deployment plan, including the per-component zone-redundancy settings, is in `.azure/deployment-plan.md`.

@@ -678,6 +678,21 @@ AGENTS = [
     ("Treasury Supervisor Agent", "Coordinate the cycle and escalate exceptions", "No execution", "gpt-5.4-mini"),
 ]
 
+# EU Data Zone Standard deployments in Sweden Central (ADR 0006). Versions and retirement dates
+# from `az cognitiveservices model list -l swedencentral` on 2026-10-02.
+MODEL_DEPLOYMENTS = {
+    "gpt-6-sol": ("gpt-6-sol-dz-2026-09-22", "2028-03-11"),
+    "gpt-5.4-mini": ("gpt-5.4-mini-dz-2026-03-17", "2027-09-21"),
+    "mistral-document-ai-2512": ("mistral-document-ai-2512-dz-1", "Not announced"),
+}
+
+
+def _deployments(target):
+    names = [m.strip() for m in target.split("+")]
+    deployed = " + ".join(MODEL_DEPLOYMENTS[n][0] for n in names)
+    dates = sorted(MODEL_DEPLOYMENTS[n][1] for n in names if MODEL_DEPLOYMENTS[n][1][0].isdigit())
+    return deployed, dates[0]
+
 
 def _ai_register():
     rows = [{
@@ -690,9 +705,8 @@ def _ai_register():
         "autonomy": "Proposals only; deterministic services execute",
         "human_oversight": "Policy engine, treasurer approval, kill switch",
         "transparency_measures": "AI-generated label in portal and reports; provenance metadata on every proposal",
-        "pov_model": "gpt-4.1-mini (Data Zone Standard)",
-        "target_model": "Per component",
-        "model_retirement_date": "2027-04-14",
+        "deployed_model": "Per component; text-embedding-3-small for retrieval",
+        "model_retirement_date": "2027-09-21",
         "deployment_type": "EU Data Zone Standard",
         "owner_role": "Head of Treasury Systems",
         "status": "Classification draft - Legal and Model Risk sign-off pending",
@@ -708,9 +722,8 @@ def _ai_register():
             "autonomy": autonomy,
             "human_oversight": "Deterministic policy checks and approval matrix",
             "transparency_measures": "aiGenerated=true; modelDeployment and promptVersion recorded",
-            "pov_model": "gpt-4.1-mini (Data Zone Standard)",
-            "target_model": target,
-            "model_retirement_date": "2027-04-14",
+            "deployed_model": _deployments(target)[0],
+            "model_retirement_date": _deployments(target)[1],
             "deployment_type": "EU Data Zone Standard",
             "owner_role": "Treasury product owner",
             "status": "Evaluation required before promotion",
@@ -728,7 +741,7 @@ def _evaluations(rng):
         ("Regulatory field completeness", 0.97),
     ]
     rows = []
-    for agent, *_ in AGENTS:
+    for agent, _, _, target in AGENTS:
         for metric, threshold in metrics:
             score = round(min(1.0, threshold + rng.uniform(0.0, 0.03)), 3)
             if agent == "Covenant & Fee Monitoring Agent" and metric.startswith("Prompt-injection"):
@@ -738,7 +751,7 @@ def _evaluations(rng):
             rows.append({
                 "evaluation_id": f"EVAL-{len(rows) + 1:03d}",
                 "agent": agent,
-                "model_deployment": "gpt-4.1-mini-dz-2025-04-14",
+                "model_deployment": _deployments(target)[0],
                 "prompt_version": "v0.3",
                 "metric": metric,
                 "threshold": threshold,

@@ -124,7 +124,7 @@ def build_svg(icons):
             text(617, 840, "until user license is assigned", 12, 400, "middle"),
             group_box(810, 455, 580, 450, "rg-treasury-ai-pov-swc", "#5C2D91"),
             icon_card(845, 505, 235, 80, "Foundry project", "Six prompt agents", icons["foundry"], "#5C2D91", "#F4ECFA"),
-            icon_card(1115, 505, 235, 80, "Data Zone models", "gpt-4.1-mini + embeddings", icons["models"], "#5C2D91", "#F4ECFA"),
+            icon_card(1115, 505, 235, 80, "Data Zone models", "6-sol · 5.4-mini · Mistral", icons["models"], "#5C2D91", "#F4ECFA"),
             icon_card(845, 625, 235, 80, "Azure AI Search", "Policy and regulation RAG", icons["search"], "#5C2D91", "#F4ECFA"),
             rect(1115, 625, 235, 150, "#5C2D91", "#F4ECFA", 10, 1.5),
             text(1232, 658, "Treasury agents", 15, 700, "middle"),

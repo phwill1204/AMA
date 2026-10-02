@@ -137,7 +137,9 @@ The regional packages are the ingestion sources. `Group_Wide` is used for reconc
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
 | Agent project | Microsoft Foundry | One S0 AIServices account and one project |
-| Reasoning model | Foundry model deployment | `gpt-4.1-mini`, Data Zone Standard, initial 20 capacity units |
+| Reasoning model (FX Hedging, Intercompany Funding) | Foundry model deployment | `gpt-6-sol` 2026-09-22, Data Zone Standard, initial 50 capacity units |
+| Reasoning model (Cash Forecast, Regulatory Reporting, Supervisor, Covenant reasoning) | Foundry model deployment | `gpt-5.4-mini` 2026-03-17, Data Zone Standard, initial 30 capacity units |
+| Document extraction (Covenant and Fee) | Foundry model deployment | `mistral-document-ai-2512` v1, Data Zone Standard, initial 10 capacity units |
 | Embeddings | Foundry model deployment | `text-embedding-3-small`, Data Zone Standard, initial 10 capacity units |
 | Policy retrieval | Azure AI Search | S1, one partition, **three replicas** (one per zone; required for zone spread and the read/write SLA) |
 | Treasury agents | Foundry prompt agents | Forecast, funding, FX, covenant/fee, regulatory and supervisor |
@@ -269,7 +271,9 @@ Not deployed for the PoV. Use this design if the customer needs to survive the l
 | Standard public IPv4 addresses | 2 | 0 | 1,000 | Pass; `az network list-usages` |
 | Fabric capacities F2 | 1 | 0 | F2 SKU returned for Sweden Central | Capacity SKU available; Fabric user license blocked |
 | Foundry AIServices accounts | 1 | 0 | 30 S0 accounts | Pass; Cognitive Services regional usage |
-| `gpt-4.1-mini` Data Zone Standard | 20 capacity units | 0 | 2,000 available units | Pass; Cognitive Services regional usage |
+| `gpt-6-sol` Data Zone Standard | 50 capacity units | 0 | 333 available units | Pass; Cognitive Services regional usage |
+| `gpt-5.4-mini` Data Zone Standard | 30 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
+| `mistral-document-ai-2512` Data Zone Standard | 10 capacity units | 0 | 40 available units | Pass; Cognitive Services regional usage (AIServices) |
 | `text-embedding-3-small` Data Zone Standard | 10 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
 | Container Apps managed environments | 1 | 0 | Subscription-specific quota; quota API returned no numeric limit | One environment is the minimum deployment; recheck in portal/what-if before provision |
 | Container Apps | 5 | 0 | Managed-environment service limit applies | Low PoV count; pass subject to environment creation |
@@ -330,7 +334,7 @@ The following original target-platform sequence is deferred and not approved for
 3. Generate modular workload Bicep and run subscription/resource-group `what-if`.
 4. Deploy network, observability, identities and Key Vault.
 5. Deploy Storage, SQL, Service Bus, Search, Container Apps environment and Registry.
-6. Deploy Foundry account/project and the quota-verified Data Zone model deployments.
+6. Deploy Foundry account/project and the four quota-verified Data Zone model deployments (`gpt-6-sol`, `gpt-5.4-mini`, `mistral-document-ai-2512`, `text-embedding-3-small`; see ADR 0006).
 7. Build, test and push the PoV container images.
 8. Deploy Container Apps, Logic Apps and the two APIM boundaries.
 9. Configure synthetic agent tools, policy rules, approvals, RFQ simulation and reconciliation.

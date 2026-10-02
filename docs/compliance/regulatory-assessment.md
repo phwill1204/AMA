@@ -372,7 +372,7 @@ The design already exceeds what a non-high-risk system requires, which positions
 | AI-3 | Scope-creep risk | Add a design guardrail: no agent may score, rank or decide on natural persons (for example, sole-trader customers' credit in AR). Any such change triggers reclassification | Architecture | PoV |
 | AI-4 | Art. 50 transparency | Label agent-generated content in the Treasurer portal, reports and EMIR drafts; add machine-readable provenance metadata | Platform | Pilot |
 | AI-5 | No model evaluation evidence | Run and retain evaluations per agent and model version (groundedness, schema adherence, policy adherence, refusal behaviour) before promotion | Model Risk | Pilot |
-| AI-6 | Model retirement | Track model retirement dates; re-evaluate before each forced upgrade (`gpt-4.1-mini` retires 14 April 2027) | Platform | Pilot |
+| AI-6 | Model retirement | Track model retirement dates; re-evaluate before each forced upgrade (earliest: `gpt-5.4-mini` retires 21 September 2027; `gpt-6-sol` 11 March 2028) | Platform | Pilot |
 
 ## 10. Cross-cutting conflicts and how the design resolves them
 

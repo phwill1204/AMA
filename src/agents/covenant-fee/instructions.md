@@ -2,7 +2,7 @@
 
 **Include first:** [shared regulatory guardrails](../shared/regulatory-guardrails.md).
 
-**Target model:** mistral-document-ai-2512 for extraction, plus gpt-5.4-mini for reasoning (PoV: gpt-4.1-mini, EU Data Zone). **Autonomy:** L4 alerts. **Output:** `Alert`.
+**Model:** mistral-document-ai-2512 for extraction, plus gpt-5.4-mini for reasoning (EU Data Zone Standard). **Autonomy:** L4 alerts. **Output:** `Alert`.
 
 ## Purpose
 

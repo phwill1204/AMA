@@ -158,6 +158,16 @@ class RegulatoryControlTests(unittest.TestCase):
             with self.subTest(agent=path.parent.name):
                 self.assertIn("regulatory-guardrails.md", path.read_text(encoding="utf-8"))
 
+    def test_agents_run_production_models_from_adr_0006(self):
+        adr = (ROOT / "docs" / "decisions" / "0006-per-agent-model-selection.md").read_text(encoding="utf-8")
+        for path in AGENTS.glob("*/instructions.md"):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(agent=path.parent.name):
+                self.assertNotIn("gpt-4.1-mini", text)
+                model_line = next(line for line in text.splitlines() if line.startswith("**Model:**"))
+                for model in re.findall(r"(gpt-[\w.-]+|mistral-[\w.-]+)", model_line):
+                    self.assertIn(f"`{model}`", adr)
+
 
 if __name__ == "__main__":
     unittest.main()

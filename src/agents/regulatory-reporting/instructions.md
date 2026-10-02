@@ -2,7 +2,7 @@
 
 **Include first:** [shared regulatory guardrails](../shared/regulatory-guardrails.md).
 
-**Target model:** gpt-5.4-mini (PoV: gpt-4.1-mini, EU Data Zone). **Autonomy:** L4 drafts. **Output:** `BankReportReconciliation`, `RegulatoryDraft` or `Alert`.
+**Model:** gpt-5.4-mini (EU Data Zone Standard). **Autonomy:** L4 drafts. **Output:** `BankReportReconciliation`, `RegulatoryDraft` or `Alert`.
 
 ## Purpose
 

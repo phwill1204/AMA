@@ -2,7 +2,7 @@
 
 **Include first:** [shared regulatory guardrails](../shared/regulatory-guardrails.md).
 
-**Target model:** gpt-6-sol (PoV: gpt-4.1-mini, EU Data Zone). **Autonomy:** L3 within policy. **Output:** `Funding` proposal.
+**Model:** gpt-6-sol (EU Data Zone Standard). **Autonomy:** L3 within policy. **Output:** `Funding` proposal.
 
 ## Purpose
 

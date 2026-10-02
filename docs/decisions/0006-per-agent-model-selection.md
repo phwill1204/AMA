@@ -42,6 +42,42 @@ All deployments are EU Data Zone Standard in the Sweden Central Foundry account.
 
 `text-embedding-3-small` serves policy and document retrieval for every agent. `gpt-6.1-sol` (2026-09-29) is also available as Data Zone and is the first candidate upgrade for `gpt-6-sol`, through the gates below.
 
+### Expected monthly usage and cost
+
+These are planning estimates for the case-study group, not measurements. They assume 21 business days, 60 entities, 40 banks, 24 non-SEK currencies, about 20 treasury users and about 800 OTC FX trades a month. Replace them with Application Insights telemetry once the pilot runs.
+
+| Agent (model) | Typical monthly work | Model calls | Input / output tokens |
+|---|---|---:|---:|
+| FX Hedging (`gpt-6-sol`) | Daily exposure review across 24 currencies; about 200 hedge proposals | ~2,000 | ~30M / 4M |
+| Intercompany Funding (`gpt-6-sol`) | Daily liquidity positions for 60 entities; about 150 loan or sweep proposals | ~1,700 | ~20M / 3M |
+| Cash Forecast (`gpt-5.4-mini`) | 60 entity forecast reviews a day; about 300 anomaly alerts | ~3,800 | ~30M / 3M |
+| Regulatory Reporting (`gpt-5.4-mini`) | About 800 trades reconciled against bank EMIR reports; about 80 breaks explained | ~500 | ~3M / 0.5M |
+| Covenant and Fee (`mistral-document-ai-2512` + `gpt-5.4-mini`) | 40 bank fee statements and about 20 facility agreements or compliance certificates | ~100 | ~2,400 pages; ~2M / 0.3M |
+| Supervisor and treasurer questions (`gpt-5.4-mini`) | Routing, escalation and about 400 user sessions | ~5,000 | ~21M / 1.5M |
+| Retrieval (`text-embedding-3-small`) | Document indexing and retrieval queries | ~10,000 | ~3M |
+
+**Traffic shape.** Most work runs in a 07:00–09:00 batch after bank statements land. Month-end and quarter-end days carry 3–4 times normal volume because of intercompany settlement, covenant tests and FX rolls. The `gpt-6-sol` peak is about 48,000 tokens a minute, when all 24 currencies are reviewed together at month-end. That fits the 50-unit deployment. Its monthly average is only about 1,300 tokens a minute. The `gpt-5.4-mini` peak is about 27,000 tokens a minute, against 30 units.
+
+**Estimated cost.** Prices are Azure retail list prices in USD for Data Zone Standard in Sweden Central, retrieved from the Azure Retail Prices API on 2 October 2026. They exclude enterprise discounts. The estimate assumes half of all input tokens are served from the prompt cache, because instructions and policies repeat on every call.
+
+| Model | Price used | Estimated monthly cost |
+|---|---|---:|
+| `gpt-6-sol` | $2.40 input, $0.24 cached input, $3.00 cache write, $12.00 output per 1M tokens | ~$155 |
+| `gpt-5.4-mini` | $0.82 input, $0.08 cached input, $4.95 output per 1M tokens | ~$50 |
+| `mistral-document-ai-2512` | $3.30 per 1,000 pages | ~$8 |
+| `text-embedding-3-small` | $0.025 per 1M tokens | <$1 |
+| **Total** | | **~$215** (about $650 with a 3× safety margin) |
+
+### Billing model: pay-as-you-go, not provisioned throughput
+
+All deployments use pay-as-you-go **Data Zone Standard**. Provisioned throughput (PTU) is not used, for three reasons:
+
+1. **It is not available for the model that matters most.** `gpt-6-sol` offers provisioned throughput in Sweden Central only as `GlobalProvisionedManaged`. Global deployments are excluded for restricted treasury data, so PTU is not an option for FX Hedging or Intercompany Funding.
+2. **It would cost far more for the small model.** The smallest `gpt-5.4-mini` Data Zone PTU deployment is 15 units. At $312 per unit per month on a monthly reservation, that is about $4,680 a month, against about $50 on pay-as-you-go. Usage would need to grow roughly 90 times to break even.
+3. **The traffic does not suit it.** PTU is paid every hour. Treasury load is a short morning batch plus month-end peaks, so reserved capacity would sit idle most of the day.
+
+**Revisit when:** sustained `gpt-5.4-mini` spend passes about $3,000 a month; month-end 429 throttling or latency breaches the supervisor's SLO; or `gpt-6-sol` becomes available as Data Zone provisioned. If month-end latency becomes a problem before then, use the Data Zone **priority processing** tier for the month-end FX and funding run. It costs twice the standard token price with no fixed commitment, adding roughly $50–100 in a month-end-heavy month.
+
 ### Alternatives ruled out
 
 | Option | Why it was ruled out |
@@ -52,6 +88,7 @@ All deployments are EU Data Zone Standard in the Sweden Central Foundry account.
 | Claude, Grok or other third-party models in Foundry | Not consistently available as EU Data Zone deployments in Sweden Central. They would add a separate provider relationship and a new data-processing review under the AI Act and GDPR. Reconsider if residency and contracts allow. |
 | Open-weight models self-hosted on AKS or Container Apps | The group would carry model hosting, patching, safety filtering and evaluation itself. That raises NIS2 and DORA-style operational burden with no accuracy benefit for this work. |
 | A general LLM reading PDFs directly for covenants | Weaker on scanned tables and layout, with less reliable page citations. That conflicts with the "cite or abstain" guardrail. |
+| Provisioned throughput (PTU) reservations | `gpt-6-sol` has no Data Zone PTU in Sweden Central (Global only, which residency excludes). For `gpt-5.4-mini`, the 15-unit minimum costs about $4,680 a month against about $50 on pay-as-you-go. See the billing section above. |
 | Fine-tuned models | No labelled treasury corpus exists yet. Fine-tuning would also turn the model into a bespoke asset to validate and retain. Prompting, retrieval and deterministic checks are enough. |
 
 ## Promotion gates
@@ -67,6 +104,6 @@ Running the production model is not the same as being allowed to act. An agent m
 ## Consequences
 
 - The PoV's evaluation, latency and cost figures apply directly to production; no second evaluation cycle is needed for a model swap at go-live.
-- PoV inference cost is higher than a single small model, driven mainly by `gpt-6-sol`. Low FX and funding volumes, the nightly capacity pause and Data Zone pay-as-you-go keep it bounded.
+- Inference cost is higher than a single small model, driven mainly by `gpt-6-sol`, but is estimated at about $215 a month at list prices because FX and funding volumes are low and billing is pay-as-you-go. Budget alerts should be set at three times this estimate, and the estimate should be replaced with pilot telemetry.
 - Two model families plus one document-AI model must be monitored for retirement dates, quota and evaluation drift. The earliest forced upgrade is `gpt-5.4-mini` on 21 September 2027; re-evaluate every affected agent before then.
 - Because controls are deterministic, a model change can make proposals better or worse but cannot bypass a policy, approval or regulatory check.

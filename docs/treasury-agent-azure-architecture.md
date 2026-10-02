@@ -156,6 +156,8 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 | Regulatory Reporting | Confirmed trades, bank EMIR reports, LEIs, confirmations, reconciliations and disputes | Bank-report reconciliation, self-report drafts under the **entity** LEI, and exceptions | L4 drafts | Scope recalculated (RC-EMIR-01); entity LEI enforced (RC-EMIR-02); validator, human approval and reconciliation before the submission service sends anything |
 | Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | Logic Apps owns the durable cycle and state transitions |
 
+Model choice per agent is in [ADR 0006](decisions/0006-per-agent-model-selection.md). The PoV runs every agent on `gpt-4.1-mini` (EU Data Zone). The targets are `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and `mistral-document-ai-2512` plus `gpt-5.4-mini` for Covenant and Fee. An agent switches only after it passes the evaluation and residency gates.
+
 Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../src/agents/shared/regulatory-guardrails.md):
 
 - propose, never execute;

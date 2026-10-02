@@ -5,9 +5,10 @@ Only copies files. It never runs, schedules or enables notebooks or pipelines.
   Bronze      Files/landing/{Region}/{load_date}/*.csv + manifest.json   <- data/raw_landing/{Region}/{load_date}/
   Governance  Files/reference/group_wide/manifest.json + amount CSVs     <- data/synthetic_treasury/Group_Wide/
   Governance  Files/reference/raw_landing_defects/*.csv                  <- data/raw_landing/defect_*.csv
+  Bronze      Files/landing/Compliance_Evidence/{as_of}/                 <- data/synthetic_treasury/Compliance_Evidence/
 
 Usage:
-  python scripts/upload_raw_landing.py [--dry-run]
+  python scripts/upload_raw_landing.py [--dry-run] [--compliance-only]
 """
 from __future__ import annotations
 
@@ -24,8 +25,17 @@ from deploy_fabric_medallion import ONELAKE, REGIONS, az_token  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw_landing"
 GROUP_WIDE = ROOT / "data" / "synthetic_treasury" / "Group_Wide"
+COMPLIANCE = ROOT / "data" / "synthetic_treasury" / "Compliance_Evidence"
 MANIFEST = ROOT / "fabric" / "deployment-manifest.json"
 AMOUNT_CHECK_TABLES = ["bank_balances", "ar_open_items", "ap_open_items", "fx_exposures", "fx_trades", "guarantees"]
+
+
+def compliance_plan(manifest: dict) -> list[tuple[str, str, str, pathlib.Path]]:
+    bronze = manifest["lakehouses"]["lh_treasury_bronze"]
+    as_of = json.loads((COMPLIANCE / "manifest.json").read_text(encoding="utf-8"))["as_of"]
+    files = [COMPLIANCE / "manifest.json", *sorted((COMPLIANCE / "csv").glob("*.csv"))]
+    return [(bronze["workspaceId"], bronze["id"], f"Files/landing/Compliance_Evidence/{as_of}/{f.name}", f)
+            for f in files]
 
 
 def plan(manifest: dict) -> list[tuple[str, str, str, pathlib.Path]]:
@@ -44,7 +54,7 @@ def plan(manifest: dict) -> list[tuple[str, str, str, pathlib.Path]]:
                       GROUP_WIDE / "csv" / f"{table}.csv"))
     for name in ("defect_register.csv", "defect_profile.csv"):
         items.append((gov["workspaceId"], gov["id"], f"Files/reference/raw_landing_defects/{name}", RAW / name))
-    return items
+    return items + compliance_plan(manifest)
 
 
 def upload(session: requests.Session, ws: str, lh: str, path: str, data: bytes) -> None:
@@ -69,9 +79,11 @@ def list_paths(session: requests.Session, ws: str, lh: str, directory: str) -> d
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="List what would be uploaded.")
+    parser.add_argument("--compliance-only", action="store_true", help="Upload only the Compliance_Evidence package.")
     args = parser.parse_args()
 
-    items = plan(json.loads(MANIFEST.read_text(encoding="utf-8")))
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    items = compliance_plan(manifest) if args.compliance_only else plan(manifest)
     missing = [str(f) for *_, f in items if not f.exists()]
     if missing:
         sys.exit(f"Missing local files: {missing}")

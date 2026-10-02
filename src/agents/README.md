@@ -1,18 +1,18 @@
 # Agents
 
-Placeholder for the Microsoft Foundry treasury agents. Nothing is deployed yet.
+Instructions and contracts for the Microsoft Foundry treasury agents. Nothing is deployed yet. See [architecture §6](../../docs/treasury-agent-azure-architecture.md#6-agent-operating-model) and [ADR 0005](../../docs/decisions/0005-regulatory-controls-by-design.md).
 
-Planned agents (see [architecture §6](../../docs/treasury-agent-azure-architecture.md#6-agent-operating-model)):
+| Folder | Agent | Output |
+|---|---|---|
+| `cash-forecast/` | Cash Forecast | Forecast explanation, confidence, anomalies and accuracy evidence for IFRS 9 |
+| `intercompany-funding/` | Intercompany Funding | Loan or sweep proposal with arm's-length benchmark |
+| `fx-hedging/` | FX Hedging | Exposure-linked hedge proposal with designation intent |
+| `covenant-fee/` | Covenant and Fee | Alerts and dispute recommendations; possible inside information routed to the Disclosure Committee |
+| `regulatory-reporting/` | Regulatory Reporting | **Reconciles** bank EMIR reports and drafts self-reports; never submits |
+| `treasury-supervisor/` | Treasury Supervisor | Cycle coordination and escalation |
+| `shared/regulatory-guardrails.md` | All | Rules every agent must follow |
+| `schemas/proposal.schema.json` | All | Proposal contract validated by the policy engine (RC-SCHEMA-01) |
 
-| Agent | Output |
-|---|---|
-| Cash Forecast | Forecast explanation, confidence and anomalies |
-| Intercompany Funding | Structured loan/sweep proposal |
-| FX Hedging | Hedge proposal (instrument, notional, tenor, rationale) |
-| Covenant and Fee | Alerts, evidence and dispute recommendations |
-| Regulatory Reporting | EMIR draft and exceptions |
-| Treasury Supervisor | Cycle coordination and escalation |
+Each agent folder holds `instructions.md` (system prompt). Tool definitions (OpenAPI) and evaluation datasets will sit alongside it.
 
-Suggested layout per agent: `<agent-name>/` containing instructions (system prompt), tool definitions (OpenAPI) and evaluation datasets.
-
-Agents only **propose**. They read Gold data products and policy knowledge, and emit typed proposals. They never approve or execute.
+Agents only **propose**. They read Gold data products and policy knowledge, cite their evidence or abstain, and never assert compliance, approve or execute. The control plane re-runs every regulatory check independently.

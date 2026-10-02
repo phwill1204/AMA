@@ -1,0 +1,4 @@
+assessment_id,covenant_id,facility_id,entity_id,covenant_status,headroom_pct,flagged_by,flagged_at_utc,potential_inside_information,routed_to,insider_list_opened,access_restricted,decision,rule
+MAR-004,COV-004,FAC-002,ENT004,Early warning,0.0543,Covenant & Fee Monitoring Agent,2026-09-18T06:40:00Z,Assess,Disclosure Committee,N,Y,Pending,MAR Art. 17 and 18 (listed issuer)
+MAR-008,COV-008,FAC-004,ENT056,Early warning,0.06,Covenant & Fee Monitoring Agent,2026-09-18T06:40:00Z,Assess,Disclosure Committee,N,Y,Pending,MAR Art. 17 and 18 (listed issuer)
+MAR-012,COV-012,FAC-006,ENT028,Breach,-0.0147,Covenant & Fee Monitoring Agent,2026-09-18T06:40:00Z,Y,Disclosure Committee,Y,Y,Pending,MAR Art. 17 and 18 (listed issuer)

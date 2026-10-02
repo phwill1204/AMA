@@ -1,0 +1,10 @@
+record_class,legal_basis,retention_rule,store,immutability,gap_id,legal_hold_supported
+Accounting vouchers and TMS postings,BFL ch. 7 s. 2,7 years after end of calendar year of financial year end,ERP/TMS archive (Sweden),Book-of-record system,ACC-2,Y
+System documentation and processing history,BFL ch. 5 s. 11,7 years after end of calendar year of financial year end,Immutable evidence store,Version-level WORM,ACC-3,Y
+Derivative trade records and EMIR evidence,EMIR Art. 9(2),5 years after termination,Immutable evidence store,Version-level WORM,EMIR-3,Y
+"Approvals, policy decisions, RFQ quote sets",BFL + EMIR (longer applies),Later of BFL period and 5 years after termination,Immutable evidence store,Version-level WORM,ACC-2,Y
+Hedge designation and effectiveness documentation,IFRS 9 6.4.1; BFL,Life of hedge + BFL period,Immutable evidence store,Version-level WORM,IFRS-1,Y
+"Agent prompts, tool calls and output hashes",AI Act traceability (voluntary); BFL processing history,7 years after end of calendar year,Immutable evidence store,Version-level WORM,AI-5,Y
+Identity mapping (pseudonym to person),GDPR Art. 5(1)(e),"Same as longest evidence it explains, then crypto-shred","Azure SQL (encrypted, mutable)",Key destroyed at end,GDPR-3,Y
+Operational application logs,GDPR minimisation,90 days,Log Analytics,None,GDPR-2,Y
+Security logs for incident investigation,NIS2 Art. 21,2 years,Sentinel,None,RES-4,Y

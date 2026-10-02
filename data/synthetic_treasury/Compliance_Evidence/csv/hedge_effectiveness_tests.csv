@@ -1,0 +1,32 @@
+test_id,designation_id,test_date,method,instrument_fair_value_change_sek,hedged_item_value_change_sek,offset_ratio,ineffectiveness_to_pl_sek,economic_relationship,credit_risk_dominates,result
+HEFF-00006-2026Q3,HDES-00006,2026-09-30,Dollar offset (hypothetical derivative),25757.92,-26023.57,0.9898,0.0,Y,N,Effective
+HEFF-00017-2026Q3,HDES-00017,2026-09-30,Dollar offset (hypothetical derivative),192079.47,-134455.63,1.4286,57623.84,Y,N,Rebalance review
+HEFF-00018-2026Q3,HDES-00018,2026-09-30,Dollar offset (hypothetical derivative),734250.4,-724717.22,1.0132,9533.18,Y,N,Effective
+HEFF-00019-2026Q3,HDES-00019,2026-09-30,Dollar offset (hypothetical derivative),515701.2,-511192.49,1.0088,4508.71,Y,N,Effective
+HEFF-00020-2026Q3,HDES-00020,2026-09-30,Dollar offset (hypothetical derivative),261065.45,-270396.69,0.9655,0.0,Y,N,Effective
+HEFF-00028-2026Q3,HDES-00028,2026-09-30,Dollar offset (hypothetical derivative),173426.95,-164243.3,1.0559,9183.65,Y,N,Effective
+HEFF-00035-2026Q3,HDES-00035,2026-09-30,Dollar offset (hypothetical derivative),-299261.86,404003.51,0.7407,0.0,Y,N,Rebalance review
+HEFF-00036-2026Q3,HDES-00036,2026-09-30,Dollar offset (hypothetical derivative),35438.06,-34442.47,1.0289,995.59,Y,N,Effective
+HEFF-00038-2026Q3,HDES-00038,2026-09-30,Dollar offset (hypothetical derivative),252231.13,-247044.06,1.021,5187.07,Y,N,Effective
+HEFF-00039-2026Q3,HDES-00039,2026-09-30,Dollar offset (hypothetical derivative),-3813.34,3862.52,0.9873,0.0,Y,N,Effective
+HEFF-00040-2026Q3,HDES-00040,2026-09-30,Dollar offset (hypothetical derivative),-16668.44,16306.73,1.0222,361.71,Y,N,Effective
+HEFF-00043-2026Q3,HDES-00043,2026-09-30,Dollar offset (hypothetical derivative),-355034.51,343612.55,1.0332,11421.96,Y,N,Effective
+HEFF-00044-2026Q3,HDES-00044,2026-09-30,Dollar offset (hypothetical derivative),-290382.13,276083.17,1.0518,14298.96,Y,N,Effective
+HEFF-00048-2026Q3,HDES-00048,2026-09-30,Dollar offset (hypothetical derivative),148411.31,-153726.8,0.9654,0.0,Y,N,Effective
+HEFF-00051-2026Q3,HDES-00051,2026-09-30,Dollar offset (hypothetical derivative),468774.31,-485900.22,0.9648,0.0,Y,N,Effective
+HEFF-00055-2026Q3,HDES-00055,2026-09-30,Dollar offset (hypothetical derivative),114742.07,-115254.5,0.9956,0.0,Y,N,Effective
+HEFF-00056-2026Q3,HDES-00056,2026-09-30,Dollar offset (hypothetical derivative),170639.37,-174563.4,0.9775,0.0,Y,N,Effective
+HEFF-00057-2026Q3,HDES-00057,2026-09-30,Dollar offset (hypothetical derivative),68963.29,-69485.53,0.9925,0.0,Y,N,Effective
+HEFF-00058-2026Q3,HDES-00058,2026-09-30,Dollar offset (hypothetical derivative),-5270.17,5369.79,0.9814,0.0,Y,N,Effective
+HEFF-00061-2026Q3,HDES-00061,2026-09-30,Dollar offset (hypothetical derivative),-187493.97,188884.78,0.9926,0.0,Y,N,Effective
+HEFF-00064-2026Q3,HDES-00064,2026-09-30,Dollar offset (hypothetical derivative),-325956.49,322656.08,1.0102,3300.41,Y,N,Effective
+HEFF-00066-2026Q3,HDES-00066,2026-09-30,Dollar offset (hypothetical derivative),599654.77,-565306.51,1.0608,34348.26,Y,N,Effective
+HEFF-00068-2026Q3,HDES-00068,2026-09-30,Dollar offset (hypothetical derivative),122189.29,-117931.5,1.0361,4257.79,Y,N,Effective
+HEFF-00069-2026Q3,HDES-00069,2026-09-30,Dollar offset (hypothetical derivative),62302.76,-62472.08,0.9973,0.0,Y,N,Effective
+HEFF-00070-2026Q3,HDES-00070,2026-09-30,Dollar offset (hypothetical derivative),781675.96,-781466.13,1.0003,209.83,Y,N,Effective
+HEFF-00071-2026Q3,HDES-00071,2026-09-30,Dollar offset (hypothetical derivative),161528.82,-154678.46,1.0443,6850.36,Y,N,Effective
+HEFF-00072-2026Q3,HDES-00072,2026-09-30,Dollar offset (hypothetical derivative),-108329.27,107369.42,1.0089,959.85,Y,N,Effective
+HEFF-00077-2026Q3,HDES-00077,2026-09-30,Dollar offset (hypothetical derivative),61433.31,-61351.03,1.0013,82.28,Y,N,Effective
+HEFF-00082-2026Q3,HDES-00082,2026-09-30,Dollar offset (hypothetical derivative),-273558.12,274169.72,0.9978,0.0,Y,N,Effective
+HEFF-00083-2026Q3,HDES-00083,2026-09-30,Dollar offset (hypothetical derivative),343387.28,-344106.51,0.9979,0.0,Y,N,Effective
+HEFF-00088-2026Q3,HDES-00088,2026-09-30,Dollar offset (hypothetical derivative),302149.39,-296506.28,1.019,5643.11,Y,N,Effective

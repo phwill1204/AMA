@@ -8,6 +8,7 @@ Run `python scripts\generate_treasury_synthetic_data.py` from the repository roo
 - `Europe\`: European entities and their linked operational, funding, hedging, control, approval, reporting, and audit records.
 - `MEA\`: Middle East and Africa entities and their linked records.
 - `Asia\`: Asian entities and their linked records.
+- `Compliance_Evidence\`: regulatory evidence derived from `Group_Wide` (LEIs, EMIR responsibility and reconciliation, IFRS 9, transfer pricing, MAR, NIS2, GDPR, AI Act). See its [README](Compliance_Evidence/README.md); regenerate with `python scripts\generate_compliance_evidence.py`.
 
 Each package contains a formatted geography-specific workbook, a `csv\` folder of normalized agent-friendly tables, and a `manifest.json` containing its entity, country, currency, and record counts.
 

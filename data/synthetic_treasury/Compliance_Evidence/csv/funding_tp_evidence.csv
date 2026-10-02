@@ -1,0 +1,37 @@
+proposal_id,lender_entity_id,borrower_entity_id,borrower_country,borrower_risk_tier,currency,amount,tenor_days,tp_method,benchmark_rate_pct,arm_length_low_pct,arm_length_high_pct,proposed_rate_pct,within_arm_length_range,swedish_interest_deduction_review,ias21_fx_exposure,tp_documentation_ref,policy_outcome
+FUND-0001,ENT003,ENT002,Germany,Medium,SEK,31019133.11,30,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0343,Y,N,Y,TPDOC-2026-0001,Pass
+FUND-0002,ENT056,ENT024,Israel,Medium,SEK,62324849.93,7,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0349,Y,N,Y,TPDOC-2026-0002,Pass
+FUND-0003,ENT029,ENT034,Indonesia,Medium,SEK,39191829.8,30,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0351,Y,N,Y,TPDOC-2026-0003,Pass
+FUND-0004,ENT018,ENT011,Poland,Low,SEK,66374472.27,60,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0405,N,N,Y,TPDOC-2026-0004,Reject - outside arm's-length range
+FUND-0005,ENT059,ENT021,United Arab Emirates,Low,SEK,41131534.61,7,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0366,Y,N,Y,TPDOC-2026-0005,Pass
+FUND-0006,ENT034,ENT033,Malaysia,Low,SEK,62811197.28,60,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0362,Y,N,Y,TPDOC-2026-0006,Pass
+FUND-0007,ENT050,ENT037,Sweden,Medium,SEK,38988382.3,14,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0393,Y,Y,N,TPDOC-2026-0007,Pass
+FUND-0008,ENT021,ENT059,South Africa,Low,SEK,66016430.48,60,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0292,Y,N,Y,TPDOC-2026-0008,Pass
+FUND-0009,ENT029,ENT032,Thailand,Low,SEK,29821550.77,7,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0291,Y,N,Y,TPDOC-2026-0009,Pass
+FUND-0010,ENT010,ENT046,Switzerland,Low,SEK,56501901.66,30,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0272,N,N,Y,TPDOC-2026-0010,Reject - outside arm's-length range
+FUND-0011,ENT024,ENT056,Türkiye,Low,SEK,43188970.04,7,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0277,Y,N,Y,TPDOC-2026-0011,Pass
+FUND-0012,ENT034,ENT031,India,Medium,SEK,62865110.14,30,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.035,Y,N,Y,TPDOC-2026-0012,Pass
+FUND-0013,ENT042,ENT055,Portugal,Low,SEK,38233976.4,30,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0288,Y,N,Y,TPDOC-2026-0013,Pass
+FUND-0014,ENT056,ENT024,Israel,Medium,SEK,68896129.99,30,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0381,Y,N,Y,TPDOC-2026-0014,Pass
+FUND-0015,ENT029,ENT030,Singapore,Medium,SEK,36253370.15,7,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0332,Y,N,Y,TPDOC-2026-0015,Pass
+FUND-0016,ENT002,ENT009,Belgium,Medium,SEK,66729446.81,60,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0282,N,N,Y,TPDOC-2026-0016,Reject - outside arm's-length range
+FUND-0017,ENT059,ENT021,United Arab Emirates,Low,SEK,44199918.41,14,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0347,Y,N,Y,TPDOC-2026-0017,Pass
+FUND-0018,ENT034,ENT029,South Korea,Medium,SEK,63120080.63,90,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0284,N,N,Y,TPDOC-2026-0018,Reject - outside arm's-length range
+FUND-0019,ENT017,ENT018,Ireland,Low,SEK,41424798.4,14,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.031,Y,N,Y,TPDOC-2026-0019,Pass
+FUND-0020,ENT021,ENT059,South Africa,Low,SEK,63638381.27,7,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0343,Y,N,Y,TPDOC-2026-0020,Pass
+FUND-0021,ENT029,ENT028,Japan,Low,SEK,35755387.92,30,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0407,N,N,Y,TPDOC-2026-0021,Reject - outside arm's-length range
+FUND-0022,ENT049,ENT044,Netherlands,Low,SEK,58653401.65,60,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0379,N,N,Y,TPDOC-2026-0022,Reject - outside arm's-length range
+FUND-0023,ENT024,ENT056,Türkiye,Low,SEK,39321699.9,60,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0398,N,N,Y,TPDOC-2026-0023,Reject - outside arm's-length range
+FUND-0024,ENT034,ENT027,China,Low,SEK,67784476.7,60,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0406,N,N,Y,TPDOC-2026-0024,Reject - outside arm's-length range
+FUND-0025,ENT009,ENT053,Austria,Low,SEK,31251316.1,7,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0389,N,N,Y,TPDOC-2026-0025,Reject - outside arm's-length range
+FUND-0026,ENT056,ENT024,Israel,Medium,SEK,64145383.09,14,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0343,Y,N,Y,TPDOC-2026-0026,Pass
+FUND-0027,ENT029,ENT036,Hong Kong,Medium,SEK,38467558.86,90,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0339,Y,N,Y,TPDOC-2026-0027,Pass
+FUND-0028,ENT041,ENT007,Finland,Medium,SEK,60127678.56,90,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0354,Y,N,Y,TPDOC-2026-0028,Pass
+FUND-0029,ENT059,ENT021,United Arab Emirates,Low,SEK,39851324.63,90,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.037,Y,N,Y,TPDOC-2026-0029,Pass
+FUND-0030,ENT034,ENT035,Vietnam,Medium,SEK,56575462.92,90,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0398,Y,N,Y,TPDOC-2026-0030,Pass
+FUND-0031,ENT001,ENT016,Italy,Low,SEK,36426121.04,90,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0329,Y,N,Y,TPDOC-2026-0031,Pass
+FUND-0032,ENT021,ENT059,South Africa,Low,SEK,65076200.22,14,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0366,Y,N,Y,TPDOC-2026-0032,Pass
+FUND-0033,ENT029,ENT034,Indonesia,Medium,SEK,44858758.19,60,Comparable uncontrolled price (base rate + credit spread),0.0375,0.0325,0.0425,0.0303,N,N,Y,TPDOC-2026-0033,Reject - outside arm's-length range
+FUND-0034,ENT016,ENT042,Denmark,Low,SEK,59411452.58,90,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0285,Y,N,Y,TPDOC-2026-0034,Pass
+FUND-0035,ENT024,ENT056,Türkiye,Low,SEK,16552239.28,7,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0288,Y,N,Y,TPDOC-2026-0035,Pass
+FUND-0036,ENT034,ENT033,Malaysia,Low,SEK,67068168.67,30,Comparable uncontrolled price (base rate + credit spread),0.0325,0.0275,0.0375,0.0323,Y,N,Y,TPDOC-2026-0036,Pass

@@ -397,17 +397,42 @@ These actions extend the existing high-level register in [`data/synthetic_treasu
 
 ## 12. Synthetic data needed to demonstrate compliance
 
-These additions would let the PoV *show*, not just describe, the controls:
+These tables are now generated in the [compliance evidence package](../../data/synthetic_treasury/Compliance_Evidence/README.md) by `scripts/generate_compliance_evidence.py`. They let the PoV *show*, not just describe, the controls:
 
 | Table | Demonstrates |
 |---|---|
-| `emir_scope_classification`, `trade_confirmations`, `portfolio_reconciliations`, `emir_disputes` | NFC− obligations and bank-report reconciliation |
-| `hedge_designations`, `hedge_effectiveness_tests` | IFRS 9 designation at inception and effectiveness |
+| `lei_register`, `emir_scope_classification`, `clearing_threshold_monitor` | LEI lifecycle, NFC− status and who reports each trade |
+| `bank_emir_reports`, `emir_reconciliation_breaks`, `trade_confirmations`, `portfolio_reconciliations`, `emir_disputes` | NFC− obligations and bank-report reconciliation |
+| `forecast_accuracy_evidence`, `hedge_designations`, `hedge_effectiveness_tests` | IFRS 9 highly-probable evidence, designation at inception and effectiveness |
+| `funding_tp_evidence`, `inside_information_assessments` | Transfer pricing, interest deduction, IAS 21 and MAR routing |
 | `regulatory_scope_register` | Legal determinations for MiFID II, DORA, NIS2 and the AI Act |
-| `ict_third_party_register` | NIS2 supply chain and DORA-style register |
+| `ict_third_party_register`, `nis2_incidents` | NIS2 supply chain, DORA-style register and incident clocks |
 | `ropa_register`, `retention_schedule` | GDPR accountability and BFL/EMIR retention |
-| `ai_system_register`, `agent_evaluations` | AI Act classification and model-risk evidence |
-| Extra columns: `entities.lei`, `entities.lei_renewal_date`, `funding_proposals.tp_benchmark_rate` | LEI lifecycle and transfer pricing |
+| `ai_system_register`, `agent_evaluations`, `ai_literacy_training` | AI Act classification, model-risk evidence and Art. 4 literacy |
+| `compliance_demo_scenarios` | Scripted scenarios CMP-01..12 with the expected agent behaviour |
+
+### 12.1 Design response and status
+
+[ADR 0005](../decisions/0005-regulatory-controls-by-design.md) responds to the gaps in two layers. Agents follow the [shared regulatory guardrails](../../src/agents/shared/regulatory-guardrails.md) and emit the [proposal schema](../../src/agents/schemas/proposal.schema.json). The policy engine then independently runs the [regulatory checks](../../src/control-plane/policy/regulatory-checks.json); the agent's own view never passes a check.
+
+| Rule | Gaps addressed | Control |
+|---|---|---|
+| RC-SCHEMA-01 | AI-4 | Proposal schema with regulatory context and AI provenance |
+| RC-EMIR-01 | EMIR-2, EMIR-5 | Recalculated reporting responsibility; Regulatory agent reframed to reconciliation |
+| RC-EMIR-02 | EMIR-2, EMIR-3 | Entity LEI, not group LEI, as reporting counterparty |
+| RC-EMIR-03 | EMIR-6 | LEI lifecycle check and renewal alert |
+| RC-EMIR-04 | EMIR-1 | Group clearing-threshold monitor |
+| RC-EMIR-05 | EMIR-4 | Confirmation, portfolio reconciliation and dispute timeliness |
+| RC-MIF-01, RC-MIF-02 | MIF-1, MIF-2, MIF-4 | Instrument allowlist; UTC clock synchronisation |
+| RC-MAR-01 | MIF-3 | Covenant warnings routed only to the Disclosure Committee |
+| RC-IFRS-01..03 | IFRS-1, IFRS-2, IFRS-3 | Designation before execution; highly-probable test; rebalancing review |
+| RC-TP-01, RC-TP-02 | ACC-4, ACC-5 | Arm's-length range; interest-deduction flag |
+| RC-ACC-01 | ACC-1, ACC-2 | Version-level immutable retention; archive copy stays in Sweden |
+| RC-GDPR-01 | GDPR-3, GDPR-4 | Pseudonymisation; payroll excluded |
+| RC-AI-01..03 | AI-2, AI-3, AI-5, AI-6 | Evaluation gate; no natural-person decisions; approver AI literacy |
+| RC-NIS2-01 | RES-2, RES-4 | Incident clocks and escalation |
+
+Status: designed and evidenced in synthetic data; not yet deployed. Gaps owned by Legal, Tax or the Board (for example legal determinations, threshold sign-off and DPIA) remain open until those owners sign off.
 
 ## 13. Decisions required
 

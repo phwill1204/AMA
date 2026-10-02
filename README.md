@@ -107,7 +107,7 @@ Full design: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azu
 ├── .azure/                    Deployment plan and deployment evidence
 ├── .github/                   CI workflow and pull request template
 ├── data/
-│   ├── synthetic_treasury/    Clean "golden" dataset: regional packages, Group_Wide control totals, regulatory classification
+│   ├── synthetic_treasury/    Clean "golden" dataset: regional packages, Group_Wide control totals, regulatory classification, Compliance_Evidence
 │   └── raw_landing/           Degraded regional extracts as they land in Bronze, plus the defect register
 ├── docs/
 │   ├── architecture/          Architecture diagrams
@@ -119,15 +119,15 @@ Full design: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azu
 ├── infra/                     Bicep infrastructure as code
 ├── scripts/                   Data generators and the Fabric deployer
 ├── src/
-│   ├── agents/                Foundry agent instructions, tools and evaluations
-│   ├── control-plane/         Policy engine, workflow ledger and orchestration
+│   ├── agents/                Agent instructions, shared regulatory guardrails, proposal schema
+│   ├── control-plane/         Policy engine (incl. regulatory checks), workflow ledger and orchestration
 │   └── integration/           API gateways and execution adapters
 └── tests/                     Offline validation of data, Fabric and infrastructure artefacts
 ```
 
 ## Synthetic data
 
-`data/synthetic_treasury/` contains a deterministic, linked dataset covering the full agent journey. It includes entities, banks, balances and transactions, AR/AP, cash forecasts and actuals, FX rates and exposures, policy, funding and hedge proposals, covenants, fees, guarantees, approvals, EMIR drafts and audit events.
+`data/synthetic_treasury/` contains a deterministic, linked dataset covering the full agent journey. It includes entities, banks, balances and transactions, AR/AP, cash forecasts and actuals, FX rates and exposures, policy, funding and hedge proposals, covenants, fees, guarantees, approvals, EMIR drafts and audit events. The `Compliance_Evidence` package adds LEIs, EMIR reporting responsibility and bank-report reconciliation, IFRS 9 designations, transfer-pricing, MAR, NIS2, GDPR and AI Act evidence, with scripted compliance scenarios.
 
 - The Europe, MEA and Asia packages feed the medallion pipelines.
 - **Group_Wide** provides the control totals for reconciliation.
@@ -183,7 +183,7 @@ Full Fabric details: [fabric/README.md](fabric/README.md).
 **Data and forecasting**
 - The repository ships with synthetic data only. Real ERP, TMS and bank formats need source-specific ingestion and mapping.
 - Forecast accuracy depends on history. Entities with sparse or volatile cash flows fall back to simpler models, and the +30-point target requires an agreed baseline and backtesting before it can be claimed.
-- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](docs/compliance/regulatory-assessment.md) covers EMIR, MiFID II, DORA, NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act, and lists the gaps to close before pilot and production.
+- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](docs/compliance/regulatory-assessment.md) covers EMIR, MiFID II, DORA, NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act, and lists the gaps to close before pilot and production. [ADR 0005](docs/decisions/0005-regulatory-controls-by-design.md) records how agent guardrails and deterministic regulatory checks respond to them.
 
 **Execution and integration**
 - The execution adapters in this repository simulate the TMS, bank and SWIFT interfaces. Live execution requires bank onboarding, certificates and TMS integration testing.

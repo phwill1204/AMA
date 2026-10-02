@@ -1,0 +1,187 @@
+{
+  "version": "2026.09-draft",
+  "status": "Illustrative - legal, tax, accounting and model-risk sign-off required",
+  "principle": "Agents may claim; only these deterministic checks decide. Every check runs on its own data, ignores agent-supplied conclusions and writes its result to the workflow ledger and immutable archive.",
+  "checks": [
+    {
+      "ruleId": "RC-SCHEMA-01",
+      "regulation": "AI Act Art. 50; EMIR Art. 9",
+      "gapIds": ["AI-4"],
+      "appliesTo": ["All"],
+      "check": "Proposal validates against src/agents/schemas/proposal.schema.json, including provenance.aiGenerated = true.",
+      "evidence": ["proposal payload"],
+      "failAction": "Reject"
+    },
+    {
+      "ruleId": "RC-EMIR-01",
+      "regulation": "EMIR Art. 9(1a), 2(10), 3",
+      "gapIds": ["EMIR-2", "EMIR-5"],
+      "appliesTo": ["Hedge", "RegulatoryDraft"],
+      "check": "Recalculate EMIR scope and reporting responsibility from entity country, bank country and bank classification. Overwrite any agent value; flag disagreement.",
+      "evidence": ["emir_scope_classification", "lei_register"],
+      "failAction": "Route to Legal review when the regime is Legal review"
+    },
+    {
+      "ruleId": "RC-EMIR-02",
+      "regulation": "EMIR Art. 9; REFIT RTS",
+      "gapIds": ["EMIR-2", "EMIR-3"],
+      "appliesTo": ["RegulatoryDraft"],
+      "check": "Reporting counterparty LEI equals the trading entity's own LEI. The group LEI is rejected unless the group entity is the counterparty.",
+      "evidence": ["lei_register", "trades"],
+      "failAction": "Reject"
+    },
+    {
+      "ruleId": "RC-EMIR-03",
+      "regulation": "EMIR Art. 9; ROC LEI policy",
+      "gapIds": ["EMIR-6"],
+      "appliesTo": ["Hedge"],
+      "check": "Both counterparty LEIs are Issued (not Lapsed) on the trade date. Alert 60 days before renewal.",
+      "evidence": ["lei_register"],
+      "failAction": "Block"
+    },
+    {
+      "ruleId": "RC-EMIR-04",
+      "regulation": "EMIR Art. 4a, 10; Delegated Reg. 149/2013 Art. 10-11",
+      "gapIds": ["EMIR-1"],
+      "appliesTo": ["Hedge"],
+      "check": "Group clearing-threshold position (non-hedging OTC derivatives only) stays below each asset-class threshold after this trade. Hedging trades must carry hedgedExposureIds.",
+      "evidence": ["clearing_threshold_monitor", "exposures"],
+      "failAction": "Block; escalate to Group Treasurer at 80% utilisation"
+    },
+    {
+      "ruleId": "RC-EMIR-05",
+      "regulation": "EMIR Art. 11(1)(a); Delegated Reg. 149/2013 Art. 12-15",
+      "gapIds": ["EMIR-4"],
+      "appliesTo": ["Confirmed trades"],
+      "check": "Confirmation within T+2 business days for NFC-; portfolio reconciliation at least annually per bank; disputes over 15 business days escalated.",
+      "evidence": ["trade_confirmations", "portfolio_reconciliations", "emir_disputes"],
+      "failAction": "Open case"
+    },
+    {
+      "ruleId": "RC-MIF-01",
+      "regulation": "MiFID II Art. 2(1)(d),(j)",
+      "gapIds": ["MIF-1", "MIF-2"],
+      "appliesTo": ["Hedge"],
+      "check": "Instrument is on the FX allowlist (forward, swap, vanilla option). Commodity derivatives and speculative trades without a hedged exposure are rejected.",
+      "evidence": ["regulatory_scope_register", "exposures"],
+      "failAction": "Reject"
+    },
+    {
+      "ruleId": "RC-MIF-02",
+      "regulation": "MiFID II RTS 25 (by analogy)",
+      "gapIds": ["MIF-4"],
+      "appliesTo": ["All"],
+      "check": "RFQ, approval and execution events carry NTP-synchronised UTC timestamps; reject events with drift above 1 second.",
+      "evidence": ["trade_confirmations.clock_source"],
+      "failAction": "Reject event"
+    },
+    {
+      "ruleId": "RC-IFRS-01",
+      "regulation": "IFRS 9 6.4.1(b)",
+      "gapIds": ["IFRS-1"],
+      "appliesTo": ["Hedge"],
+      "check": "If hedge accounting is intended, an approved designation exists before execution and is bound to the trade request.",
+      "evidence": ["hedge_designations"],
+      "failAction": "Block execution"
+    },
+    {
+      "ruleId": "RC-IFRS-02",
+      "regulation": "IFRS 9 6.3.3",
+      "gapIds": ["IFRS-3"],
+      "appliesTo": ["Hedge"],
+      "check": "Cash flow hedges of forecast transactions require Agent-ensemble forecast accuracy at or above the group threshold (0.90) for the entity.",
+      "evidence": ["forecast_accuracy_evidence"],
+      "failAction": "Route to Group Accounting; designation not permitted"
+    },
+    {
+      "ruleId": "RC-IFRS-03",
+      "regulation": "IFRS 9 6.5.5, B6.5.7",
+      "gapIds": ["IFRS-2"],
+      "appliesTo": ["Quarter-end"],
+      "check": "Dollar-offset ratio outside 0.80-1.25 triggers a rebalancing review; ineffectiveness is posted by the TMS, not the agent.",
+      "evidence": ["hedge_effectiveness_tests"],
+      "failAction": "Open case"
+    },
+    {
+      "ruleId": "RC-TP-01",
+      "regulation": "OECD TPG ch. X; Swedish Income Tax Act 14:19",
+      "gapIds": ["ACC-4"],
+      "appliesTo": ["Funding"],
+      "check": "Proposed rate lies within the arm's-length range (benchmark +/- 0.50%). Benchmark is recalculated from the base rate and the borrower's risk tier.",
+      "evidence": ["funding_tp_evidence"],
+      "failAction": "Reject"
+    },
+    {
+      "ruleId": "RC-TP-02",
+      "regulation": "Swedish Income Tax Act 24:21-29 (EBITDA rule)",
+      "gapIds": ["ACC-5"],
+      "appliesTo": ["Funding"],
+      "check": "Flag proposals that move a Swedish borrower's net interest expense close to the deductible limit.",
+      "evidence": ["funding_tp_evidence.swedish_interest_deduction_review"],
+      "failAction": "Route to Tax"
+    },
+    {
+      "ruleId": "RC-MAR-01",
+      "regulation": "MAR Art. 7, 17, 18",
+      "gapIds": ["MIF-3"],
+      "appliesTo": ["Alert"],
+      "check": "Covenant breach or early warning with headroom below 10% is routed only to the Disclosure Committee channel; recipients are added to the insider list.",
+      "evidence": ["inside_information_assessments"],
+      "failAction": "Restrict distribution"
+    },
+    {
+      "ruleId": "RC-GDPR-01",
+      "regulation": "GDPR Art. 5(1)(c), 25, 32",
+      "gapIds": ["GDPR-3", "GDPR-4"],
+      "appliesTo": ["All"],
+      "check": "No direct identifiers (names, emails, IBANs) in agent output; user IDs are pseudonymised; payroll-classified rows are absent from grounding.",
+      "evidence": ["ropa_register", "retention_schedule"],
+      "failAction": "Reject and raise data-classification alert"
+    },
+    {
+      "ruleId": "RC-AI-01",
+      "regulation": "AI Act Art. 4, 50; model-risk good practice",
+      "gapIds": ["AI-5", "AI-6"],
+      "appliesTo": ["Agent release"],
+      "check": "The agent version, prompt version and model deployment have a passing evaluation on record before promotion and before any forced model upgrade.",
+      "evidence": ["agent_evaluations", "ai_system_register"],
+      "failAction": "Block promotion"
+    },
+    {
+      "ruleId": "RC-AI-02",
+      "regulation": "AI Act Art. 5, 6, Annex III",
+      "gapIds": ["AI-3"],
+      "appliesTo": ["All"],
+      "check": "Output contains no scoring, ranking or decision about a natural person. Classifier on output plus tool allowlist.",
+      "evidence": ["ai_system_register.prohibited_uses"],
+      "failAction": "Reject and notify Model Risk"
+    },
+    {
+      "ruleId": "RC-AI-03",
+      "regulation": "AI Act Art. 4",
+      "gapIds": ["AI-2"],
+      "appliesTo": ["Approval"],
+      "check": "The approver has completed current AI literacy training.",
+      "evidence": ["ai_literacy_training"],
+      "failAction": "Block approval"
+    },
+    {
+      "ruleId": "RC-NIS2-01",
+      "regulation": "Cybersakerhetslagen (2025:1506); NIS2 Art. 23",
+      "gapIds": ["RES-2", "RES-4"],
+      "appliesTo": ["Incident"],
+      "check": "Significant incidents start 24-hour, 72-hour and one-month clocks. The Supervisor escalates to the CISO before each deadline.",
+      "evidence": ["nis2_incidents"],
+      "failAction": "Escalate"
+    },
+    {
+      "ruleId": "RC-ACC-01",
+      "regulation": "Bokforingslagen 7:2; EMIR Art. 9(2)",
+      "gapIds": ["ACC-1", "ACC-2"],
+      "appliesTo": ["Archive"],
+      "check": "Each evidence object has a version-level immutability policy until the later of seven years after the calendar year and five years after trade termination. Copies stay in Sweden.",
+      "evidence": ["retention_schedule"],
+      "failAction": "Reject write"
+    }
+  ]
+}

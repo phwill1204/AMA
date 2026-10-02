@@ -8,6 +8,7 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0002](0002-fabric-medallion-with-reconciliation-gate.md) | Fabric medallion with a reconciliation gate before Gold | Accepted |
 | [0003](0003-fabric-workspace-layout.md) | One workspace per medallion layer for the PoV | Accepted (revisit) |
 | [0004](0004-zone-redundancy-and-optional-dr-region.md) | Zone-redundant by default; standby DR region optional | Accepted |
+| [0005](0005-regulatory-controls-by-design.md) | Regulatory controls by design: agent guardrails plus deterministic checks; accounting evidence stays in Sweden | Accepted |
 
 Template:
 

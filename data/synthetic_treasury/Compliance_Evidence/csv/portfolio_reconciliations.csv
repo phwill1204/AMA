@@ -1,0 +1,9 @@
+reconciliation_id,counterparty_bank_id,outstanding_trades,required_frequency,rule,last_reconciliation_date,next_due_date,open_discrepancies,status,compression_review_required
+PREC-BNK001,BNK001,11,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2025-12-19,2026-12-19,2,Discrepancies open,N
+PREC-BNK006,BNK006,12,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2025-12-18,2026-12-18,3,Discrepancies open,N
+PREC-BNK011,BNK011,11,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2025-08-26,2026-08-26,2,Overdue,N
+PREC-BNK016,BNK016,10,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2026-03-16,2027-03-16,2,Discrepancies open,N
+PREC-BNK021,BNK021,9,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2026-07-24,2027-07-24,0,Current,N
+PREC-BNK026,BNK026,11,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2026-08-14,2027-08-14,0,Current,N
+PREC-BNK031,BNK031,10,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2025-12-21,2026-12-21,0,Current,N
+PREC-BNK036,BNK036,11,Annual,Delegated Reg. 149/2013 Art. 13 (NFC-),2026-08-06,2027-08-06,0,Current,N

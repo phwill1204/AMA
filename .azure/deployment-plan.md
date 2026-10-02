@@ -153,7 +153,7 @@ Agents remain stateless per invocation. Durable business state is stored in SQL,
 | Policy engine | Container App | Deterministic limits, thresholds and segregation-of-duties checks |
 | RFQ/execution simulator | Container App | Synthetic multi-bank quotes and synthetic fills only |
 | Reconciliation worker | Container App | Confirmation, partial-fill and break simulation |
-| Regulatory validator | Container App | EMIR draft schema and completeness validation |
+| Regulatory validator | Container App | Runs `src/control-plane/policy/regulatory-checks.json`: EMIR scope and entity-LEI checks, REFIT completeness, bank-report reconciliation, IFRS 9 designation-before-execution, arm's-length pricing, MAR routing and AI provenance (ADR 0005) |
 | Durable workflow | Logic Apps Standard | WS1, **zone-redundant plan** with at least 2 instances and a ZRS runtime storage account; approval, timeout and reconciliation workflows |
 | Messaging | Service Bus Premium | One messaging unit (zone-redundant by default); queues/topics with dead-letter handling |
 | Workflow ledger | Azure SQL Database | General Purpose serverless, **zone-redundant** (`zoneRedundant: true`) with zone-redundant backup storage; Entra-only authentication. If `what-if` rejects zone redundancy for serverless, fall back to provisioned General Purpose 2 vCore. Auto-pause still applies. |
@@ -177,7 +177,7 @@ The execution APIM authorizes only the execution-adapter managed identity. Found
 | Network topology | Virtual Network | One hub and one treasury spoke |
 | Egress control | Azure Firewall | Basic tier for PoV, deployed across zones 1, 2 and 3 with zone-redundant Standard public IPs |
 | Portal ingress | Application Gateway | WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP |
-| Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with immutability for the audit/evidence archive |
+| Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with version-level immutability for the audit/evidence archive (retention = later of BFL 7 years and EMIR 5 years after termination; secondary in Sweden South) |
 | Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, ACR and Foundry where supported |
 | Secrets/certificates | Key Vault | Standard; RBAC authorization; purge protection; zone-redundant and paired-region replicated by the platform |
 | Images | Container Registry | Basic (zone-redundant by default in Sweden Central); Premium only if geo-replication or private endpoints are required |

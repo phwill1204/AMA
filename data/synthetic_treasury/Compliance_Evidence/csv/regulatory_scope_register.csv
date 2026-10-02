@@ -1,0 +1,13 @@
+regime,scope_unit,determination,confidence,evidence_ref,owner_role,status,next_review_date,gap_ids
+EMIR,All EU/EEA entities,"NFC- (hedging only, below thresholds)",High,clearing_threshold_monitor,Group Legal,Draft - legal sign-off pending,2027-03-31,"EMIR-1,EMIR-5"
+UK EMIR,UK entities,NFC- equivalent; UK FC banks report,Medium,emir_scope_classification,Group Legal,Draft - legal sign-off pending,2027-03-31,EMIR-2
+MiFID II,All trading entities,Exempt: own account Art. 2(1)(d) and intragroup Art. 2(1)(b),Medium,Legal memo LM-2026-04,Group Legal,Draft - legal sign-off pending,2027-03-31,MIF-1
+MiFID II ancillary activity,Group,No commodity derivatives traded; test not required,Medium,Treasury attestation,Group Legal,Draft - legal sign-off pending,2027-03-31,MIF-2
+MAR,Group (listed parent),Applies: covenant events assessed for inside information,High,inside_information_assessments,Group Legal,Draft - legal sign-off pending,2027-03-31,MIF-3
+DORA,Group,Not a financial entity; no licensed subsidiaries identified,Medium,Licensed-entity inventory,Group Legal,Draft - legal sign-off pending,2027-03-31,RES-1
+NIS2 (Cybersakerhetslagen 2025:1506),Swedish manufacturing entities,"Important entity (Annex II, large)",Medium,Registration ref SE-NIS2-SYNTH-001,Group Legal,Draft - legal sign-off pending,2027-03-31,RES-2
+GDPR,All EU entities and EU data,Applies; DPIA screening required,High,ropa_register,Group Legal,Draft - legal sign-off pending,2027-03-31,"GDPR-1,GDPR-2"
+Bokforingslagen,Swedish entities,Applies; ERP/TMS is book of record,High,retention_schedule,Group Legal,Draft - legal sign-off pending,2027-03-31,"ACC-1,ACC-2,ACC-3"
+IFRS 9 hedge accounting,Group consolidation,Elected for forecast FX cash flow hedges only,High,hedge_designations,Group Legal,Draft - legal sign-off pending,2027-03-31,"IFRS-1,IFRS-2,IFRS-3"
+IFRS 9 net investment hedges,Group consolidation,Not elected in PoV,Medium,Group Accounting decision pending,Group Legal,Draft - legal sign-off pending,2027-03-31,IFRS-5
+EU AI Act,Treasury agent platform,Provider and deployer; not high-risk (no Annex III use),Medium,ai_system_register,Group Legal,Draft - legal sign-off pending,2027-03-31,"AI-1,AI-3"

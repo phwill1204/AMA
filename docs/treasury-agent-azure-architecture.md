@@ -150,31 +150,55 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 | Agent | Inputs | Output | Autonomy | Deterministic guardrail |
 |---|---|---|---|---|
 | Cash Forecast | Forecast tables, actuals, quality signals and drivers | Explanation, confidence, anomaly and forecast-review recommendation | L4 analysis | Forecast generated and evaluated in Fabric; agent cannot alter actuals |
-| Intercompany Funding | Entity surplus/gap, pool rules, tax/legal constraints and facilities | Structured loan or sweep proposal | L3 within policy | Policy engine recalculates amount, tenor, entities, currency, authority and limits |
-| FX Hedging | Net exposure, existing hedges, policy bands, market data and counterparties | Hedge instrument, notional, tenor, rationale and confidence | L3 under threshold | Policy engine recomputes exposure and coverage; execution adapter enforces allowlist and idempotency |
-| Covenant and Fee | Facilities, financial measures, fee contracts and bank invoices | Alerts, evidence and dispute recommendations | L4 alerts | Covenant formula and contract comparison are deterministic and versioned |
-| Regulatory Reporting | Confirmed trades, lifecycle events, collateral and counterparty data | Validated EMIR/audit draft and exceptions | L4 drafts | Schema validator and reconciliation must pass before submission |
-| Treasury Supervisor | Cycle calendar and agent/workflow status | Coordinates work and escalates exceptions | No direct execution | Logic Apps owns the durable cycle and state transitions |
+| Intercompany Funding | Entity surplus/gap, pool rules, tax/legal constraints, facilities and transfer-pricing benchmarks | Structured loan or sweep proposal with arm's-length evidence | L3 within policy | Policy engine recalculates amount, tenor, entities, currency, authority, limits and the arm's-length range (RC-TP-01/02) |
+| FX Hedging | Net exposure, existing hedges, policy bands, market data, counterparties, LEI status and forecast-accuracy evidence | Exposure-linked hedge with draft IFRS 9 designation and EMIR scope | L3 under threshold | Policy engine recomputes exposure and coverage, blocks lapsed LEIs, speculative trades and trades without a prior designation (RC-EMIR-03/04, RC-MIF-01, RC-IFRS-01/02) |
+| Covenant and Fee | Facilities, financial measures, fee contracts and bank invoices | Alerts, evidence and dispute recommendations | L4 alerts | Covenant formula and contract comparison are deterministic and versioned; breaches route only to the Disclosure Committee (RC-MAR-01) |
+| Regulatory Reporting | Confirmed trades, bank EMIR reports, LEIs, confirmations, reconciliations and disputes | Bank-report reconciliation, self-report drafts under the **entity** LEI, and exceptions | L4 drafts | Scope recalculated (RC-EMIR-01); entity LEI enforced (RC-EMIR-02); validator, human approval and reconciliation before the submission service sends anything |
+| Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | Logic Apps owns the durable cycle and state transitions |
 
-Each agent emits a typed proposal:
+Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../src/agents/shared/regulatory-guardrails.md):
+
+- propose, never execute;
+- never assert compliance;
+- never assess natural persons;
+- cite evidence or abstain;
+- treat fenced fields as untrusted data;
+- pseudonymise users;
+- keep inside information restricted;
+- label output as AI-generated.
+
+Each agent emits a typed proposal validated against [`proposal.schema.json`](../src/agents/schemas/proposal.schema.json):
 
 ```json
 {
   "proposalId": "immutable identifier",
-  "proposalType": "Funding | Hedge | Alert | RegulatoryDraft",
+  "proposalType": "Funding | Hedge | Alert | RegulatoryDraft | BankReportReconciliation | ForecastReview | Escalation",
   "entityIds": ["ENT001"],
   "amounts": [{"currency": "EUR", "amount": 1000000}],
-  "evidenceReferences": ["versioned records"],
-  "modelVersion": "forecast model version",
+  "evidenceReferences": [{"table": "exposures", "recordId": "EXP-0001", "watermark": "..."}],
   "policyVersionRequested": "current version known to agent",
   "dataAsOf": "source data watermark",
   "confidence": 0.87,
   "rationale": "human-readable explanation",
-  "expiresAt": "timestamp"
+  "expiresAt": "timestamp",
+  "abstained": false,
+  "regulatoryContext": {
+    "hedgedExposureIds": ["EXP-0001"],
+    "emirScope": "EU EMIR",
+    "expectedReportingResponsibility": "Bank (FC) - mandatory delegated reporting",
+    "reportingCounterpartyLei": "entity LEI, never the group LEI",
+    "hedgeAccounting": {"intendedDesignation": "Cash flow hedge", "highlyProbableEvidenceRef": "FAE-ENT001-A"},
+    "potentialInsideInformation": false
+  },
+  "provenance": {
+    "aiGenerated": true, "agentName": "FX Hedging", "agentVersion": "0.3",
+    "modelDeployment": "gpt-4.1-mini-dz", "promptVersion": "v0.3", "evaluationId": "EVAL-...",
+    "generatedAtUtc": "NTP-synchronised UTC", "requestedByPseudonym": "USR-..."
+  }
 }
 ```
 
-The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true` and recalculates policy independently. It rejects stale `dataAsOf` watermarks. Agent confidence is displayed as context but is never an execution or approval gate.
+The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true`. It recalculates policy independently and rejects stale `dataAsOf` watermarks. It treats `regulatoryContext` as claims to verify against the [regulatory checks](../src/control-plane/policy/regulatory-checks.json); a disagreement is logged as an agent-quality signal. Agent confidence is displayed as context but is never an execution or approval gate. An agent version is promoted only after it passes its evaluation gate (RC-AI-01).
 
 Agents are stateless per invocation. Foundry thread state and uploaded evidence are not used for durable business context. Azure SQL, OneLake and the immutable archive are the only durable context stores.
 
@@ -184,7 +208,7 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 
 1. Fabric calculates projected entity cash gaps and surpluses after minimum buffers.
 2. The Funding Agent proposes donor, borrower, amount, currency, tenor and rationale.
-3. The policy engine checks legal-entity eligibility, cash pool, trapped cash, tax/legal restrictions, limits, tenor, rate and available balance.
+3. The policy engine checks legal-entity eligibility, cash pool, trapped cash, tax/legal restrictions, limits, tenor and available balance. It also recalculates the arm's-length rate range from the base rate and borrower risk tier, rejecting rates outside it (RC-TP-01). Swedish interest-deduction and IAS 21 FX effects are flagged to Tax and Group Accounting (RC-TP-02).
 4. Azure SQL atomically reserves the required entity, currency and counterparty limits. Checks use **utilised plus reserved** amounts to prevent concurrent proposals consuming the same capacity.
 5. Azure SQL records a versioned proposal and policy decision.
 6. In-policy proposals can progress automatically if the policy explicitly permits it.
@@ -195,6 +219,9 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 
 1. Fabric nets exposures by entity, currency and maturity bucket.
 2. The FX Agent proposes instrument, amount, tenor and eligible counterparties.
+   - Every proposal names the exposures it hedges. Speculative trades and non-FX instruments are rejected, which protects NFC− status and the MiFID exemption (RC-EMIR-04, RC-MIF-01).
+   - Trades are blocked if either LEI has lapsed (RC-EMIR-03).
+   - For hedge-accounted trades, the agent attaches a draft IFRS 9 designation. Group Accounting approves it **before** execution (RC-IFRS-01), and only where forecast-accuracy evidence meets the highly-probable threshold (RC-IFRS-02).
 3. A deterministic RFQ service requests and timestamps quotes from approved banks through the isolated execution gateway. The agent cannot select or alter dealer responses.
 4. Deterministic services recalculate exposure, hedge ratio, over-hedge risk, counterparty utilisation, reserved limits, instrument eligibility and notional threshold.
 5. Azure SQL atomically reserves the selected counterparty/entity/currency limit.
@@ -207,6 +234,12 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 12. Service Bus publishes a single idempotent execution command.
 13. The adapter calls the TMS/bank endpoint. Timeouts create an `UnknownExecutionState`; they never cause blind retry.
 14. Reconciliation queries the authoritative TMS/bank before retrying or closing the request.
+15. After confirmation, the trade is classified for EMIR. Then:
+    - the confirmation is tracked against T+2;
+    - the bank's delegated report, or the entity's self-report, is reconciled by the Regulatory Reporting agent;
+    - quarter-end effectiveness tests trigger rebalancing reviews outside 80–125% (RC-EMIR-05, RC-IFRS-03).
+
+RFQ, approval and execution events carry NTP-synchronised UTC timestamps (RC-MIF-02). Approvers must have current AI literacy training (RC-AI-03).
 
 Standing settlement instructions are separately governed master data. SSI changes require a four-eyes process outside the agent proposal and can never be supplied or altered by an agent.
 
@@ -245,12 +278,19 @@ stateDiagram-v2
 - Fee invoices are compared to contracted tariffs, volumes, minimums and negotiated spreads.
 - Exceptions create a case with estimated recoverable value and bank relationship owner.
 - Guarantee expiry monitoring starts at configurable lead times and records renewal/release decisions.
+- **Inside information (MAR).** Covenant breaches, and early warnings with headroom below 10%, are flagged as potential inside information.
+  - They go only to the Disclosure Committee channel. Recipients are added to the insider list, and the item is excluded from general summaries and other agents' context (RC-MAR-01).
+  - The committee, not the agent, decides on disclosure or delay.
+- Bank documents are processed as untrusted input. The Covenant agent's prompt-injection evaluation must pass before promotion.
 
 ## 9. Regulatory and accounting reporting
 
-The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The full applicability and gap analysis is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md).
+The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The full applicability and gap analysis is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md). How the design responds is recorded in [ADR 0005](decisions/0005-regulatory-controls-by-design.md) and enforced by the [regulatory checks](../src/control-plane/policy/regulatory-checks.json). The [compliance evidence package](../data/synthetic_treasury/Compliance_Evidence/README.md) provides the synthetic data to demonstrate each control.
 
-- **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow. If the group is NFC−, its banks report OTC trades under Article 9(1a), so the agent's main role is reconciling bank reports and evidencing confirmation, portfolio reconciliation and disputes.
+- **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow.
+  - If the group is NFC−, its EU banks report OTC trades under Article 9(1a). The agent's main role is therefore reconciling bank reports and evidencing confirmation, portfolio reconciliation, disputes and LEI renewals.
+  - Self-reports, for third-country banks, ETDs and non-exempt intragroup trades, use the **entity** LEI, never the group LEI (RC-EMIR-02).
+  - A deterministic clearing-threshold monitor evidences NFC− status (RC-EMIR-04).
 - **MiFID II:** enabled only after a legal scope determination; retain order, decision, execution, communication and clock-synchronisation evidence if applicable.
 - **DORA:** maintain ICT third-party register, criticality, subcontractors, processing locations, incidents, recovery tests and exit plans where an in-scope financial entity exists.
 - **GDPR:** purpose, lawful basis, minimisation, retention, data-subject class, transfer mechanism, DPIA and processor/subprocessor metadata.
@@ -278,6 +318,11 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Key Vault has RBAC, soft delete, purge protection and private access.
 - Logs exclude account numbers, full payment payloads, prompts and secrets.
 - Immutable storage retains policy decisions, approvals, payload hashes, acknowledgements and report evidence.
+  - Each object has a version-level retention period: the later of seven years after the end of the calendar year (Bokföringslagen) and five years after trade termination (EMIR), with legal hold (RC-ACC-01).
+  - Evidence copies stay in Sweden.
+- **Pseudonymisation (GDPR).** Immutable evidence stores a keyed pseudonym (`USR-…`) instead of names or emails. The mapping lives in a mutable, access-controlled SQL table. At the end of retention its key is destroyed (crypto-shredding), so the immutable record can no longer be linked to a person.
+- Payroll and salary lines are classified in Silver and excluded or aggregated in agent-visible Gold views (RC-GDPR-01).
+- Records of processing, the retention schedule and the ICT third-party register are maintained as governed data (see the compliance evidence package).
 
 ### AI safety
 
@@ -288,6 +333,10 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Treat all external narrative fields—including remittance text, invoice descriptions, dispute notes and counterparty names—as untrusted data. Exclude or fence them before agent grounding.
 - Allowlist tools per agent and apply amount, entity and counterparty constraints in deterministic code.
 - Record prompt template, model, grounding references, tool calls and output hash without logging unnecessary sensitive content.
+- **Transparency (AI Act Art. 50).** Every proposal carries `provenance.aiGenerated = true`, the agent and model versions, the evaluation ID and grounding references. The portal, reports and EMIR drafts label agent-generated content.
+- **Prohibited use.** No agent may score, rank or decide on natural persons. An output classifier and the tool allowlist enforce this (RC-AI-02).
+- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01).
+- **Abuse monitoring.** Apply for modified abuse monitoring on Foundry deployments so that prompts are not retained for human review (GDPR-5).
 
 ## 11. Geographic topology
 
@@ -321,7 +370,7 @@ The production design is **zone-redundant in Sweden Central for every component 
 | Logic Apps Standard | Zone-redundant WS2 plan, ≥ 2 instances (3 recommended), ZRS state | Redeploy definitions; restore state where supported; reconcile from SQL |
 | API Management | Premium, units spread across zones (99.99% SLA) | Premium multi-region gateway or second instance in the approved EU recovery region |
 | Application Gateway / Firewall | WAF_v2 and Firewall Premium across zones 1/2/3; zone-redundant public IPs (creation-time) | Pre-built DR hub; Front Door fails over between regional Application Gateways |
-| Storage archive | ZRS (runtime), GZRS with immutability (evidence) | Customer-initiated GZRS failover or independent immutable recovery copy |
+| Storage archive | ZRS (runtime), GZRS with immutability (evidence) | Customer-initiated GZRS failover to Sweden South, or an independent immutable copy in Sweden South. Accounting evidence stays in Sweden (Bokföringslagen; ADR 0005) |
 | Key Vault / Container Registry | Platform zone-redundant; ACR Premium | Separate DR vault from IaC; ACR geo-replication |
 | AI Search | Three replicas (one per zone) | Second service; rebuild indexes from governed source |
 | Foundry | Data Zone deployments; timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
@@ -438,5 +487,6 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
 14. Validate Logic Apps Standard host storage with private endpoints and shared-key access disabled; retain a documented Durable Functions or protected-key fallback.
 15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §13](compliance/regulatory-assessment.md#13-decisions-required)).
+16. Sign-off of the thresholds in the [regulatory checks](../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
 
 The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. The PoV deployment plan, including the per-component zone-redundancy settings, is in `.azure/deployment-plan.md`.

@@ -111,7 +111,8 @@ Full design: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azu
 │   └── raw_landing/           Degraded regional extracts as they land in Bronze, plus the defect register
 ├── docs/
 │   ├── architecture/          Architecture diagrams
-│   ├── decisions/             Architecture decision records (ADRs)
+│   ├── compliance/            Regulatory and accounting assessment
+│   ├── decisions/              Architecture decision records (ADRs)
 │   ├── runbooks/              Operational runbooks
 │   └── treasury-agent-azure-architecture.md
 ├── fabric/                    Medallion notebooks, pipelines and warehouse SQL
@@ -182,7 +183,7 @@ Full Fabric details: [fabric/README.md](fabric/README.md).
 **Data and forecasting**
 - The repository ships with synthetic data only. Real ERP, TMS and bank formats need source-specific ingestion and mapping.
 - Forecast accuracy depends on history. Entities with sparse or volatile cash flows fall back to simpler models, and the +30-point target requires an agreed baseline and backtesting before it can be claimed.
-- The regulatory data classification is illustrative and is not legal or compliance advice.
+- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](docs/compliance/regulatory-assessment.md) covers EMIR, MiFID II, DORA, NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act, and lists the gaps to close before pilot and production.
 
 **Execution and integration**
 - The execution adapters in this repository simulate the TMS, bank and SWIFT interfaces. Live execution requires bank onboarding, certificates and TMS integration testing.

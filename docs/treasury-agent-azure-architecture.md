@@ -248,14 +248,16 @@ stateDiagram-v2
 
 ## 9. Regulatory and accounting reporting
 
-The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records:
+The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The full applicability and gap analysis is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md).
 
-- **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow.
+- **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow. If the group is NFC−, its banks report OTC trades under Article 9(1a), so the agent's main role is reconciling bank reports and evidencing confirmation, portfolio reconciliation and disputes.
 - **MiFID II:** enabled only after a legal scope determination; retain order, decision, execution, communication and clock-synchronisation evidence if applicable.
 - **DORA:** maintain ICT third-party register, criticality, subcontractors, processing locations, incidents, recovery tests and exit plans where an in-scope financial entity exists.
 - **GDPR:** purpose, lawful basis, minimisation, retention, data-subject class, transfer mechanism, DPIA and processor/subprocessor metadata.
 - **Swedish accounting:** authoritative vouchers and accounting records remain in an approved archive/system with readability, retrievability and retention controls.
 - **IFRS 9:** store hedge designation at inception, risk objective, hedged item/instrument, hedge ratio, effectiveness evidence, ineffectiveness, rebalancing, discontinuation and accounting entries.
+- **NIS2 (Cybersäkerhetslagen 2025:1506):** likely the binding ICT-resilience regime for Swedish manufacturing entities from 15 January 2026, including 24-hour, 72-hour and one-month incident reporting.
+- **EU AI Act:** the group is provider and deployer of a non-high-risk AI system. AI literacy (Art. 4) and transparency (Art. 50) apply; agents must never assess natural persons.
 
 Regulatory output follows `Draft → Validated → Approved where required → Submitted → Acknowledged/Reconciled`. A rejected submission creates a correction case rather than silently changing the source trade.
 
@@ -435,5 +437,6 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 12. Approval authority matrix, deputy model, dual-approval threshold and human exposure-attestation role.
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
 14. Validate Logic Apps Standard host storage with private endpoints and shared-key access disabled; retain a documented Durable Functions or protected-key fallback.
+15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §13](compliance/regulatory-assessment.md#13-decisions-required)).
 
 The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. The PoV deployment plan, including the per-component zone-redundancy settings, is in `.azure/deployment-plan.md`.

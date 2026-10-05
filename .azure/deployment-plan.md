@@ -178,7 +178,7 @@ The execution APIM authorizes only the execution-adapter managed identity. Found
 |-----------|---------------|-----------------------|
 | Network topology | Virtual Network | One hub and one treasury spoke |
 | Egress control | Azure Firewall | **Production-only control; not deployed in the PoV** (the PoV subscription blocks public IP creation). Production: Premium (Basic acceptable for non-production) across zones 1, 2 and 3 with zone-redundant Standard public IPs. The Bicep supports it with `deployFirewall=true`. |
-| Portal ingress | Application Gateway | WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP |
+| Portal ingress | Application Gateway | Production: WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP. **PoV: not deployable** (public IPs are blocked); the portal is exposed through Container Apps ingress or APIM instead (see 6.5.1). |
 | Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with version-level immutability for the audit/evidence archive (retention = later of BFL 7 years and EMIR 5 years after termination; secondary in Sweden South) |
 | Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, ACR and Foundry where supported |
 | Secrets/certificates | Key Vault | Standard; RBAC authorization; purge protection; zone-redundant and paired-region replicated by the platform |
@@ -189,6 +189,17 @@ The execution APIM authorizes only the execution-adapter managed identity. Found
 | Security operations | Existing managed-environment workspace plus alerts | No duplicate Sentinel commitment tier |
 
 Fabric is SaaS and does not sit inside the solution VNet. Access is controlled with Entra, Fabric workspace roles, tenant settings, sensitivity labels and managed private endpoints where Fabric supports them.
+
+#### 6.5.1 PoV deviations from the production architecture
+
+The production architecture is defined in [`docs/treasury-agent-azure-architecture.md`](../docs/treasury-agent-azure-architecture.md) and is unchanged. The PoV subscription blocks public IP creation (`Microsoft.Network/AllowBringYourOwnPublicIpAddress` is not registered), so these production controls are designed but not deployed in the PoV:
+
+| Production control | Why production needs it | PoV substitute | Residual PoV gap |
+|---|---|---|---|
+| Azure Firewall Premium in the hub (zones 1/2/3), default route from the Container Apps and Logic Apps subnets | FQDN and TLS-inspected egress allow-list, which contains a compromised or prompt-injected workload; fixed egress IPs for bank and SWIFT allow-listing; egress logs as NIS2/DORA evidence | Private endpoints for all data services, NSGs, per-workload managed identities, and the two APIM boundaries (agents cannot reach the execution APIM) | Egress to the internet is not FQDN-filtered or logged; there are no fixed egress IPs. Acceptable only because the PoV uses synthetic data and simulated counterparties. |
+| Application Gateway WAF_v2 (zones 1/2/3) for the Treasurer portal | OWASP WAF, TLS termination and a private corporate entry point | Container Apps ingress or APIM with Entra ID authentication | No WAF in front of the portal |
+
+The Bicep already contains the firewall (`infra/foundation.bicep`, `deployFirewall=true`), and the hub subnets, route table and `snet-appgw` are deployed, so production enables both controls without redesign.
 
 ### 6.6 Reliability: zone redundancy in Sweden Central
 
@@ -205,7 +216,7 @@ Design goal: **losing any one of the three Sweden Central availability zones cau
 | Azure SQL | General Purpose zone-redundant + ZRS backups | No (online change) | Automatic failover inside the region; connection retry needed |
 | API Management × 2 | Standard v2 zone-redundant | **Yes** | Gateway compute in the surviving zone keeps serving (99.95% SLA) |
 | Application Gateway WAF_v2 | Zones 1/2/3, minimum 2 instances | **Yes** | Instances in healthy zones serve; autoscale backfills |
-| Azure Firewall Basic | Zones 1/2/3 | **Yes** | Egress continues through healthy zones |
+| Azure Firewall (Premium in production; not deployed in the PoV, see 6.5.1) | Zones 1/2/3 | **Yes** | Egress continues through healthy zones |
 | Public IPs | Standard, zone-redundant | **Yes** | Unaffected |
 | Storage | ZRS (runtime); GZRS + immutability (audit evidence) | Changeable via conversion | No data loss; GZRS adds a paired-region copy |
 | Key Vault | Platform zone-redundant | n/a | Read/write continues |

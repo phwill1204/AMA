@@ -69,7 +69,11 @@ Production and nonproduction use separate subscriptions, data stores, identities
 - **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Foundry and Purview use Private Link where supported.
 - **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
 
-> The Firewall and Application Gateway are mandatory in production. The PoV omits both because its subscription blocks public IPs; the substitutes and residual gaps are in section 6.5.1 of [`.azure/deployment-plan.md`](../.azure/deployment-plan.md).
+> This document describes the production architecture. The PoV differs in a few places:
+> - The Firewall and Application Gateway are not deployed, because the PoV subscription blocks public IPs.
+> - Some redundancy is reduced to fit the demo budget, for example AI Search runs 1 replica instead of 3.
+>
+> Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../.azure/deployment-plan.md).
 
 ## 4. Data platform
 

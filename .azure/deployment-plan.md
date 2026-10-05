@@ -192,12 +192,18 @@ Fabric is SaaS and does not sit inside the solution VNet. Access is controlled w
 
 #### 6.5.1 PoV deviations from the production architecture
 
-The production architecture is defined in [`docs/treasury-agent-azure-architecture.md`](../docs/treasury-agent-azure-architecture.md) and is unchanged. The PoV subscription blocks public IP creation (`Microsoft.Network/AllowBringYourOwnPublicIpAddress` is not registered), so these production controls are designed but not deployed in the PoV:
+The production architecture is defined in [`docs/treasury-agent-azure-architecture.md`](../docs/treasury-agent-azure-architecture.md) and is unchanged. Every section of this plan and every Bicep default describes that production, fault-tolerant design. The PoV departs from it only where listed below, for one of two reasons:
+
+- **Subscription constraint.** The PoV subscription blocks public IP creation (`Microsoft.Network/AllowBringYourOwnPublicIpAddress` is not registered).
+- **Demo budget.** The PoV subscription has a fixed budget, so cost-heavy redundancy is reduced through deployment parameters. The Bicep is unchanged.
+
+These production controls are designed but not deployed, or deployed at reduced scale, in the PoV:
 
 | Production control | Why production needs it | PoV substitute | Residual PoV gap |
 |---|---|---|---|
 | Azure Firewall Premium in the hub (zones 1/2/3), default route from the Container Apps and Logic Apps subnets | FQDN and TLS-inspected egress allow-list, which contains a compromised or prompt-injected workload; fixed egress IPs for bank and SWIFT allow-listing; egress logs as NIS2/DORA evidence | Private endpoints for all data services, NSGs, per-workload managed identities, and the two APIM boundaries (agents cannot reach the execution APIM) | Egress to the internet is not FQDN-filtered or logged; there are no fixed egress IPs. Acceptable only because the PoV uses synthetic data and simulated counterparties. |
 | Application Gateway WAF_v2 (zones 1/2/3) for the Treasurer portal | OWASP WAF, TLS termination and a private corporate entry point | Container Apps ingress or APIM with Entra ID authentication | No WAF in front of the portal |
+| AI Search S1 with **3 replicas** (one per zone). *Reason: demo budget.* | Survives an availability-zone loss; the 99.9% read/write SLA needs 3 or more replicas | S1 with 1 replica (`searchReplicaCount=1` in `infra/data-services.bicep`, whose default is 3). Saves about $500 a month. | Not zone-redundant, and no query or indexing SLA. A zone outage stops policy retrieval until the zone recovers. Agents fail closed, so no proposal is made without policy grounding. Restore production with `searchReplicaCount=3` (online change, no redeploy). |
 
 The Bicep already contains the firewall (`infra/foundation.bicep`, `deployFirewall=true`), and the hub subnets, route table and `snet-appgw` are deployed, so production enables both controls without redesign.
 
@@ -209,7 +215,7 @@ Design goal: **losing any one of the three Sweden Central availability zones cau
 |-----------|------------------------|:--------------:|---------------------|
 | Fabric F2 / OneLake | Platform-managed; OneLake is ZRS | n/a | Self-heals; running Spark jobs or Warehouse queries on the lost zone fail and are resubmitted by pipeline retry |
 | Foundry models | Data Zone Standard (EU routing) | n/a | Requests route to healthy EU capacity |
-| AI Search | S1 × 3 replicas | No (replica count) | Two replicas keep serving queries and indexing |
+| AI Search | S1 × 3 replicas (PoV runs 1 for budget, see 6.5.1) | No (replica count) | Two replicas keep serving queries and indexing |
 | Container Apps | Zone-redundant VNet-integrated environment; min 3 replicas | **Yes** | Replicas in healthy zones serve traffic; the platform reschedules lost replicas |
 | Logic Apps Standard | Zone-redundant WS1 plan, ≥ 2 instances, ZRS storage | No (can be enabled later) | Workflow state persists in ZRS storage; runs resume on surviving instances |
 | Service Bus Premium | Zone-redundant by default | n/a | Messages and DLQ preserved; clients reconnect |

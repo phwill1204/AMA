@@ -1,0 +1,95 @@
+// Foundation layer (execution-sequence step 4): observability, hub-and-spoke network, workload identities and Key Vault.
+// Deploys into the eight existing resource groups created by resource-groups.bicep.
+targetScope = 'subscription'
+
+@allowed([
+  'swedencentral'
+])
+param location string = 'swedencentral'
+
+param tags object = {
+  solution: 'treasury-agent'
+  environment: 'pov'
+  dataClassification: 'synthetic'
+  owner: 'phwill'
+  managedBy: 'bicep'
+}
+
+@description('Deploy Azure Firewall Basic for controlled egress. Set false to save about USD 290/month while no compute is running.')
+param deployFirewall bool = true
+
+var keyVaultName = 'kv-trsy-pov-${take(uniqueString(subscription().id, 'treasury-pov'), 8)}'
+
+resource rgNetwork 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
+  name: 'rg-treasury-network-pov-swc'
+}
+
+resource rgSecurity 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
+  name: 'rg-treasury-security-pov-swc'
+}
+
+resource rgObservability 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
+  name: 'rg-treasury-observability-pov-swc'
+}
+
+module observability 'modules/observability.bicep' = {
+  name: 'treasury-observability'
+  scope: rgObservability
+  params: {
+    location: location
+    tags: tags
+    workspaceName: 'law-treasury-pov-swc'
+    appInsightsName: 'appi-treasury-pov-swc'
+  }
+}
+
+module network 'modules/network.bicep' = {
+  name: 'treasury-network'
+  scope: rgNetwork
+  params: {
+    location: location
+    tags: tags
+    logAnalyticsWorkspaceId: observability.outputs.workspaceId
+    deployFirewall: deployFirewall
+  }
+}
+
+module identities 'modules/identities.bicep' = {
+  name: 'treasury-identities'
+  scope: rgSecurity
+  params: {
+    location: location
+    tags: tags
+  }
+}
+
+module keyVault 'modules/keyvault.bicep' = {
+  name: 'treasury-keyvault'
+  scope: rgSecurity
+  params: {
+    location: location
+    tags: tags
+    keyVaultName: keyVaultName
+    privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
+    privateDnsZoneId: network.outputs.privateDnsZoneIds['privatelink.vaultcore.azure.net']
+    logAnalyticsWorkspaceId: observability.outputs.workspaceId
+    secretReaderPrincipalIds: [
+      identities.outputs.identities[3].principalId // execution-adapter
+      identities.outputs.identities[6].principalId // workflow
+    ]
+  }
+}
+
+output logAnalyticsWorkspaceId string = observability.outputs.workspaceId
+output appInsightsId string = observability.outputs.appInsightsId
+output spokeVnetId string = network.outputs.spokeVnetId
+output privateEndpointSubnetId string = network.outputs.privateEndpointSubnetId
+output containerAppsSubnetId string = network.outputs.containerAppsSubnetId
+output logicAppsSubnetId string = network.outputs.logicAppsSubnetId
+output apimAgentSubnetId string = network.outputs.apimAgentSubnetId
+output apimExecutionSubnetId string = network.outputs.apimExecutionSubnetId
+output appGatewaySubnetId string = network.outputs.appGatewaySubnetId
+output privateDnsZoneIds object = network.outputs.privateDnsZoneIds
+output identities array = identities.outputs.identities
+output keyVaultName string = keyVaultName
+output keyVaultUri string = keyVault.outputs.keyVaultUri

@@ -331,7 +331,7 @@ The following original target-platform sequence is deferred and not approved for
 
 1. Register the remaining required Azure resource providers.
 2. Create and configure the full deployment environment.
-3. Generate modular workload Bicep and run subscription/resource-group `what-if`.
+3. Generate modular workload Bicep and run subscription/resource-group `what-if`. **Foundation layer written and what-if passed (2026-10-05):** `infra/foundation.bicep` with `infra/modules/{observability,network,identities,keyvault}.bicep`.
 4. Deploy network, observability, identities and Key Vault.
 5. Deploy Storage, SQL, Service Bus, Search, Container Apps environment and Registry.
 6. Deploy Foundry account/project and the four quota-verified Data Zone model deployments (`gpt-6-sol`, `gpt-5.4-mini`, `mistral-document-ai-2512`, `text-embedding-3-small`; see ADR 0006).
@@ -464,3 +464,17 @@ Compliance evidence upload (2026-09-30): the 23 `Compliance_Evidence` tables plu
 Medallion runs (2026-10-05): `pl_treasury_medallion_orchestrator` ran manually twice (`48f0c2a3`, then `d005fdef` after the AP duplicate currency fix). The second run passed 25/25 reconciliation checks and quarantined 21 rows, including all three planted `AP_POTENTIAL_DUPLICATE` payables. No schedule or trigger is enabled. `python scripts\apply_gold_warehouse_views.py` applied the 12 `treasury.*` views to `wh_treasury_gold`, and each view's row count matches its Gold table. `python scripts\deploy_fabric_semantic_layer.py` published the Direct Lake semantic model `sm_treasury_gold` and the four-page report `rpt_treasury_control_tower`; every measure returns a value. The capacity is paused after each session. All other Azure platform components remain deferred pending explicit approval.
 
 Zone-redundancy design update (2026-09-30): Sections 6.6 and 6.7 make every component zone-redundant where supported and add an optional standby DR region. **No redeployment is required.** The eight resource groups have no zonal properties. Fabric F2 is already platform zone-redundant in Sweden Central. Every other component is not yet deployed, so the creation-time settings (Container Apps environment, both APIM Standard v2 instances, Application Gateway, Firewall and public IPs) will be set in the workload Bicep before first deployment. Fabric's regional Disaster Recovery capacity setting stays off unless the DR option is chosen.
+
+Foundation what-if (2026-10-05): `az deployment sub what-if --location swedencentral --template-file infra\foundation.bicep` succeeded, with 62 creates, 0 modifies and 0 deletes across the network, security and observability resource groups:
+
+- **Network:** hub VNet `10.40.0.0/22` with zone-redundant Azure Firewall Basic, its policy, platform-egress allow-list and two zone-redundant public IPs.
+- **Spoke VNet** `10.41.0.0/20`:
+  - `snet-appgw` /24, reserved for the Application Gateway in step 8.
+  - `snet-apim-agent` /27 and `snet-apim-execution` /27, as separate APIM boundaries.
+  - `snet-container-apps` /23 and `snet-logic-apps` /24, with default egress routed through the firewall.
+  - `snet-private-endpoints` /24.
+- **Also in the network group:** six NSGs, peering, and 15 private DNS zones linked to the spoke.
+- **Security:** seven user-assigned identities (`id-treasury-{agents,control-api,policy-engine,execution-adapter,reconciliation,regulatory-validator,workflow}-pov-swc`) and Key Vault `kv-trsy-pov-icxcj5t6`. The vault uses RBAC, purge protection and no public access, with a private endpoint and audit logs sent to Log Analytics. Only the execution-adapter and workflow identities get Key Vault Secrets User; what-if shows these as "Unsupported" until the principals exist.
+- **Observability:** `law-treasury-pov-swc` (90-day retention) and workspace-based `appi-treasury-pov-swc` (local auth disabled).
+
+Nothing has been deployed. Deploying requires explicit approval. Note that purge protection reserves the Key Vault name for 90 days after any deletion.

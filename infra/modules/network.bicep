@@ -1,0 +1,563 @@
+// Hub-and-spoke network for the PoV: zone-redundant Azure Firewall Basic in the hub, workload subnets in the spoke,
+// forced egress from compute subnets through the firewall, and the private DNS zones used by later private endpoints.
+targetScope = 'resourceGroup'
+
+param location string
+param tags object
+param logAnalyticsWorkspaceId string
+
+@description('Deploy Azure Firewall Basic (about USD 290/month plus data). When false, the hub and route table are still created, but no default route is added.')
+param deployFirewall bool = true
+
+param hubAddressSpace string = '10.40.0.0/22'
+param spokeAddressSpace string = '10.41.0.0/20'
+
+var zones = [
+  '1'
+  '2'
+  '3'
+]
+
+var loginHost = replace(replace(environment().authentication.loginEndpoint, 'https://', ''), '/', '')
+var armHost = replace(replace(environment().resourceManager, 'https://', ''), '/', '')
+
+var subnets = {
+  appGateway: '10.41.0.0/24'
+  apimAgent: '10.41.1.0/27'
+  apimExecution: '10.41.1.32/27'
+  containerApps: '10.41.2.0/23'
+  logicApps: '10.41.4.0/24'
+  privateEndpoints: '10.41.5.0/24'
+}
+
+// Zones for every private endpoint the later steps create (Key Vault, Storage, SQL, Service Bus, Search, ACR, Foundry, APIM, Purview).
+var privateDnsZoneNames = [
+  'privatelink.vaultcore.azure.net'
+  'privatelink.blob.${environment().suffixes.storage}'
+  'privatelink.file.${environment().suffixes.storage}'
+  'privatelink.queue.${environment().suffixes.storage}'
+  'privatelink.table.${environment().suffixes.storage}'
+  'privatelink${environment().suffixes.sqlServerHostname}'
+  'privatelink.servicebus.windows.net'
+  'privatelink.search.windows.net'
+  'privatelink.azurecr.io'
+  'privatelink.cognitiveservices.azure.com'
+  'privatelink.openai.azure.com'
+  'privatelink.services.ai.azure.com'
+  'privatelink.azure-api.net'
+  'privatelink.purview.azure.com'
+  'privatelink.purviewstudio.azure.com'
+]
+
+// ---------- NSGs ----------
+
+resource nsgAppGateway 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
+  name: 'nsg-treasury-appgw-pov-swc'
+  location: location
+  tags: tags
+  properties: {
+    securityRules: [
+      {
+        name: 'Allow-GatewayManager'
+        properties: {
+          priority: 100
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: 'GatewayManager'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '65200-65535'
+        }
+      }
+      {
+        name: 'Allow-AzureLoadBalancer'
+        properties: {
+          priority: 110
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefix: 'AzureLoadBalancer'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+      {
+        name: 'Allow-Https-Inbound'
+        properties: {
+          priority: 120
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: 'Internet'
+          sourcePortRange: '*'
+          destinationAddressPrefix: subnets.appGateway
+          destinationPortRange: '443'
+        }
+      }
+    ]
+  }
+}
+
+var workloadSubnetKeys = [
+  'apimAgent'
+  'apimExecution'
+  'containerApps'
+  'logicApps'
+  'privateEndpoints'
+]
+
+resource workloadNsgs 'Microsoft.Network/networkSecurityGroups@2024-05-01' = [
+  for key in workloadSubnetKeys: {
+    name: 'nsg-treasury-${toLower(key)}-pov-swc'
+    location: location
+    tags: tags
+    properties: {
+      securityRules: key == 'privateEndpoints'
+        ? [
+            {
+              name: 'Allow-Spoke-Inbound'
+              properties: {
+                priority: 100
+                direction: 'Inbound'
+                access: 'Allow'
+                protocol: 'Tcp'
+                sourceAddressPrefix: spokeAddressSpace
+                sourcePortRange: '*'
+                destinationAddressPrefix: subnets.privateEndpoints
+                destinationPortRanges: [
+                  '443'
+                  '1433'
+                  '5671'
+                  '5672'
+                ]
+              }
+            }
+            {
+              name: 'Deny-All-Other-Inbound'
+              properties: {
+                priority: 4000
+                direction: 'Inbound'
+                access: 'Deny'
+                protocol: '*'
+                sourceAddressPrefix: '*'
+                sourcePortRange: '*'
+                destinationAddressPrefix: '*'
+                destinationPortRange: '*'
+              }
+            }
+          ]
+        : []
+    }
+  }
+]
+
+// ---------- Hub ----------
+
+resource hubVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: 'vnet-treasury-hub-pov-swc'
+  location: location
+  tags: tags
+  properties: {
+    addressSpace: {
+      addressPrefixes: [
+        hubAddressSpace
+      ]
+    }
+    subnets: [
+      {
+        name: 'AzureFirewallSubnet'
+        properties: {
+          addressPrefix: cidrSubnet(hubAddressSpace, 26, 0)
+        }
+      }
+      {
+        name: 'AzureFirewallManagementSubnet'
+        properties: {
+          addressPrefix: cidrSubnet(hubAddressSpace, 26, 1)
+        }
+      }
+    ]
+  }
+}
+
+resource firewallPip 'Microsoft.Network/publicIPAddresses@2024-05-01' = if (deployFirewall) {
+  name: 'pip-treasury-fw-pov-swc'
+  location: location
+  tags: tags
+  sku: {
+    name: 'Standard'
+    tier: 'Regional'
+  }
+  zones: zones
+  properties: {
+    publicIPAllocationMethod: 'Static'
+    publicIPAddressVersion: 'IPv4'
+  }
+}
+
+resource firewallMgmtPip 'Microsoft.Network/publicIPAddresses@2024-05-01' = if (deployFirewall) {
+  name: 'pip-treasury-fwmgmt-pov-swc'
+  location: location
+  tags: tags
+  sku: {
+    name: 'Standard'
+    tier: 'Regional'
+  }
+  zones: zones
+  properties: {
+    publicIPAllocationMethod: 'Static'
+    publicIPAddressVersion: 'IPv4'
+  }
+}
+
+resource firewallPolicy 'Microsoft.Network/firewallPolicies@2024-05-01' = if (deployFirewall) {
+  name: 'afwp-treasury-pov-swc'
+  location: location
+  tags: tags
+  properties: {
+    sku: {
+      tier: 'Basic'
+    }
+    threatIntelMode: 'Alert'
+  }
+}
+
+// Egress allow-list: platform dependencies of Container Apps (workload profiles) and Logic Apps Standard, Entra ID and Azure Monitor.
+// Treasury data services are reached over private endpoints, so they need no firewall rule. Everything else is denied.
+resource firewallRules 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-05-01' = if (deployFirewall) {
+  parent: firewallPolicy
+  name: 'rcg-treasury-platform-egress'
+  properties: {
+    priority: 200
+    ruleCollections: [
+      {
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        name: 'net-platform-service-tags'
+        priority: 200
+        action: {
+          type: 'Allow'
+        }
+        rules: [
+          {
+            ruleType: 'NetworkRule'
+            name: 'azure-platform-443'
+            ipProtocols: [
+              'TCP'
+            ]
+            sourceAddresses: [
+              subnets.containerApps
+              subnets.logicApps
+            ]
+            destinationAddresses: [
+              'MicrosoftContainerRegistry'
+              'AzureFrontDoor.FirstParty'
+              'AzureActiveDirectory'
+              'AzureMonitor'
+              'AzureResourceManager'
+            ]
+            destinationPorts: [
+              '443'
+            ]
+          }
+        ]
+      }
+      {
+        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'
+        name: 'app-platform-fqdns'
+        priority: 300
+        action: {
+          type: 'Allow'
+        }
+        rules: [
+          {
+            ruleType: 'ApplicationRule'
+            name: 'container-apps-dependencies'
+            protocols: [
+              {
+                protocolType: 'Https'
+                port: 443
+              }
+            ]
+            sourceAddresses: [
+              subnets.containerApps
+              subnets.logicApps
+            ]
+            targetFqdns: [
+              'mcr.microsoft.com'
+              '*.data.mcr.microsoft.com'
+              'packages.aks.azure.com'
+              'acs-mirror.azureedge.net'
+              loginHost
+              '*.login.microsoft.com'
+              '*.identity.azure.net'
+              armHost
+              '*.azurecr.io'
+              '*.blob.${environment().suffixes.storage}'
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+resource firewall 'Microsoft.Network/azureFirewalls@2024-05-01' = if (deployFirewall) {
+  name: 'afw-treasury-pov-swc'
+  location: location
+  tags: tags
+  zones: zones
+  dependsOn: [
+    firewallRules
+  ]
+  properties: {
+    sku: {
+      name: 'AZFW_VNet'
+      tier: 'Basic'
+    }
+    firewallPolicy: {
+      id: firewallPolicy.id
+    }
+    ipConfigurations: [
+      {
+        name: 'ipconfig'
+        properties: {
+          subnet: {
+            id: '${hubVnet.id}/subnets/AzureFirewallSubnet'
+          }
+          publicIPAddress: {
+            id: firewallPip.id
+          }
+        }
+      }
+    ]
+    managementIpConfiguration: {
+      name: 'mgmt-ipconfig'
+      properties: {
+        subnet: {
+          id: '${hubVnet.id}/subnets/AzureFirewallManagementSubnet'
+        }
+        publicIPAddress: {
+          id: firewallMgmtPip.id
+        }
+      }
+    }
+  }
+}
+
+resource firewallDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = if (deployFirewall) {
+  name: 'to-law'
+  scope: firewall
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logAnalyticsDestinationType: 'Dedicated'
+    logs: [
+      {
+        categoryGroup: 'allLogs'
+        enabled: true
+      }
+    ]
+    metrics: [
+      {
+        category: 'AllMetrics'
+        enabled: true
+      }
+    ]
+  }
+}
+
+// ---------- Spoke ----------
+
+resource egressRoutes 'Microsoft.Network/routeTables@2024-05-01' = {
+  name: 'rt-treasury-egress-pov-swc'
+  location: location
+  tags: tags
+  properties: {
+    disableBgpRoutePropagation: true
+    routes: deployFirewall
+      ? [
+          {
+            name: 'default-via-firewall'
+            properties: {
+              addressPrefix: '0.0.0.0/0'
+              nextHopType: 'VirtualAppliance'
+              nextHopIpAddress: firewall!.properties.ipConfigurations[0].properties.privateIPAddress
+            }
+          }
+        ]
+      : []
+  }
+}
+
+resource spokeVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: 'vnet-treasury-spoke-pov-swc'
+  location: location
+  tags: tags
+  properties: {
+    addressSpace: {
+      addressPrefixes: [
+        spokeAddressSpace
+      ]
+    }
+    subnets: [
+      {
+        name: 'snet-appgw'
+        properties: {
+          addressPrefix: subnets.appGateway
+          networkSecurityGroup: {
+            id: nsgAppGateway.id
+          }
+        }
+      }
+      {
+        name: 'snet-apim-agent'
+        properties: {
+          addressPrefix: subnets.apimAgent
+          networkSecurityGroup: {
+            id: workloadNsgs[0].id
+          }
+          delegations: [
+            {
+              name: 'apim'
+              properties: {
+                serviceName: 'Microsoft.Web/serverFarms'
+              }
+            }
+          ]
+        }
+      }
+      {
+        name: 'snet-apim-execution'
+        properties: {
+          addressPrefix: subnets.apimExecution
+          networkSecurityGroup: {
+            id: workloadNsgs[1].id
+          }
+          delegations: [
+            {
+              name: 'apim'
+              properties: {
+                serviceName: 'Microsoft.Web/serverFarms'
+              }
+            }
+          ]
+        }
+      }
+      {
+        name: 'snet-container-apps'
+        properties: {
+          addressPrefix: subnets.containerApps
+          networkSecurityGroup: {
+            id: workloadNsgs[2].id
+          }
+          routeTable: {
+            id: egressRoutes.id
+          }
+          delegations: [
+            {
+              name: 'aca'
+              properties: {
+                serviceName: 'Microsoft.App/environments'
+              }
+            }
+          ]
+        }
+      }
+      {
+        name: 'snet-logic-apps'
+        properties: {
+          addressPrefix: subnets.logicApps
+          networkSecurityGroup: {
+            id: workloadNsgs[3].id
+          }
+          routeTable: {
+            id: egressRoutes.id
+          }
+          delegations: [
+            {
+              name: 'logicapps'
+              properties: {
+                serviceName: 'Microsoft.Web/serverFarms'
+              }
+            }
+          ]
+        }
+      }
+      {
+        name: 'snet-private-endpoints'
+        properties: {
+          addressPrefix: subnets.privateEndpoints
+          networkSecurityGroup: {
+            id: workloadNsgs[4].id
+          }
+          privateEndpointNetworkPolicies: 'Enabled'
+        }
+      }
+    ]
+  }
+}
+
+resource hubToSpoke 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05-01' = {
+  parent: hubVnet
+  name: 'hub-to-spoke'
+  properties: {
+    remoteVirtualNetwork: {
+      id: spokeVnet.id
+    }
+    allowVirtualNetworkAccess: true
+    allowForwardedTraffic: true
+  }
+}
+
+resource spokeToHub 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05-01' = {
+  parent: spokeVnet
+  name: 'spoke-to-hub'
+  properties: {
+    remoteVirtualNetwork: {
+      id: hubVnet.id
+    }
+    allowVirtualNetworkAccess: true
+    allowForwardedTraffic: true
+  }
+}
+
+// ---------- Private DNS ----------
+
+resource privateDnsZones 'Microsoft.Network/privateDnsZones@2024-06-01' = [
+  for zoneName in privateDnsZoneNames: {
+    name: zoneName
+    location: 'global'
+    tags: tags
+  }
+]
+
+resource privateDnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = [
+  for (zoneName, i) in privateDnsZoneNames: {
+    parent: privateDnsZones[i]
+    name: 'link-spoke'
+    location: 'global'
+    tags: tags
+    properties: {
+      registrationEnabled: false
+      virtualNetwork: {
+        id: spokeVnet.id
+      }
+    }
+  }
+]
+
+output hubVnetId string = hubVnet.id
+output spokeVnetId string = spokeVnet.id
+output privateEndpointSubnetId string = '${spokeVnet.id}/subnets/snet-private-endpoints'
+output containerAppsSubnetId string = '${spokeVnet.id}/subnets/snet-container-apps'
+output logicAppsSubnetId string = '${spokeVnet.id}/subnets/snet-logic-apps'
+output apimAgentSubnetId string = '${spokeVnet.id}/subnets/snet-apim-agent'
+output apimExecutionSubnetId string = '${spokeVnet.id}/subnets/snet-apim-execution'
+output appGatewaySubnetId string = '${spokeVnet.id}/subnets/snet-appgw'
+output firewallPrivateIp string = deployFirewall ? firewall!.properties.ipConfigurations[0].properties.privateIPAddress : ''
+output privateDnsZoneIds object = toObject(
+  range(0, length(privateDnsZoneNames)),
+  i => privateDnsZoneNames[i],
+  i => resourceId('Microsoft.Network/privateDnsZones', privateDnsZoneNames[i])
+)

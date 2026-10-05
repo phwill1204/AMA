@@ -33,6 +33,9 @@ param sqlEntraAdminPrincipalType string = 'User'
 @minValue(1)
 param searchReplicaCount int = 3
 
+@description('Container Apps environment zone redundancy (creation-time only). Production: true.')
+param containerAppsZoneRedundant bool = true
+
 var suffix = take(uniqueString(subscription().id, 'treasury-pov'), 8)
 var networkRgName = 'rg-treasury-network-pov-swc'
 var spokeVnetName = 'vnet-treasury-spoke-pov-swc'
@@ -277,6 +280,7 @@ module containerAppsEnv 'modules/container-apps-env.bicep' = {
     environmentName: 'cae-treasury-pov-swc'
     infrastructureSubnetId: containerAppsSubnetId
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
+    zoneRedundant: containerAppsZoneRedundant
   }
 }
 

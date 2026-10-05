@@ -8,12 +8,15 @@ param environmentName string
 param infrastructureSubnetId string
 param logAnalyticsWorkspaceId string
 
+@description('Zone redundancy (creation-time only). Production: true.')
+param zoneRedundant bool = true
+
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: environmentName
   location: location
   tags: tags
   properties: {
-    zoneRedundant: true
+    zoneRedundant: zoneRedundant
     vnetConfiguration: {
       infrastructureSubnetId: infrastructureSubnetId
       internal: true

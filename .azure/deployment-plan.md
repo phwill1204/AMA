@@ -151,7 +151,8 @@ Agents remain stateless per invocation. Durable business state is stored in SQL,
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
 | Runtime | Azure Container Apps | One VNet-integrated, **zone-redundant** consumption environment (/23 subnet; set at creation); critical apps run a minimum of 3 replicas |
-| Control portal/API | Container App | Proposal, status and approval UX/API |
+| Treasurer portal | Container App (`treasury-portal`) | Custom web front end built from the 8 wireframes. Presentation only: no approval state. Calls the Control API through the internal APIM gateway with the user's Entra token. Embeds Power BI (user-owns-data) for analytics. Minimum 3 replicas. Rayfin / Fabric Apps deferred while in preview ([ADR 0007](../docs/decisions/0007-treasurer-portal-front-end.md)). |
+| Control API | Container App (`control-api`) | Proposal and status API; the only path for approve or reject. Applies the approval matrix and segregation of duties, binds the approval to the request, quote, expiry and policy version, writes the SQL ledger and immutable evidence, then publishes to Service Bus. |
 | Policy engine | Container App | Deterministic limits, thresholds and segregation-of-duties checks |
 | RFQ/execution simulator | Container App | Synthetic multi-bank quotes and synthetic fills only |
 | Reconciliation worker | Container App | Confirmation, partial-fill and break simulation |
@@ -202,7 +203,7 @@ These production controls are designed but not deployed, or deployed at reduced 
 | Production control | Why production needs it | PoV substitute | Residual PoV gap |
 |---|---|---|---|
 | Azure Firewall Premium in the hub (zones 1/2/3), default route from the Container Apps and Logic Apps subnets | FQDN and TLS-inspected egress allow-list, which contains a compromised or prompt-injected workload; fixed egress IPs for bank and SWIFT allow-listing; egress logs as NIS2/DORA evidence | Private endpoints for all data services, NSGs, per-workload managed identities, and the two APIM boundaries (agents cannot reach the execution APIM) | Egress to the internet is not FQDN-filtered or logged; there are no fixed egress IPs. Acceptable only because the PoV uses synthetic data and simulated counterparties. |
-| Application Gateway WAF_v2 (zones 1/2/3) for the Treasurer portal | OWASP WAF, TLS termination and a private corporate entry point | Container Apps ingress or APIM with Entra ID authentication | No WAF in front of the portal |
+| Application Gateway WAF_v2 (zones 1/2/3) for the Treasurer portal (`treasury-portal` Container App, ADR 0007) | OWASP WAF, TLS termination and a private corporate entry point | Container Apps internal ingress with Entra ID authentication, reached over private connectivity | No WAF in front of the portal |
 | AI Search S1 with **3 replicas** (one per zone). *Reason: demo budget.* | Survives an availability-zone loss; the 99.9% read/write SLA needs 3 or more replicas | S1 with 1 replica (`searchReplicaCount=1` in `infra/data-services.bicep`, whose default is 3). Saves about $500 a month. | Not zone-redundant, and no query or indexing SLA. A zone outage stops policy retrieval until the zone recovers. Agents fail closed, so no proposal is made without policy grounding. Restore production with `searchReplicaCount=3` (online change, no redeploy). |
 
 The Bicep already contains the firewall (`infra/foundation.bicep`, `deployFirewall=true`), and the hub subnets, route table and `snet-appgw` are deployed, so production enables both controls without redesign.

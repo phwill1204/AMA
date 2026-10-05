@@ -10,7 +10,7 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0004](0004-zone-redundancy-and-optional-dr-region.md) | Zone-redundant by default; standby DR region optional | Accepted |
 | [0005](0005-regulatory-controls-by-design.md) | Regulatory controls by design: agent guardrails plus deterministic checks; accounting evidence stays in Sweden | Accepted |
 | [0006](0006-per-agent-model-selection.md) | Per-agent model selection: production models in the PoV (gpt-6-sol, gpt-5.4-mini, mistral-document-ai-2512), promotion gates, usage and cost estimate, pay-as-you-go billing | Accepted |
-
+| [0007](0007-treasurer-portal-front-end.md) | Treasurer portal is a custom front end on Container Apps calling a separate Control API; Power BI embedded for analytics; Rayfin/Fabric Apps deferred until GA | Accepted (revisit at Fabric Apps GA) |
 Template:
 
 ```markdown

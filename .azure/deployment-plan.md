@@ -177,7 +177,7 @@ The execution APIM authorizes only the execution-adapter managed identity. Found
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
 | Network topology | Virtual Network | One hub and one treasury spoke |
-| Egress control | Azure Firewall | Basic tier for PoV, deployed across zones 1, 2 and 3 with zone-redundant Standard public IPs |
+| Egress control | Azure Firewall | **Production-only control; not deployed in the PoV** (the PoV subscription blocks public IP creation). Production: Premium (Basic acceptable for non-production) across zones 1, 2 and 3 with zone-redundant Standard public IPs. The Bicep supports it with `deployFirewall=true`. |
 | Portal ingress | Application Gateway | WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP |
 | Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with version-level immutability for the audit/evidence archive (retention = later of BFL 7 years and EMIR 5 years after termination; secondary in Sweden South) |
 | Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, ACR and Foundry where supported |
@@ -477,4 +477,20 @@ Foundation what-if (2026-10-05): `az deployment sub what-if --location swedencen
 - **Security:** seven user-assigned identities (`id-treasury-{agents,control-api,policy-engine,execution-adapter,reconciliation,regulatory-validator,workflow}-pov-swc`) and Key Vault `kv-trsy-pov-icxcj5t6`. The vault uses RBAC, purge protection and no public access, with a private endpoint and audit logs sent to Log Analytics. Only the execution-adapter and workflow identities get Key Vault Secrets User; what-if shows these as "Unsupported" until the principals exist.
 - **Observability:** `law-treasury-pov-swc` (90-day retention) and workspace-based `appi-treasury-pov-swc` (local auth disabled).
 
-Nothing has been deployed. Deploying requires explicit approval. Note that purge protection reserves the Key Vault name for 90 days after any deletion.
+Note that purge protection reserves the Key Vault name for 90 days after any deletion.
+
+Foundation deployment (2026-10-05): deployment `treasury-foundation` succeeded with `deployFirewall=false`. Created: hub and spoke VNets with peering, six NSGs, the route table (no default route), 15 private DNS zones and their links, seven managed identities, the Key Vault with its private endpoint and diagnostics, two Key Vault Secrets User role assignments, Log Analytics and Application Insights.
+
+A follow-up deployment with `deployFirewall=true` failed. Every public IP create in this subscription, including a plain Standard IP from the CLI, returns `SubscriptionNotRegisteredForFeature: Microsoft.Network/AllowBringYourOwnPublicIpAddress`. This is a restriction of the managed (MCAPS) subscription, not the template. The orphaned firewall policy was deleted. By user decision, **Azure Firewall is documented as a production-only control** and the PoV relies on these controls instead:
+
+- private endpoints for every data service;
+- NSGs;
+- managed identities;
+- the two APIM boundaries.
+
+Effects of no firewall in the PoV:
+- Workload egress is not FQDN-filtered.
+- There are no fixed egress IPs for bank allow-listing.
+- There are no firewall egress logs for NIS2/DORA evidence. Production must use the firewall.
+
+**Impact on step 8:** Application Gateway WAF_v2 also needs a public IP, so it will hit the same block. In the PoV, the portal must be exposed through the Container Apps ingress or APIM instead.

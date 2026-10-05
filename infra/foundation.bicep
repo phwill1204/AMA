@@ -15,8 +15,8 @@ param tags object = {
   managedBy: 'bicep'
 }
 
-@description('Deploy Azure Firewall Basic for controlled egress. Set false to save about USD 290/month while no compute is running.')
-param deployFirewall bool = true
+@description('Deploy Azure Firewall Basic for controlled egress (production control). Off for the PoV: the PoV subscription blocks public IP creation (Microsoft.Network/AllowBringYourOwnPublicIpAddress not registered).')
+param deployFirewall bool = false
 
 var keyVaultName = 'kv-trsy-pov-${take(uniqueString(subscription().id, 'treasury-pov'), 8)}'
 

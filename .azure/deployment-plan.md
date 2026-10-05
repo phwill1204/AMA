@@ -339,7 +339,7 @@ The following original target-platform sequence is deferred and not approved for
 8. Deploy Container Apps, Logic Apps and the two APIM boundaries.
 9. Configure synthetic agent tools, policy rules, approvals, RFQ simulation and reconciliation.
 10. Deploy the Fabric F2 capacity.
-11. **Done:** create Fabric workspaces and medallion items (`scripts/deploy_fabric_medallion.py`). **Deferred by user direction:** land regional synthetic data, run `pl_treasury_medallion_orchestrator`, apply `fabric/sql/wh_treasury_gold_views.sql`, publish semantic model/report.
+11. **Done:** create Fabric workspaces and medallion items (`scripts/deploy_fabric_medallion.py`), land regional synthetic data, run `pl_treasury_medallion_orchestrator`, apply `fabric/sql/wh_treasury_gold_views.sql` (`scripts/apply_gold_warehouse_views.py`), and publish the semantic model and report (`scripts/deploy_fabric_semantic_layer.py`).
 12. Deploy Purview classifications/lineage and monitoring alerts.
 13. Run functional and security validation.
 
@@ -416,7 +416,7 @@ Fabric-dependent tests remain blocked until the account is licensed.
 - [x] Verify all eight groups, locations, tags and zero child resources
 - [ ] Deploy/test application services and synthetic journeys (deferred; not approved in this run)
 - [x] Configure Fabric medallion structure on `fctreasurypovswc` (4 workspaces, 4 lakehouses, 1 warehouse, 4 notebooks, 4 pipelines)
-- [ ] Land synthetic data and run the medallion pipelines (deferred; user asked for no data movement at this stage)
+- [x] Land synthetic data and run the medallion pipelines (2026-10-05; 25/25 reconciliation passed)
 - [x] Record deployment result and blocked/deferred items
 - [x] Set plan status to `Deployed` after the agreed resource-group-only scope was verified
 
@@ -455,12 +455,12 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 ## 15. Current Decision
 
-**Current phase:** Resource groups deployed; Fabric medallion structure deployed on the user-created F2 capacity; degraded raw landing data uploaded.
+**Current phase:** Resource groups deployed; Fabric medallion structure deployed on the user-created F2 capacity; synthetic data processed to Gold; Warehouse views, semantic model and report published.
 
 Raw landing upload (2026-09-30): 75 files (about 4.8 MB) were uploaded to `lh_treasury_bronze/Files/landing/{Europe,MEA,Asia}/2026-09-18/`. The Group_Wide control totals were uploaded to `lh_treasury_governance/Files/reference/group_wide/`, and the defect register and profile to `Files/reference/raw_landing_defects/`. All sizes were verified. The notebook definitions were redeployed with the rule-driven Silver cleanse. `--verify-only` confirms 0 runs and 0 schedules on all four pipelines.
 
 Compliance evidence upload (2026-09-30): the 23 `Compliance_Evidence` tables plus `manifest.json` were uploaded to `lh_treasury_bronze/Files/landing/Compliance_Evidence/2026-09-30/` with `python scripts\upload_raw_landing.py --compliance-only`. All sizes were verified. The capacity was resumed only for the upload and paused again afterwards.
 
-No transformation pipeline has been run, scheduled or enabled. The next approved step would be running `pl_treasury_medallion_orchestrator`. All other Azure platform components remain deferred pending explicit approval.
+Medallion runs (2026-10-05): `pl_treasury_medallion_orchestrator` ran manually twice (`48f0c2a3`, then `d005fdef` after the AP duplicate currency fix). The second run passed 25/25 reconciliation checks and quarantined 21 rows, including all three planted `AP_POTENTIAL_DUPLICATE` payables. No schedule or trigger is enabled. `python scripts\apply_gold_warehouse_views.py` applied the 12 `treasury.*` views to `wh_treasury_gold`, and each view's row count matches its Gold table. `python scripts\deploy_fabric_semantic_layer.py` published the Direct Lake semantic model `sm_treasury_gold` and the four-page report `rpt_treasury_control_tower`; every measure returns a value. The capacity is paused after each session. All other Azure platform components remain deferred pending explicit approval.
 
 Zone-redundancy design update (2026-09-30): Sections 6.6 and 6.7 make every component zone-redundant where supported and add an optional standby DR region. **No redeployment is required.** The eight resource groups have no zonal properties. Fabric F2 is already platform zone-redundant in Sweden Central. Every other component is not yet deployed, so the creation-time settings (Container Apps environment, both APIM Standard v2 instances, Application Gateway, Firewall and public IPs) will be set in the workload Bicep before first deployment. Fabric's regional Disaster Recovery capacity setting stays off unless the DR option is chosen.

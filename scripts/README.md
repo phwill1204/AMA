@@ -11,6 +11,8 @@ Run all scripts from the repository root.
 | `generate_pov_deployment_architecture.py` | Generates the single-subscription PoV deployment diagram |
 | `upload_raw_landing.py` | Uploads the raw landing extracts and control files to OneLake; `--compliance-only` uploads just the Compliance_Evidence package to Bronze. Never runs pipelines |
 | `deploy_fabric_medallion.py` | Idempotently deploys the Fabric workspaces, lakehouses, warehouse, notebooks and pipelines. Uses `--verify-only` to check without changing anything. Never moves data |
+| `apply_gold_warehouse_views.py` | Refreshes the Gold SQL endpoint metadata, applies `fabric\sql\wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks each view's row count against its Gold table. Use `--verify-only` to check without changing anything. Requires `mssql-python` |
+| `deploy_fabric_semantic_layer.py` | Idempotently deploys the Direct Lake semantic model `sm_treasury_gold` and the four-page report `rpt_treasury_control_tower`, refreshes the model and checks that every measure returns a value |
 
 ```powershell
 pip install -r requirements.txt

@@ -167,7 +167,7 @@ python scripts\deploy_fabric_medallion.py --capacity-id <fabric-capacity-guid> -
 Then:
 
 4. **Load data.** Run `python scripts\upload_raw_landing.py`. It lands the raw regional extracts in `lh_treasury_bronze/Files/landing/{region}/{yyyy-MM-dd}/` and the Group_Wide control files in `lh_treasury_governance/Files/reference/group_wide/`. It copies files only.
-5. **Run the medallion.** Run `pl_treasury_medallion_orchestrator`, then apply [fabric/sql/wh_treasury_gold_views.sql](fabric/sql/wh_treasury_gold_views.sql) to `wh_treasury_gold`.
+5. **Run the medallion.** Run `pl_treasury_medallion_orchestrator`, then run `python scripts\apply_gold_warehouse_views.py` to apply [fabric/sql/wh_treasury_gold_views.sql](fabric/sql/wh_treasury_gold_views.sql) to `wh_treasury_gold`, and `python scripts\deploy_fabric_semantic_layer.py` to publish the Direct Lake semantic model and report.
 6. **Deploy the agent, control and integration layers.** See the READMEs in [src/agents](src/agents/README.md), [src/control-plane](src/control-plane/README.md) and [src/integration](src/integration/README.md).
 7. **Operate.** Pause the Fabric capacity when idle; see [docs/runbooks/fabric-capacity-operations.md](docs/runbooks/fabric-capacity-operations.md).
 

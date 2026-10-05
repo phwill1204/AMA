@@ -2,7 +2,7 @@
 
 All workspaces run on Fabric capacity **`fctreasurypovswc`** (F2, Sweden Central, ID `6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6`) in `rg-treasury-data-pov-swc`. Item IDs are in [`deployment-manifest.json`](deployment-manifest.json).
 
-> **Status:** the structure is deployed, but **no data has been loaded and no pipeline has run.**
+> **Status:** the structure is deployed, the synthetic data is loaded, and the medallion has run through to Gold (25/25 reconciliation checks passed). The `treasury.*` Warehouse views, the Direct Lake semantic model `sm_treasury_gold` and the report `rpt_treasury_control_tower` are published.
 
 ```mermaid
 flowchart LR
@@ -64,8 +64,9 @@ Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
 
 1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count.
 2. Run `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV. Regions are processed sequentially to suit F2.
-3. Run `sql/wh_treasury_gold_views.sql` in `wh_treasury_gold`, then build the Direct Lake semantic model and report.
-4. Pause `fctreasurypovswc` when you are not demoing.
+3. `python scripts\apply_gold_warehouse_views.py` applies `sql/wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks the row counts.
+4. `python scripts\deploy_fabric_semantic_layer.py` deploys the Direct Lake semantic model `sm_treasury_gold` and the report `rpt_treasury_control_tower` (pages: Liquidity, FX and counterparty, Controls, Forecast accuracy).
+5. Pause `fctreasurypovswc` when you are not demoing.
 
 ## Redeploying
 

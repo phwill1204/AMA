@@ -270,6 +270,7 @@ def build() -> dict[str, list[dict]]:
     for source_index, duplicate_index in [(415, 416), (475, 476), (650, 651)]:
         ap_items[duplicate_index]["invoice_id"] = ap_items[source_index]["invoice_id"] + "-DUP"
         ap_items[duplicate_index]["supplier_id"] = ap_items[source_index]["supplier_id"]
+        ap_items[duplicate_index]["currency"] = ap_items[source_index]["currency"]
         ap_items[duplicate_index]["open_amount_local"] = ap_items[source_index]["open_amount_local"]
         ap_items[duplicate_index]["open_amount_sek"] = ap_items[source_index]["open_amount_sek"]
     tables["ar_open_items"] = ar_items

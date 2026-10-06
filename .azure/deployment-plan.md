@@ -143,6 +143,9 @@ The regional packages are the ingestion sources. `Group_Wide` is used for reconc
 | Embeddings | Foundry model deployment | `text-embedding-3-small`, Data Zone Standard, initial 10 capacity units |
 | Policy retrieval | Azure AI Search | S1, one partition, **three replicas** (one per zone; required for zone spread and the read/write SLA) |
 | Treasury agents | Foundry prompt agents | Forecast, funding, FX, covenant/fee, regulatory and supervisor |
+| Agent runtime networking | Foundry Agent Service, **Standard setup with network injection** ([ADR 0008](../docs/decisions/0008-foundry-agent-network-injection.md)) | Runtime injected into `snet-foundry-agents` (10.41.6.0/24, delegated to `Microsoft.App/environments`; set at account creation). Project capability host `caphostproj` binds the connections below. Fallback `agentNetworkInjection=false` (client-side tools via the agent runner Container App) is a recorded deviation only. |
+| Agent thread storage | Azure Cosmos DB for NoSQL | Provisioned, **zone-redundant**, continuous 7-day backup, Entra-only, no public access, private endpoint (`privatelink.documents.azure.com`); the service creates the `enterprise_memory` database |
+| Agent file storage | Storage account | ZRS, no shared keys, blob private endpoint; the service creates per-project `*-azureml-agent` containers |
 
 Agents remain stateless per invocation. Durable business state is stored in SQL, Fabric and immutable Storage. Agent identities cannot access the execution gateway.
 
@@ -181,7 +184,7 @@ The execution APIM authorizes only the execution-adapter managed identity. Found
 | Egress control | Azure Firewall | **Production-only control; not deployed in the PoV** (the PoV subscription blocks public IP creation). Production: Premium (Basic acceptable for non-production) across zones 1, 2 and 3 with zone-redundant Standard public IPs. The Bicep supports it with `deployFirewall=true`. |
 | Portal ingress | Application Gateway | Production: WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP. **PoV: not deployable** (public IPs are blocked); the portal is exposed through Container Apps ingress or APIM instead (see 6.5.1). |
 | Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with version-level immutability for the audit/evidence archive (retention = later of BFL 7 years and EMIR 5 years after termination; secondary in Sweden South) |
-| Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, ACR and Foundry where supported |
+| Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, Cosmos DB, ACR and Foundry where supported (16 private DNS zones) |
 | Secrets/certificates | Key Vault | Standard; RBAC authorization; purge protection; zone-redundant and paired-region replicated by the platform |
 | Images | Container Registry | Basic (zone-redundant by default in Sweden Central); Premium only if geo-replication or private endpoints are required |
 | Workload identities | User-assigned managed identities | Separate identities by role |
@@ -217,6 +220,8 @@ Design goal: **losing any one of the three Sweden Central availability zones cau
 |-----------|------------------------|:--------------:|---------------------|
 | Fabric F2 / OneLake | Platform-managed; OneLake is ZRS | n/a | Self-heals; running Spark jobs or Warehouse queries on the lost zone fail and are resubmitted by pipeline retry |
 | Foundry models | Data Zone Standard (EU routing) | n/a | Requests route to healthy EU capacity |
+| Foundry Agent Service runtime | Network-injected into `snet-foundry-agents` (platform-managed, zone-spread Container Apps infrastructure) | **Yes** (injection) | Agent runs on the lost zone fail and are retried by the Supervisor/Logic Apps cycle |
+| Cosmos DB (agent threads) | `isZoneRedundant: true` | **Yes** | Automatic; no data loss |
 | AI Search | S1 × 3 replicas (PoV runs 1 for budget, see 6.5.1) | No (replica count) | Two replicas keep serving queries and indexing |
 | Container Apps | Zone-redundant VNet-integrated environment; min 3 replicas | **Yes** | Replicas in healthy zones serve traffic; the platform reschedules lost replicas |
 | Logic Apps Standard | Zone-redundant WS1 plan, ≥ 2 instances, ZRS storage | No (can be enabled later) | Workflow state persists in ZRS storage; runs resume on surviving instances |
@@ -492,6 +497,7 @@ Foundation what-if (2026-10-05): `az deployment sub what-if --location swedencen
   - `snet-apim-agent` /27 and `snet-apim-execution` /27, as separate APIM boundaries.
   - `snet-container-apps` /23 and `snet-logic-apps` /24, with default egress routed through the firewall.
   - `snet-private-endpoints` /24.
+  - `snet-foundry-agents` /24, delegated to `Microsoft.App/environments` for Foundry Agent Service network injection (ADR 0008).
 - **Also in the network group:** six NSGs, peering, and 15 private DNS zones linked to the spoke.
 - **Security:** seven user-assigned identities (`id-treasury-{agents,control-api,policy-engine,execution-adapter,reconciliation,regulatory-validator,workflow}-pov-swc`) and Key Vault `kv-trsy-pov-icxcj5t6`. The vault uses RBAC, purge protection and no public access, with a private endpoint and audit logs sent to Log Analytics. Only the execution-adapter and workflow identities get Key Vault Secrets User; what-if shows these as "Unsupported" until the principals exist.
 - **Observability:** `law-treasury-pov-swc` (90-day retention) and workspace-based `appi-treasury-pov-swc` (local auth disabled).
@@ -525,3 +531,21 @@ Norway East workaround (2026-10-06, user decision): a VNet-less probe environmen
 - `treasury-foundation` was redeployed with `containerAppsLocation=norwayeast`. What-if showed 22 creates and 0 deletes; its modifies were what-if noise apart from the private-endpoint NSG rule, which now also allows 10.42.0.0/23. The redeploy created `vnet-treasury-aca-pov-noe`, its NSG and route table, the aca↔hub and aca↔spoke peerings, and 15 DNS links.
 - `treasury-data-services` was redeployed with `containerAppsLocation=norwayeast containerAppsZoneRedundant=true` and succeeded. It created `cae-treasury-pov-noe`: Norway East, zone-redundant, internal, static IP 10.42.1.214, domain `braveglacier-aeb70e34.norwayeast.azurecontainerapps.io`. Its private DNS zone has a wildcard A record and three VNet links: spoke, hub and Norway East. Both peerings are Connected/FullyInSync.
 - The name `cae-treasury-pov-swc` is not in use.
+
+AI services (task 3, 2026-10-06): Foundry was deployed in **Sweden Central with the production design, the Agent Service Standard setup with network injection** (ADR 0008). No PoV deviation was needed.
+- Providers `Microsoft.MachineLearningServices` and `Microsoft.DocumentDB` were registered.
+- `treasury-foundation` was redeployed (`containerAppsLocation=norwayeast`). What-if showed 4 creates and 0 deletes. It added `snet-foundry-agents` (10.41.6.0/24, delegated to `Microsoft.App/environments`, with its own NSG and the egress route table) and the `privatelink.documents.azure.com` zone with its links. The network now has 16 private DNS zones.
+- `treasury-ai-services` succeeded in about 20 minutes, most of it creating the network-injected account. What-if showed creates only. It created:
+  - account `aif-treasury-pov-icxcj5t6` (injected into `snet-foundry-agents`, public access disabled, local auth disabled, private endpoint);
+  - project `proj-treasury-agents`;
+  - four Data Zone Standard models: `gpt-6-sol` 50, `gpt-5.4-mini` 30, `mistral-document-ai-2512` 10, `text-embedding-3-small` 10;
+  - zone-redundant Cosmos DB `cosmos-treasury-pov-icxcj5t6` with a private endpoint;
+  - ZRS agent storage `sttrsyagticxcj5t6` with a private endpoint;
+  - AAD connections to Cosmos DB, Storage and AI Search;
+  - the least-privilege project roles.
+- Verified:
+  - account capability host `aif-treasury-pov-icxcj5t6@aml_aiagentservice`: Succeeded, kind Agents, subnet `snet-foundry-agents`;
+  - project capability host `caphostproj`: Succeeded, with threads in Cosmos DB, files in storage and vectors in AI Search;
+  - the `enterprise_memory` database was created;
+  - all four model deployments: Succeeded.
+- Teardown order: purge the Foundry account before deleting the spoke VNet.

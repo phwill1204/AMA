@@ -38,6 +38,7 @@ var subnets = {
   containerApps: '10.41.2.0/23'
   logicApps: '10.41.4.0/24'
   privateEndpoints: '10.41.5.0/24'
+  foundryAgents: '10.41.6.0/24'
 }
 
 // Zones for every private endpoint the later steps create (Key Vault, Storage, SQL, Service Bus, Search, ACR, Foundry, APIM, Purview).
@@ -57,6 +58,7 @@ var privateDnsZoneNames = [
   'privatelink.azure-api.net'
   'privatelink.purview.azure.com'
   'privatelink.purviewstudio.azure.com'
+  'privatelink.documents.azure.com'
 ]
 
 // ---------- NSGs ----------
@@ -116,6 +118,7 @@ var workloadSubnetKeys = [
   'containerApps'
   'logicApps'
   'privateEndpoints'
+  'foundryAgents'
 ]
 
 resource workloadNsgs 'Microsoft.Network/networkSecurityGroups@2024-05-01' = [
@@ -266,6 +269,7 @@ resource firewallRules 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@
             sourceAddresses: [
               containerAppsPrefix
               subnets.logicApps
+              subnets.foundryAgents
             ]
             destinationAddresses: [
               'MicrosoftContainerRegistry'
@@ -300,6 +304,7 @@ resource firewallRules 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@
             sourceAddresses: [
               containerAppsPrefix
               subnets.logicApps
+              subnets.foundryAgents
             ]
             targetFqdns: [
               'mcr.microsoft.com'
@@ -511,6 +516,27 @@ resource spokeVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
           privateEndpointNetworkPolicies: 'Enabled'
         }
       }
+      {
+        // Foundry Agent Service network injection (Standard setup). One dedicated subnet per Foundry account.
+        name: 'snet-foundry-agents'
+        properties: {
+          addressPrefix: subnets.foundryAgents
+          networkSecurityGroup: {
+            id: workloadNsgs[5].id
+          }
+          routeTable: {
+            id: egressRoutes.id
+          }
+          delegations: [
+            {
+              name: 'foundry-agents'
+              properties: {
+                serviceName: 'Microsoft.App/environments'
+              }
+            }
+          ]
+        }
+      }
     ]
   }
 }
@@ -715,6 +741,7 @@ output containerAppsSubnetId string = remoteContainerApps
 output logicAppsSubnetId string = '${spokeVnet.id}/subnets/snet-logic-apps'
 output apimAgentSubnetId string = '${spokeVnet.id}/subnets/snet-apim-agent'
 output apimExecutionSubnetId string = '${spokeVnet.id}/subnets/snet-apim-execution'
+output foundryAgentSubnetId string = '${spokeVnet.id}/subnets/snet-foundry-agents'
 output appGatewaySubnetId string = '${spokeVnet.id}/subnets/snet-appgw'
 output firewallPrivateIp string = deployFirewall ? firewall!.properties.ipConfigurations[0].properties.privateIPAddress : ''
 output privateDnsZoneIds object = toObject(

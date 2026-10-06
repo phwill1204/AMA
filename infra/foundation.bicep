@@ -96,6 +96,7 @@ output containerAppsSubnetId string = network.outputs.containerAppsSubnetId
 output logicAppsSubnetId string = network.outputs.logicAppsSubnetId
 output apimAgentSubnetId string = network.outputs.apimAgentSubnetId
 output apimExecutionSubnetId string = network.outputs.apimExecutionSubnetId
+output foundryAgentSubnetId string = network.outputs.foundryAgentSubnetId
 output appGatewaySubnetId string = network.outputs.appGatewaySubnetId
 output privateDnsZoneIds object = network.outputs.privateDnsZoneIds
 output identities array = identities.outputs.identities

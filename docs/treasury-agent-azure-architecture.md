@@ -67,8 +67,8 @@ Tenant root
 Production and nonproduction use separate subscriptions, data stores, identities, keys and network boundaries. Production workloads use a hub-and-spoke network:
 
 - **Connectivity hub:** Azure Firewall Premium, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
-- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, Logic Apps integration and private endpoints.
-- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Foundry and Purview use Private Link where supported.
+- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, Logic Apps integration, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
+- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Foundry and Purview use Private Link where supported.
 - **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
 
 ### 3.1 Treasurer portal
@@ -178,6 +178,8 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 | Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | Logic Apps owns the durable cycle and state transitions |
 
 Model choice per agent is in [ADR 0006](decisions/0006-per-agent-model-selection.md). The PoV runs the production models, all as EU Data Zone Standard deployments in Sweden Central: `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and `mistral-document-ai-2512` plus `gpt-5.4-mini` for Covenant and Fee. `text-embedding-3-small` serves retrieval. An agent is promoted from shadow to live only after it passes its evaluation gates.
+
+Agents run on **Foundry Agent Service, Standard setup with network injection** ([ADR 0008](decisions/0008-foundry-agent-network-injection.md)). The Foundry account in Sweden Central injects the agent runtime into `snet-foundry-agents` in the treasury spoke, so tool calls reach AI Search, APIM and other private endpoints without leaving the VNet. Threads are stored in a zone-redundant Cosmos DB account, files in a ZRS storage account, and vectors in the AI Search service. All three are owned by the treasury subscription, are Entra-only and private, and are bound to the project through a capability host. The project identity holds least-privilege roles only (container-scoped Blob Data Owner, and Cosmos DB data access limited to the `enterprise_memory` database).
 
 Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../src/agents/shared/regulatory-guardrails.md):
 

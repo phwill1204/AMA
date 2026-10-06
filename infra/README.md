@@ -8,6 +8,7 @@ Bicep infrastructure as code for the PoV. Everything targets a single subscripti
 | `resource-groups.json` | Subscription | Compiled ARM template of the above |
 | `foundation.bicep` | Subscription | Foundation layer, deployed: observability, hub-and-spoke network with private DNS, seven workload identities and Key Vault (`modules\observability`, `network`, `identities`, `keyvault`). `deployFirewall` defaults to `false` because the PoV subscription blocks public IPs; production sets it to `true` (Firewall Premium) |
 | `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, AI Search, Container Registry and an internal zone-redundant Container Apps environment. All use private endpoints and need no public IP. Defaults are production; `searchReplicaCount` defaults to 3 |
+| `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and the Agent Service Standard setup with network injection into `snet-foundry-agents`, a zone-redundant Cosmos DB thread store, ZRS agent storage, AI Search connections and the capability host (ADR 0008; `modules\foundry`, `cosmos`, `storage`). `agentNetworkInjection` defaults to `true`; `false` is a recorded PoV fallback only |
 | `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 23:00 UK time nightly; managed identity with Contributor on the capacity only |
 
 Deploy (after selecting the subscription):
@@ -29,7 +30,13 @@ az deployment sub create --location swedencentral --template-file infra\data-ser
   --parameters sqlEntraAdminObjectId=<entra-object-id> sqlEntraAdminLogin=<upn-or-group> searchReplicaCount=1
 ```
 
-The remaining modules (AI, control plane, integration, governance) go in `infra\modules\`, with one `.bicepparam` file per environment.
+```powershell
+az deployment sub create --location swedencentral --template-file infra\ai-services.bicep --name treasury-ai-services
+```
+
+Network injection is fixed when the Foundry account is created. To tear down, purge the account before deleting the spoke VNet.
+
+The remaining modules (control plane, integration, governance) go in `infra\modules\`, with one `.bicepparam` file per environment.
 
 Azure Firewall and Application Gateway are part of the production architecture but are not deployed in the PoV, because the PoV subscription blocks public IP creation. See section 6.5.1 of `.azure\deployment-plan.md`.
 

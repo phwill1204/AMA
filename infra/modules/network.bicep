@@ -12,6 +12,16 @@ param deployFirewall bool = true
 param hubAddressSpace string = '10.40.0.0/22'
 param spokeAddressSpace string = '10.41.0.0/20'
 
+@description('Region for the Container Apps environment. Production: the same region as everything else. A different region creates a dedicated VNet there, peered to the hub and spoke (PoV capacity workaround, deployment plan 6.5.1).')
+param containerAppsLocation string = location
+
+@description('Address space of the remote Container Apps VNet (used only when containerAppsLocation differs from location).')
+param remoteContainerAppsAddressSpace string = '10.42.0.0/23'
+
+var remoteContainerApps = containerAppsLocation != location
+var remoteRegionCode = containerAppsLocation == 'norwayeast' ? 'noe' : take(containerAppsLocation, 6)
+var containerAppsPrefix = remoteContainerApps ? remoteContainerAppsAddressSpace : subnets.containerApps
+
 var zones = [
   '1'
   '2'
@@ -123,7 +133,14 @@ resource workloadNsgs 'Microsoft.Network/networkSecurityGroups@2024-05-01' = [
                 direction: 'Inbound'
                 access: 'Allow'
                 protocol: 'Tcp'
-                sourceAddressPrefix: spokeAddressSpace
+                sourceAddressPrefixes: remoteContainerApps
+                  ? [
+                      spokeAddressSpace
+                      remoteContainerAppsAddressSpace
+                    ]
+                  : [
+                      spokeAddressSpace
+                    ]
                 sourcePortRange: '*'
                 destinationAddressPrefix: subnets.privateEndpoints
                 destinationPortRanges: [
@@ -247,7 +264,7 @@ resource firewallRules 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@
               'TCP'
             ]
             sourceAddresses: [
-              subnets.containerApps
+              containerAppsPrefix
               subnets.logicApps
             ]
             destinationAddresses: [
@@ -281,7 +298,7 @@ resource firewallRules 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@
               }
             ]
             sourceAddresses: [
-              subnets.containerApps
+              containerAppsPrefix
               subnets.logicApps
             ]
             targetFqdns: [
@@ -522,6 +539,131 @@ resource spokeToHub 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@20
   }
 }
 
+// ---------- Remote Container Apps VNet (only when containerAppsLocation differs) ----------
+
+resource remoteNsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = if (remoteContainerApps) {
+  name: 'nsg-treasury-containerapps-pov-${remoteRegionCode}'
+  location: containerAppsLocation
+  tags: tags
+  properties: {
+    securityRules: []
+  }
+}
+
+// Same egress posture as the spoke: a default route to the hub firewall when it is deployed.
+resource remoteEgressRoutes 'Microsoft.Network/routeTables@2024-05-01' = if (remoteContainerApps) {
+  name: 'rt-treasury-egress-pov-${remoteRegionCode}'
+  location: containerAppsLocation
+  tags: tags
+  properties: {
+    disableBgpRoutePropagation: true
+    routes: deployFirewall
+      ? [
+          {
+            name: 'default-via-firewall'
+            properties: {
+              addressPrefix: '0.0.0.0/0'
+              nextHopType: 'VirtualAppliance'
+              nextHopIpAddress: firewall!.properties.ipConfigurations[0].properties.privateIPAddress
+            }
+          }
+        ]
+      : []
+  }
+}
+
+resource remoteVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = if (remoteContainerApps) {
+  name: 'vnet-treasury-aca-pov-${remoteRegionCode}'
+  location: containerAppsLocation
+  tags: tags
+  properties: {
+    addressSpace: {
+      addressPrefixes: [
+        remoteContainerAppsAddressSpace
+      ]
+    }
+    subnets: [
+      {
+        name: 'snet-container-apps'
+        properties: {
+          addressPrefix: remoteContainerAppsAddressSpace
+          networkSecurityGroup: {
+            id: remoteNsg.id
+          }
+          routeTable: {
+            id: remoteEgressRoutes.id
+          }
+          delegations: [
+            {
+              name: 'aca'
+              properties: {
+                serviceName: 'Microsoft.App/environments'
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+
+// Peered to the hub (egress) and directly to the spoke (private endpoints, APIM, Logic Apps), because peering is not transitive.
+var remotePeerTargets = [
+  {
+    name: 'hub'
+    id: hubVnet.id
+  }
+  {
+    name: 'spoke'
+    id: spokeVnet.id
+  }
+]
+
+@batchSize(1)
+resource remoteToPeers 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05-01' = [
+  for p in remotePeerTargets: if (remoteContainerApps) {
+    parent: remoteVnet
+    name: 'aca-to-${p.name}'
+    properties: {
+      remoteVirtualNetwork: {
+        id: p.id
+      }
+      allowVirtualNetworkAccess: true
+      allowForwardedTraffic: true
+    }
+  }
+]
+
+resource hubToRemote 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05-01' = if (remoteContainerApps) {
+  parent: hubVnet
+  name: 'hub-to-aca-${remoteRegionCode}'
+  dependsOn: [
+    hubToSpoke
+  ]
+  properties: {
+    remoteVirtualNetwork: {
+      id: remoteVnet.id
+    }
+    allowVirtualNetworkAccess: true
+    allowForwardedTraffic: true
+  }
+}
+
+resource spokeToRemote 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05-01' = if (remoteContainerApps) {
+  parent: spokeVnet
+  name: 'spoke-to-aca-${remoteRegionCode}'
+  dependsOn: [
+    spokeToHub
+  ]
+  properties: {
+    remoteVirtualNetwork: {
+      id: remoteVnet.id
+    }
+    allowVirtualNetworkAccess: true
+    allowForwardedTraffic: true
+  }
+}
+
 // ---------- Private DNS ----------
 
 resource privateDnsZones 'Microsoft.Network/privateDnsZones@2024-06-01' = [
@@ -547,10 +689,29 @@ resource privateDnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@
   }
 ]
 
+// Container Apps in the remote VNet resolve the same private endpoints.
+resource remoteDnsLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = [
+  for (zoneName, i) in privateDnsZoneNames: if (remoteContainerApps) {
+    parent: privateDnsZones[i]
+    name: 'link-aca-${remoteRegionCode}'
+    location: 'global'
+    tags: tags
+    properties: {
+      registrationEnabled: false
+      virtualNetwork: {
+        id: remoteVnet.id
+      }
+    }
+  }
+]
+
 output hubVnetId string = hubVnet.id
 output spokeVnetId string = spokeVnet.id
+output remoteContainerAppsVnetId string = remoteContainerApps ? remoteVnet.id : ''
 output privateEndpointSubnetId string = '${spokeVnet.id}/subnets/snet-private-endpoints'
-output containerAppsSubnetId string = '${spokeVnet.id}/subnets/snet-container-apps'
+output containerAppsSubnetId string = remoteContainerApps
+  ? '${remoteVnet.id}/subnets/snet-container-apps'
+  : '${spokeVnet.id}/subnets/snet-container-apps'
 output logicAppsSubnetId string = '${spokeVnet.id}/subnets/snet-logic-apps'
 output apimAgentSubnetId string = '${spokeVnet.id}/subnets/snet-apim-agent'
 output apimExecutionSubnetId string = '${spokeVnet.id}/subnets/snet-apim-execution'

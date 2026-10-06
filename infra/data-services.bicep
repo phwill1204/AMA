@@ -36,13 +36,26 @@ param searchReplicaCount int = 3
 @description('Container Apps environment zone redundancy (creation-time only). Production: true.')
 param containerAppsZoneRedundant bool = true
 
+@description('Container Apps environment region; must match the foundation deployment. Production: swedencentral. PoV only: norwayeast (deployment plan 6.5.1).')
+@allowed([
+  'swedencentral'
+  'norwayeast'
+])
+param containerAppsLocation string = 'swedencentral'
+
+var remoteContainerApps = containerAppsLocation != location
+var containerAppsRegionCode = remoteContainerApps ? 'noe' : 'swc'
+
 var suffix = take(uniqueString(subscription().id, 'treasury-pov'), 8)
 var networkRgName = 'rg-treasury-network-pov-swc'
 var spokeVnetName = 'vnet-treasury-spoke-pov-swc'
 var hubVnetName = 'vnet-treasury-hub-pov-swc'
 
 var privateEndpointSubnetId = resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks/subnets', spokeVnetName, 'snet-private-endpoints')
-var containerAppsSubnetId = resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks/subnets', spokeVnetName, 'snet-container-apps')
+var remoteContainerAppsVnetName = 'vnet-treasury-aca-pov-${containerAppsRegionCode}'
+var containerAppsSubnetId = remoteContainerApps
+  ? resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks/subnets', remoteContainerAppsVnetName, 'snet-container-apps')
+  : resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks/subnets', spokeVnetName, 'snet-container-apps')
 var logAnalyticsWorkspaceId = resourceId(subscription().subscriptionId, 'rg-treasury-observability-pov-swc', 'Microsoft.OperationalInsights/workspaces', 'law-treasury-pov-swc')
 
 func dnsZoneId(zone string) string => resourceId(subscription().subscriptionId, 'rg-treasury-network-pov-swc', 'Microsoft.Network/privateDnsZones', zone)
@@ -275,9 +288,9 @@ module containerAppsEnv 'modules/container-apps-env.bicep' = {
   name: 'treasury-container-apps-env'
   scope: rgControl
   params: {
-    location: location
+    location: containerAppsLocation
     tags: tags
-    environmentName: 'cae-treasury-pov-swc'
+    environmentName: 'cae-treasury-pov-${containerAppsRegionCode}'
     infrastructureSubnetId: containerAppsSubnetId
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
     zoneRedundant: containerAppsZoneRedundant
@@ -291,10 +304,17 @@ module containerAppsDns 'modules/container-apps-dns.bicep' = {
     tags: tags
     defaultDomain: containerAppsEnv.outputs.defaultDomain
     staticIp: containerAppsEnv.outputs.staticIp
-    vnetIds: [
-      resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks', spokeVnetName)
-      resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks', hubVnetName)
-    ]
+    vnetIds: concat(
+      [
+        resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks', spokeVnetName)
+        resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks', hubVnetName)
+      ],
+      remoteContainerApps
+        ? [
+            resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks', remoteContainerAppsVnetName)
+          ]
+        : []
+    )
   }
 }
 

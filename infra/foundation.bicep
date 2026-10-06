@@ -18,6 +18,13 @@ param tags object = {
 @description('Deploy Azure Firewall Basic for controlled egress (production control). Off for the PoV: the PoV subscription blocks public IP creation (Microsoft.Network/AllowBringYourOwnPublicIpAddress not registered).')
 param deployFirewall bool = false
 
+@description('Container Apps environment region. Production: swedencentral. PoV only: norwayeast while Sweden Central rejects new environments with AKSCapacityHeavyUsage (deployment plan 6.5.1).')
+@allowed([
+  'swedencentral'
+  'norwayeast'
+])
+param containerAppsLocation string = 'swedencentral'
+
 var keyVaultName = 'kv-trsy-pov-${take(uniqueString(subscription().id, 'treasury-pov'), 8)}'
 
 resource rgNetwork 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
@@ -51,6 +58,7 @@ module network 'modules/network.bicep' = {
     tags: tags
     logAnalyticsWorkspaceId: observability.outputs.workspaceId
     deployFirewall: deployFirewall
+    containerAppsLocation: containerAppsLocation
   }
 }
 

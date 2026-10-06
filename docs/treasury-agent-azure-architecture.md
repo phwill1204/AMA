@@ -73,7 +73,7 @@ Production and nonproduction use separate subscriptions, data stores, identities
 
 ### 3.1 Treasurer portal
 
-The Treasurer portal is a custom web front end built from the eight Valeron wireframes: Cockpit, Approvals, Cash Forecast, Intercompany, FX, Covenants & Fees, Regulatory, and Governance & Audit. It runs as its own Container App (`treasury-portal`) in the internal, zone-redundant Container Apps environment, with at least 3 replicas.
+The Treasurer portal is a custom web front end built from the eight Valeron wireframes: Cockpit, Approvals, Cash Forecast, Intercompany, FX, Covenants & Fees, Regulatory, and Governance & Audit. It runs as its own Container App (`treasury-portal`) in the internal, zone-redundant Container Apps environment in Sweden Central, with at least 3 replicas.
 
 - **Presentation only.** The portal stores no record of any decision. It reads Gold and workflow status through the **Control API**, and sends approve and reject commands to it. The portal reaches the Control API through the internal APIM gateway, using the signed-in user's Entra token.
 - **Control API owns approvals.** The Control API applies the approval matrix and segregation of duties. It binds each approval to the exact request version, quote, amount, expiry, data watermark and policy version. It writes the SQL ledger and immutable evidence, and only then publishes to Service Bus.
@@ -86,6 +86,7 @@ Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview
 > This document describes the production architecture. The PoV differs in a few places:
 > - The Firewall and Application Gateway are not deployed, because the PoV subscription blocks public IPs.
 > - Some redundancy is reduced to fit the demo budget, for example AI Search runs 1 replica instead of 3.
+> - The Container Apps environment runs temporarily in Norway East, because Sweden Central had no capacity for new environments. In production it runs in **Sweden Central**, like every other component.
 >
 > Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../.azure/deployment-plan.md).
 

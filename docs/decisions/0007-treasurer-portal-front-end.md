@@ -33,7 +33,7 @@ The proof of value (PoV) is due to be presented in December 2026 or January 2027
 
 ## Decision
 
-The production Treasurer portal is a **custom web front end built from the wireframes, hosted as its own Container App** in the internal, zone-redundant Container Apps environment.
+The production Treasurer portal is a **custom web front end built from the wireframes, hosted as its own Container App** in the internal, zone-redundant Container Apps environment in Sweden Central.
 
 1. **Presentation only.** The portal stores nothing of record. It reads Gold through the Control API and submits approve or reject commands to it. Interface state, such as saved views, can live in the browser or in a small table that the Control API owns.
 2. **Separate Control API.** The former "Control portal/API" app is split into:

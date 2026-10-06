@@ -33,6 +33,8 @@ The remaining modules (AI, control plane, integration, governance) go in `infra\
 
 Azure Firewall and Application Gateway are part of the production architecture but are not deployed in the PoV, because the PoV subscription blocks public IP creation. See section 6.5.1 of `.azure\deployment-plan.md`.
 
+Every component runs in Sweden Central in production. `containerAppsLocation` (in `foundation.bicep` and `data-services.bicep`) defaults to `swedencentral`. The PoV sets it to `norwayeast` only while Sweden Central has no capacity for new Container Apps environments. That value adds a peered Norway East VNet and is recorded as a PoV deviation in section 6.5.1.
+
 Zone redundancy is the default ([ADR 0004](../docs/decisions/0004-zone-redundancy-and-optional-dr-region.md)). Some zone settings can only be set at creation and must be correct in the first deployment:
 
 - the Container Apps environment (`zoneRedundant`, VNet-integrated);

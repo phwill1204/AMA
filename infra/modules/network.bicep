@@ -41,7 +41,8 @@ var subnets = {
   foundryAgents: '10.41.6.0/24'
 }
 
-// Zones for every private endpoint the later steps create (Key Vault, Storage, SQL, Service Bus, Search, ACR, Foundry, APIM, Purview).
+// Zones for every private endpoint the later steps create (Key Vault, Storage, SQL, Service Bus, Search, ACR, Foundry,
+// APIM, Purview, Cosmos DB) and the Azure Monitor Private Link Scope (monitor, oms, ods, agentsvc plus blob).
 var privateDnsZoneNames = [
   'privatelink.vaultcore.azure.net'
   'privatelink.blob.${environment().suffixes.storage}'
@@ -59,6 +60,10 @@ var privateDnsZoneNames = [
   'privatelink.purview.azure.com'
   'privatelink.purviewstudio.azure.com'
   'privatelink.documents.azure.com'
+  'privatelink.monitor.azure.com'
+  'privatelink.oms.opinsights.azure.com'
+  'privatelink.ods.opinsights.azure.com'
+  'privatelink.agentsvc.azure-automation.net'
 ]
 
 // ---------- NSGs ----------

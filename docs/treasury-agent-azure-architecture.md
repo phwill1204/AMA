@@ -68,7 +68,7 @@ Production and nonproduction use separate subscriptions, data stores, identities
 
 - **Connectivity hub:** Azure Firewall Premium, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
 - **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, Logic Apps integration, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
-- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Foundry and Purview use Private Link where supported.
+- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Container Registry (Premium), Foundry and Purview use Private Link where supported. Log Analytics and Application Insights ingestion and queries go through an Azure Monitor Private Link Scope. The Fabric workspace uses inbound private link with public internet access blocked.
 - **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
 
 ### 3.1 Treasurer portal

@@ -6,8 +6,8 @@ Bicep infrastructure as code for the PoV. Everything targets a single subscripti
 |---|---|---|
 | `resource-groups.bicep` | Subscription | Creates the eight `rg-treasury-*-pov-swc` resource groups with governance tags |
 | `resource-groups.json` | Subscription | Compiled ARM template of the above |
-| `foundation.bicep` | Subscription | Foundation layer, deployed: observability, hub-and-spoke network with private DNS, seven workload identities and Key Vault (`modules\observability`, `network`, `identities`, `keyvault`). `deployFirewall` defaults to `false` because the PoV subscription blocks public IPs; production sets it to `true` (Firewall Premium) |
-| `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, AI Search, Container Registry and an internal zone-redundant Container Apps environment. All use private endpoints and need no public IP. Defaults are production; `searchReplicaCount` defaults to 3 |
+| `foundation.bicep` | Subscription | Foundation layer, deployed: observability with an Azure Monitor Private Link Scope (private ingestion; `monitorPublicQuery` defaults to `false`, PoV sets `true`), hub-and-spoke network with private DNS, seven workload identities and Key Vault (`modules\observability`, `monitor-private-link`, `network`, `identities`, `keyvault`). `deployFirewall` defaults to `false` because the PoV subscription blocks public IPs; production sets it to `true` (Firewall Premium) |
+| `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, AI Search, Container Registry Premium (public access disabled; `registryAllowedIpRanges` defaults to empty) and an internal zone-redundant Container Apps environment. All use private endpoints and need no public IP. Defaults are production; `searchReplicaCount` defaults to 3 |
 | `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and the Agent Service Standard setup with network injection into `snet-foundry-agents`, a zone-redundant Cosmos DB thread store, ZRS agent storage, AI Search connections and the capability host (ADR 0008; `modules\foundry`, `cosmos`, `storage`). `agentNetworkInjection` defaults to `true`; `false` is a recorded PoV fallback only |
 | `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 23:00 UK time nightly; managed identity with Contributor on the capacity only |
 
@@ -41,6 +41,8 @@ The remaining modules (control plane, integration, governance) go in `infra\modu
 Azure Firewall and Application Gateway are part of the production architecture but are not deployed in the PoV, because the PoV subscription blocks public IP creation. See section 6.5.1 of `.azure\deployment-plan.md`.
 
 Every component runs in Sweden Central in production. `containerAppsLocation` (in `foundation.bicep` and `data-services.bicep`) defaults to `swedencentral`. The PoV sets it to `norwayeast` only while Sweden Central has no capacity for new Container Apps environments. That value adds a peered Norway East VNet and is recorded as a PoV deviation in section 6.5.1.
+
+The PoV also sets `monitorPublicQuery=true` on `foundation.bicep`, because it has no ExpressRoute, VPN or Bastion path for operators. Monitoring ingestion stays private. This is recorded in section 6.5.1.
 
 Zone redundancy is the default ([ADR 0004](../docs/decisions/0004-zone-redundancy-and-optional-dr-region.md)). Some zone settings can only be set at creation and must be correct in the first deployment:
 

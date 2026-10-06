@@ -43,6 +43,9 @@ param containerAppsZoneRedundant bool = true
 ])
 param containerAppsLocation string = 'swedencentral'
 
+@description('Public IPv4 ranges allowed to push to Container Registry. Production: empty (fully private). PoV only: an operator IP while images are pushed (deployment plan 6.5.1).')
+param registryAllowedIpRanges array = []
+
 var remoteContainerApps = containerAppsLocation != location
 var containerAppsRegionCode = remoteContainerApps ? 'noe' : 'swc'
 
@@ -273,6 +276,9 @@ module registry 'modules/container-registry.bicep' = {
     tags: tags
     registryName: 'crtreasurypov${suffix}'
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
+    privateEndpointSubnetId: privateEndpointSubnetId
+    registryPrivateDnsZoneId: dnsZoneId('privatelink.azurecr.io')
+    allowedIpRanges: registryAllowedIpRanges
     pullPrincipalIds: [
       idAgents.properties.principalId
       idControlApi.properties.principalId

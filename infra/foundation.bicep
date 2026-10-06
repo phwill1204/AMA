@@ -1,4 +1,5 @@
-// Foundation layer (execution-sequence step 4): observability, hub-and-spoke network, workload identities and Key Vault.
+// Foundation layer (execution-sequence step 4): observability with its Azure Monitor Private Link Scope, hub-and-spoke
+// network, workload identities and Key Vault.
 // Deploys into the eight existing resource groups created by resource-groups.bicep.
 targetScope = 'subscription'
 
@@ -25,6 +26,9 @@ param deployFirewall bool = false
 ])
 param containerAppsLocation string = 'swedencentral'
 
+@description('Allow Log Analytics and Application Insights queries from outside the private network (Entra ID still required). Production: false (operators query over ExpressRoute/VPN). PoV only: true, because the PoV has no private operator path (deployment plan 6.5.1).')
+param monitorPublicQuery bool = false
+
 var keyVaultName = 'kv-trsy-pov-${take(uniqueString(subscription().id, 'treasury-pov'), 8)}'
 
 resource rgNetwork 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
@@ -47,6 +51,7 @@ module observability 'modules/observability.bicep' = {
     tags: tags
     workspaceName: 'law-treasury-pov-swc'
     appInsightsName: 'appi-treasury-pov-swc'
+    publicQuery: monitorPublicQuery ? 'Enabled' : 'Disabled'
   }
 }
 
@@ -59,6 +64,21 @@ module network 'modules/network.bicep' = {
     logAnalyticsWorkspaceId: observability.outputs.workspaceId
     deployFirewall: deployFirewall
     containerAppsLocation: containerAppsLocation
+  }
+}
+
+module monitorPrivateLink 'modules/monitor-private-link.bicep' = {
+  name: 'treasury-monitor-private-link'
+  scope: rgObservability
+  params: {
+    location: location
+    tags: tags
+    scopeName: 'ampls-treasury-pov-swc'
+    workspaceId: observability.outputs.workspaceId
+    appInsightsId: observability.outputs.appInsightsId
+    privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
+    privateDnsZoneIds: network.outputs.privateDnsZoneIds
+    publicQuery: monitorPublicQuery
   }
 }
 

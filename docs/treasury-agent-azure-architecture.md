@@ -295,6 +295,19 @@ stateDiagram-v2
     SettlementFailed --> BreakOrCorrectionCase
 ```
 
+### 7.3 Proof-of-value implementation of the execution lane
+
+The PoV implements steps 6–8 with these components. The flow and controls are the production ones; only the bank/TMS at the end is simulated (deployment plan 6.5.1).
+
+| Step | Component | What it does |
+|---|---|---|
+| Approval | `control-api` | Records the Treasurer decision and WORM evidence, then sends to `approval-requests` |
+| Orchestration | Logic Apps Standard `wf-approval`, `wf-validation-result`, `wf-reconciliation` | Routes approvals to validation, only `Pass` results to execution, and schedules confirmation re-checks |
+| Pre-execution checks | `regulatory-validator` | Re-checks approval, evidence hash, four-eyes, clock, policy, mandate, liquidity headroom and counterparty utilisation against current Gold; builds the instruction and its SHA-256 |
+| Execution | `execution-adapter` → execution APIM → `bank-simulator` | The only `Treasury.Execute` identity; idempotent submit (`Idempotency-Key = executionId`); refuses hash mismatches |
+| Reconciliation | `reconciliation` | Compares the bank confirmation with the instruction: Matched, PartialFill or Break (RC-EMIR-05 after the time budget) |
+| Display | Portal proposal detail and Governance "Executions & reconciliation" | Shows the checks, instruction hash, bank reference and differences |
+
 ## 8. Covenant, fee and guarantee monitoring
 
 - Covenant definitions are structured, versioned calculations; the agent explains results but does not calculate the authoritative ratio.

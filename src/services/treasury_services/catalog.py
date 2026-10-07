@@ -26,6 +26,9 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
     "dim_bank": GoldProduct(
         "Relationship banks: country, SWIFT BIC, tier, API connectivity and counterparty limit in SEK.",
         "bank_id", ("bank_id", "country")),
+    "fx_rate_latest": GoldProduct(
+        "Latest validated FX rate to SEK per currency (used by the pre-execution validator for limit checks).",
+        "currency", ("currency",)),
     "fact_liquidity_daily": GoldProduct(
         "Daily closing and available cash per entity in SEK, with stale bank-feed counts.",
         "entity_id", ("entity_id",)),

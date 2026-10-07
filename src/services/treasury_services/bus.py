@@ -12,6 +12,11 @@ from .config import settings
 
 AGENT_PROPOSALS = "agent-proposals"
 APPROVAL_REQUESTS = "approval-requests"
+REGULATORY_CHECKS = "regulatory-checks"
+REGULATORY_RESULTS = "regulatory-results"
+EXECUTION_REQUESTS = "execution-requests"
+EXECUTION_RESULTS = "execution-results"
+RECONCILIATION_EVENTS = "reconciliation-events"
 
 
 @lru_cache(maxsize=1)

@@ -7,9 +7,13 @@ These are the Python services behind the Valeron treasury agents. All of them sh
 | `control_api` | The single API used by the portal and agents. It handles Entra JWT validation and role checks, Gold reads, proposals, approvals with four-eyes control, ledger and evidence writes, and the decision events. | Behind the agent APIM at `/treasury` |
 | `agent_runner` | Runs the Foundry agents with allow-listed tools (`query_gold`, `submit_proposal`). It stamps provenance on each proposal and queues it for policy checks. Agents never execute anything. | Internal only, called by `control_api` |
 | `policy_engine` | A Service Bus consumer. It evaluates proposals against `control-plane/policy/regulatory-checks.json` and writes `PolicyPassed`/`PolicyRejected` to the ledger. | None (worker) |
+| `regulatory_validator` | Task 5. Consumes `regulatory-checks`. Re-verifies an approved proposal against the ledger, its WORM evidence hash, the policy rules and current Gold limits (mandate, liquidity headroom, counterparty utilisation, FX), then builds the deterministic instruction and its SHA-256. Writes the result to WORM and `regulatory-results`. | None (worker) |
+| `execution_adapter` | Task 5. Consumes `execution-requests`. Refuses anything without a stored `Pass` whose hash matches, then `POST`s the instruction through the execution APIM with `Idempotency-Key = executionId`, using the only identity holding `Treasury.Execute`. | None (worker) |
+| `reconciliation` | Task 5. Consumes `execution-results`. Reads the bank confirmation through the execution APIM (`Treasury.Confirmations.Read`) and compares currency, amount, counterparty and value date: Matched, PartialFill, Break or AwaitingConfirmation (re-checked by `wf-reconciliation`; a Break after `MAX_RECON_ATTEMPTS`, rule RC-EMIR-05). | None (worker) |
+| `bank_simulator` | Task 5, PoV only. Stands in for the TMS/bank behind the execution APIM: idempotent `POST /instructions` and delayed `GET /instructions/{id}` confirmations with partial fills and holiday rolls. | VNet only, the execution APIM backend |
 | `portal_app` | The treasurer portal: an MSAL SPA served under a strict CSP. Settings come from `/config.json`. | Behind the agent APIM at `/portal/` |
 
-The migrator job uses the same image with the command `python -m treasury_services.migrate`. It applies `sql/001_ledger.sql` and creates the contained database users given in `SQL_USERS`.
+The migrator job uses the same image with the command `python -m treasury_services.migrate`. It applies `sql/001_ledger.sql` and `sql/002_execution.sql` and creates the contained database users given in `SQL_USERS`.
 
 ## Environment variables
 
@@ -30,7 +34,10 @@ The migrator job uses the same image with the command `python -m treasury_servic
 | `POLICY_VERSION` | policy_engine | Default `2026.09-draft`. |
 | `TREASURY_ASSETS` | all | Optional override for the location of the agent and policy assets. |
 | `SPA_CLIENT_ID`, `PORTAL_REDIRECT_URI`, `API_BASE_URL`, `POWERBI_REPORT_ID`, `ENVIRONMENT_LABEL` | portal_app | These are returned to the SPA through `/config.json`. |
-| `SQL_USERS` | migrate | Takes `name|clientId|role;...`. The role is either `treasury_control_api` or `treasury_policy_engine`. |
+| `EXECUTION_GATEWAY_URL`, `EXECUTION_API_CLIENT_ID` | execution_adapter, reconciliation | The execution APIM `/execution` base URL and the app ID whose token audience it accepts. |
+| `RUNTIME_BLOB_ENDPOINT`, `SIMULATOR_CONTAINER` | bank_simulator | Simulator state. Default container `bank-simulator`. |
+| `CONFIRM_DELAY_SECONDS`, `MAX_RECON_ATTEMPTS` | bank_simulator, reconciliation | Defaults `45` and `6`. |
+| `SQL_USERS` | migrate | Takes `name|clientId|role;...`. The role is one of `treasury_control_api`, `treasury_policy_engine`, `treasury_regulatory_validator`, `treasury_execution_adapter` or `treasury_reconciliation`. |
 
 ## Build
 

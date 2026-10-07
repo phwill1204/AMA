@@ -49,10 +49,21 @@ class Settings:
     require_distinct_approver: bool = field(default_factory=lambda: _flag("REQUIRE_DISTINCT_APPROVER", True))
     max_data_age_hours: int = field(default_factory=lambda: int(os.getenv("MAX_DATA_AGE_HOURS", "36")))
     policy_version: str = field(default_factory=lambda: os.getenv("POLICY_VERSION", "2026.09-draft"))
+    # Task 5 execution lane.
+    execution_gateway_url: str = field(default_factory=lambda: os.getenv("EXECUTION_GATEWAY_URL", ""))
+    execution_api_client_id: str = field(default_factory=lambda: os.getenv("EXECUTION_API_CLIENT_ID", ""))
+    runtime_blob_endpoint: str = field(default_factory=lambda: os.getenv("RUNTIME_BLOB_ENDPOINT", ""))
+    simulator_container: str = field(default_factory=lambda: os.getenv("SIMULATOR_CONTAINER", "bank-simulator"))
+    confirm_delay_seconds: float = field(default_factory=lambda: float(os.getenv("CONFIRM_DELAY_SECONDS", "45")))
+    max_recon_attempts: int = field(default_factory=lambda: int(os.getenv("MAX_RECON_ATTEMPTS", "6")))
 
     @property
     def api_scope(self) -> str:
         return f"api://{self.api_client_id}/.default"
+
+    @property
+    def execution_scope(self) -> str:
+        return f"api://{self.execution_api_client_id}/.default"
 
 
 def settings() -> Settings:

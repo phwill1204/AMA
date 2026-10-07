@@ -30,9 +30,12 @@ function sek(v, signed = false) {
 }
 const short = (v) => sek(v).replace("SEK ", "");
 
-const BAD = /shortfall|breach|overdue|under-hedged|over-hedged|over limit|rejected|blocked|expired|lapsed|fail|renew now/i;
-const WARN = /watch|warning|pending|routed|stale|reduced|above|renew|review|open|disput|escalat/i;
-const GOOD = /healthy|compliant|within|submitted|approved|cleared|passed|high|ok\b|accepted|no action/i;
+const BAD = /shortfall|breach|overdue|under-hedged|over-hedged|over limit|rejected|blocked|expired|lapsed|fail|renew now|break\b|reconciliationbreak/i;
+const WARN = /watch|warning|pending|routed|stale|reduced|above|renew|review|open|disput|escalat|partial|awaiting|executing|submitting/i;
+const GOOD = /healthy|compliant|within|submitted|approved|cleared|passed|pass\b|high|ok\b|accepted|no action|validated|executed|matched/i;
+// Every status a proposal can reach after a treasurer approved it (the execution lane moves it on from Approved).
+const APPROVED_PATH = /^(Approved|Validated|ExecutionBlocked|Executing|Executed|PartiallyExecuted|ReconciliationBreak)$/;
+const approvedish = (p) => APPROVED_PATH.test(p.status);
 const tone = (v) => (BAD.test(String(v ?? "")) ? "bad" : WARN.test(String(v ?? "")) ? "warn" : GOOD.test(String(v ?? "")) ? "ok" : "");
 const badge = (v, cls) => `<span class="badge ${cls ?? tone(v)}">${esc(v)}</span>`;
 const pill = badge;
@@ -327,7 +330,7 @@ const pages = {
       const mine = props.filter((p) => p.agent_name === name);
       const last = mine[0];
       return `<div class="agent"><b>${esc(a.icon)} ${esc(a.title)}</b><small>${esc(a.level)} · ${esc(a.mode)}</small>
-        <p>${mine.filter((p) => p.status === "PendingApproval").length} pending · ${mine.filter((p) => p.status === "Approved").length} approved · ${mine.filter((p) => /Rejected|Blocked/.test(p.status)).length} rejected/blocked</p>
+        <p>${mine.filter((p) => p.status === "PendingApproval").length} pending · ${mine.filter(approvedish).length} approved · ${mine.filter((p) => /Rejected|Blocked/.test(p.status)).length} rejected/blocked</p>
         <small>${last ? `Last proposal ${esc(String(last.received_at).slice(0, 16).replace("T", " "))}` : "No proposals yet"}</small>
         <a href="#/${esc(a.route)}">Open →</a></div>`;
     }).join("");
@@ -383,7 +386,7 @@ const pages = {
     main.innerHTML = `${topbar("Approvals", "Agent proposals that passed deterministic policy checks. Your decision is recorded in the ledger with immutable evidence; only then does a deterministic workflow act.", isApprover() ? `<span class="pill ok">Treasury.Approver</span>` : `<span class="pill warn">Read-only access</span>`)}
       <div class="grid g4" id="appr-kpis"></div>
       <div class="filters">
-        <select id="f-status">${["PendingApproval", "Approved", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
+        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
         <select id="f-agent"><option value="">All agents</option>${Object.entries(AGENTS).map(([n, a]) => `<option value="${esc(n)}">${esc(a.title)}</option>`).join("")}</select>
         <select id="f-type"><option value="">All types</option></select>
       </div>
@@ -409,7 +412,7 @@ const pages = {
       all = rows;
       const today = new Date().toISOString().slice(0, 10);
       $("#appr-kpis").innerHTML = kpi("Pending approval", String(everything.filter((p) => p.status === "PendingApproval").length), "awaiting a treasurer", "warn") +
-        kpi("Approved", String(everything.filter((p) => p.status === "Approved").length), `${everything.filter((p) => p.status === "Approved" && day(p.received_at) === today).length} received today`, "neutral") +
+        kpi("Approved", String(everything.filter(approvedish).length), `${everything.filter((p) => ["Executed", "PartiallyExecuted"].includes(p.status)).length} executed · ${everything.filter((p) => approvedish(p) && day(p.received_at) === today).length} received today`, "neutral") +
         kpi("Stopped by policy", String(everything.filter((p) => /PolicyRejected|Blocked/.test(p.status)).length), "deterministic checks, before any human", "neutral") +
         kpi("Agent abstentions", String(everything.filter((p) => p.status === "Abstained").length), "insufficient evidence to propose", "neutral");
       const types = [...new Set(everything.map((p) => p.proposal_type))].sort();
@@ -615,11 +618,11 @@ const pages = {
 
   async governance(main) {
     const [agents, policy, props] = await Promise.all([api("/agents"), api("/policy/checks"), proposals()]);
-    const decided = props.filter((p) => /Approved|Rejected/.test(p.status) && p.status !== "PolicyRejected");
+    const decided = props.filter((p) => approvedish(p) || p.status === "Rejected");
     main.innerHTML = `${topbar("Governance &amp; Audit", "Autonomy boundaries, segregation of duties, the immutable proposal trail and the deterministic policy rules", `<span class="pill">Policy v${esc(policy.version)}</span><span class="pill ok">Agents moving money: 0</span>`)}
       <div class="grid g4">
         ${kpi("Proposals logged", String(props.length), "every agent output, including abstentions", "neutral")}
-        ${kpi("Human decisions", String(decided.length), `${props.filter((p) => p.status === "Approved").length} approved · ${props.filter((p) => p.status === "Rejected").length} rejected`, "neutral")}
+        ${kpi("Human decisions", String(decided.length), `${props.filter(approvedish).length} approved · ${props.filter((p) => p.status === "Rejected").length} rejected`, "neutral")}
         ${kpi("Stopped by policy", String(props.filter((p) => /PolicyRejected|Blocked/.test(p.status)).length), "before reaching a person", "neutral")}
         ${kpi("Policy rules", String(policy.checks.length), "deterministic, versioned, outside the model", "neutral")}
       </div>
@@ -642,6 +645,7 @@ const pages = {
           <select id="g-status"><option value="">All statuses</option>${[...new Set(props.map((p) => p.status))].sort().map((s) => `<option>${esc(s)}</option>`).join("")}</select></div><div id="trail"></div>`)}
         <div class="card" id="g-detail"><h3>Record</h3><p class="muted">Select a proposal to see its policy decisions, cited evidence and approval record.</p></div>
       </div>
+      ${card("Executions &amp; reconciliation", `<p class="muted">Approved Funding and Hedge proposals after deterministic pre-execution checks, the instruction sent to the bank/TMS through the private execution gateway, and the three-way match of the bank confirmation.</p><div id="execs"><p class="muted">Loading&hellip;</p></div>`, "", "spaced")}
       ${card("Deterministic policy rules", table(policy.checks, [
         { key: "ruleId", label: "Rule" }, { key: "appliesTo", label: "Applies to", fmt: (v) => ofList(v).map(esc).join(", ") },
         { key: "check", label: "Check", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }, { key: "failAction", label: "On fail", fmt: (v) => badge(v, /block|reject/i.test(v) ? "bad" : "warn") },
@@ -656,8 +660,43 @@ const pages = {
     $("#g-agent").addEventListener("change", render);
     $("#g-status").addEventListener("change", render);
     render();
+    api("/executions?limit=100").then((rows) => {
+      $("#execs").innerHTML = table(rows, [
+        { key: "execution_id", label: "Execution" }, { key: "proposal_type", label: "Type" },
+        { key: "instruction", label: "Instruction", fmt: (i) => `${esc(i.instrumentType)} ${esc(i.currency)} ${num(i.amount, 0)}` },
+        { key: "instruction", label: "Counterparty", fmt: (i) => esc(i.counterpartyName || i.counterparty) },
+        { key: "bank_reference", label: "Bank ref" }, { key: "status", fmt: (v) => badge(v) },
+        { key: "reconciliation_status", label: "Reconciliation", fmt: (v, r) => (v ? `${badge(v)} <span class="muted">#${esc(r.reconciliation_attempt)}</span>` : "–") },
+        { key: "differences", label: "Differences", fmt: (v) => `<span class="wrap">${diffs(v)}</span>` },
+      ], { onClick: true, empty: "Nothing executed yet. Approve a Funding or Hedge proposal to start the execution lane." });
+      bindRows($("#execs"), rows, (r) => showProposal(r.proposal_id, $("#g-detail")));
+    }).catch((e) => { $("#execs").innerHTML = `<p class="error">${esc(e.message)}</p>`; });
   },
 };
+
+const ts = (v) => esc(String(v ?? "").slice(0, 19).replace("T", " "));
+const diffs = (list) => (list || []).map((d) => `${esc(d.field)}: ${esc(d.instructed)} → ${esc(d.confirmed)}${d.unfilled ? ` (unfilled ${esc(d.unfilled)})` : ""}`).join("; ") || "–";
+
+function executionTrail(p) {
+  const v = p.validation;
+  if (!v) return approvedish(p) ? `<h4>Execution</h4><p class="muted">Awaiting the deterministic pre-execution checks.</p>` : "";
+  const i = p.execution?.instruction || v.instruction || {};
+  const parts = [`<h4>Pre-execution checks ${badge(v.outcome)}</h4>
+    ${table(v.decisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (x) => badge(x) }, { key: "detail", fmt: (x) => `<span class="wrap">${esc(x)}</span>` }], { noScroll: true })}
+    <p class="muted">Checked ${ts(v.checked_at)} · evidence ${esc(v.evidence_uri)}</p>`];
+  if (v.instruction) {
+    parts.push(`<h4>Instruction (built by code, not the agent)</h4><dl class="kv"><dt>Execution</dt><dd>${esc(i.executionId)}</dd><dt>Instrument</dt><dd>${esc(i.instrumentType)}</dd>
+      <dt>Amount</dt><dd>${esc(i.currency)} ${num(i.amount, 2)} (${sek(i.amountSek)})</dd><dt>Counterparty</dt><dd>${esc(i.counterpartyName || i.counterparty)}</dd>
+      <dt>Value date</dt><dd>${esc(i.valueDate)}${i.maturityDate ? ` → ${esc(i.maturityDate)}` : ""}</dd><dt>SHA-256</dt><dd class="wrap">${esc(v.instruction_sha256)}</dd></dl>`);
+  }
+  if (p.execution) {
+    const e = p.execution;
+    parts.push(`<h4>Bank submission ${badge(e.status)}</h4><p>Bank reference <b>${esc(e.bank_reference || "–")}</b> · submitted ${ts(e.submitted_at)}</p>
+      ${table(p.reconciliations, [{ key: "attempt", label: "Check", num: true }, { key: "status", fmt: (x) => badge(x) }, { key: "checked_at", label: "At", fmt: (x) => ts(x) },
+        { key: "differences", label: "Differences", fmt: (x) => `<span class="wrap">${diffs(x)}</span>` }], { noScroll: true, empty: "Waiting for the bank confirmation." })}`);
+  }
+  return parts.join("");
+}
 
 async function showProposal(id, target, asCard = false) {
   target.innerHTML = `${asCard ? `<div class="card spaced">` : ""}<p class="muted">Loading ${esc(id)}&hellip;</p>${asCard ? "</div>" : ""}`;
@@ -672,6 +711,7 @@ async function showProposal(id, target, asCard = false) {
       <h4>Policy decisions</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
       <h4>Evidence cited</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table" }, { key: "recordId", label: "Record" }, { key: "watermark", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
       ${p.approval ? `<h4>Decision</h4><p>${badge(p.approval.decision)} by ${esc(p.approval.approver_pseudonym)} at ${esc(String(p.approval.decided_at).slice(0, 19).replace("T", " "))}</p><p class="muted">Evidence: ${esc(p.approval.evidence_uri)}</p>` : ""}
+      ${executionTrail(p)}
       ${canDecide ? `<h4>Your decision</h4><textarea id="comment" placeholder="Comment (required to reject)"></textarea>
         <div class="actions"><button class="btn primary" id="approve">Approve</button><button class="btn danger" id="reject">Reject</button><span id="msg"></span></div>
         <p class="muted">Approving records your decision and evidence; a deterministic workflow then executes. The agent cannot move money.</p>` : ""}

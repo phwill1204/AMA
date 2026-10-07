@@ -1,0 +1,77 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "description": "Routes a human approval to the deterministic regulatory validator (stage pre-execution). No money moves here.",
+    "triggers": {
+      "When_message_arrives": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "queueName": "approval-requests",
+            "isSessionsEnabled": false,
+            "maxMessageBatchSize": 10
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "serviceProviderId": "/serviceProviders/serviceBus",
+            "operationId": "receiveQueueMessages"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Parse_approval": {
+        "type": "Compose",
+        "inputs": "@json(string(triggerBody()?['contentData']))",
+        "runAfter": {}
+      },
+      "Build_check_request": {
+        "type": "Compose",
+        "inputs": "@setProperty(outputs('Parse_approval'), 'stage', 'pre-execution')",
+        "runAfter": {
+          "Parse_approval": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Send_to_regulatory_checks": {
+        "type": "ServiceProvider",
+        "runAfter": {
+          "Build_check_request": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "parameters": {
+            "entityName": "regulatory-checks",
+            "message": {
+              "contentData": "@{string(outputs('Build_check_request'))}",
+              "contentType": "application/json",
+              "messageId": "@{outputs('Parse_approval')?['proposalId']}-pre-execution",
+              "label": "pre-execution",
+              "userProperties": {
+                "proposalId": "@{outputs('Parse_approval')?['proposalId']}",
+                "correlationId": "@{outputs('Parse_approval')?['proposalId']}"
+              }
+            }
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "serviceProviderId": "/serviceProviders/serviceBus",
+            "operationId": "sendMessage"
+          },
+          "retryPolicy": {
+            "type": "exponential",
+            "count": 6,
+            "interval": "PT15S",
+            "maximumInterval": "PT10M"
+          }
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

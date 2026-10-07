@@ -2,14 +2,16 @@
 
 It creates:
 - the Control API app (v2 tokens), with roles Treasury.Viewer, Treasury.Approver and Treasury.Agent and the delegated scope access_as_user;
-- the Execution app, with the application role Treasury.Execute (used by the execution APIM; the adapter itself comes in task 5);
+- the Execution app, with the application roles Treasury.Execute and Treasury.Confirmations.Read (audience of the
+  execution APIM and the bank/TMS simulator);
 - the treasurer portal SPA, pre-authorised for access_as_user so users see no consent prompt;
 - the SQL admin group sg-treasury-sql-admins-pov (members: the signed-in user and, once it exists, the migrator identity).
 
 It assigns:
 - the signed-in user: Treasury.Viewer and Treasury.Approver;
 - id-treasury-agents-pov-swc: Treasury.Agent;
-- id-treasury-execution-adapter-pov-swc: Treasury.Execute.
+- id-treasury-execution-adapter-pov-swc: Treasury.Execute;
+- id-treasury-reconciliation-pov-swc: Treasury.Confirmations.Read.
 
 Re-run it after infra/apps.bicep has created id-treasury-migrator-pov-swc, so the migrator joins the SQL admin group.
 Usage: python scripts/setup_entra_apps.py [--portal-redirect-uri URL]
@@ -42,7 +44,12 @@ API_ROLES = [
     ("Treasury.Approver", "Treasury approver", "Approve or reject agent proposals (human only).", ["User"]),
     ("Treasury.Agent", "Treasury agent", "Read allow-listed Gold products for an agent run.", ["Application"]),
 ]
-EXEC_ROLES = [("Treasury.Execute", "Treasury execute", "Call the execution APIM for approved actions.", ["Application"])]
+EXEC_ROLES = [
+    ("Treasury.Execute", "Treasury execute", "Submit approved, validated instructions through the execution APIM.",
+     ["Application"]),
+    ("Treasury.Confirmations.Read", "Treasury confirmations reader",
+     "Read bank/TMS confirmations through the execution APIM (reconciliation only).", ["Application"]),
+]
 
 
 def stable_id(name: str) -> str:
@@ -172,7 +179,8 @@ def main() -> int:
     assign_role(client, api_sp, me["id"], "Treasury.Viewer", me["userPrincipalName"])
     assign_role(client, api_sp, me["id"], "Treasury.Approver", me["userPrincipalName"])
     for identity, sp, role in (("id-treasury-agents-pov-swc", api_sp, "Treasury.Agent"),
-                               ("id-treasury-execution-adapter-pov-swc", exec_sp, "Treasury.Execute")):
+                               ("id-treasury-execution-adapter-pov-swc", exec_sp, "Treasury.Execute"),
+                               ("id-treasury-reconciliation-pov-swc", exec_sp, "Treasury.Confirmations.Read")):
         principal = identity_principal(client, subscription, identity)
         if principal:
             assign_role(client, sp, principal, role, identity)

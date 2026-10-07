@@ -146,7 +146,8 @@ module search 'modules/search.bicep' = {
   }
 }
 
-// Runtime/staging data: policy corpus, staged inputs and agent artefacts. Agents can read, not write.
+// Runtime/staging data: policy corpus, staged inputs, agent artefacts and the bank/TMS simulator's instruction store.
+// Agents can read, not write.
 module runtimeStorage 'modules/storage.bicep' = {
   name: 'treasury-storage-runtime'
   scope: rgData
@@ -159,6 +160,7 @@ module runtimeStorage 'modules/storage.bicep' = {
       'policy-corpus'
       'staging'
       'agent-artefacts'
+      'bank-simulator'
     ]
     privateEndpointSubnetId: privateEndpointSubnetId
     blobPrivateDnsZoneId: dnsZoneId('privatelink.blob.${environment().suffixes.storage}')
@@ -249,7 +251,8 @@ module serviceBus 'modules/servicebus.bicep' = {
       }
       {
         name: 'execution-results'
-        senders: [idExecutionAdapter.properties.principalId]
+        // The workflow re-schedules confirmation checks while the bank has not yet confirmed.
+        senders: [idExecutionAdapter.properties.principalId, idWorkflow.properties.principalId]
         receivers: [idReconciliation.properties.principalId]
       }
       {

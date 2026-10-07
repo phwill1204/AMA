@@ -1,0 +1,20 @@
+{
+  "serviceProviderConnections": {
+    "serviceBus": {
+      "displayName": "Treasury Service Bus (workflow managed identity)",
+      "parameterSetName": "ManagedServiceIdentity",
+      "parameterValues": {
+        "fullyQualifiedNamespace": "@appsetting('serviceBus_fullyQualifiedNamespace')",
+        "authProvider": {
+          "type": "ManagedServiceIdentity",
+          "managedIdentityType": "UserAssigned",
+          "clientId": "@appsetting('WORKFLOW_IDENTITY_CLIENT_ID')"
+        }
+      },
+      "serviceProvider": {
+        "id": "/serviceProviders/serviceBus"
+      }
+    }
+  },
+  "managedApiConnections": {}
+}

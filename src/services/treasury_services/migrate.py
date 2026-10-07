@@ -18,7 +18,8 @@ from .config import settings
 log = logging.getLogger("treasury.migrate")
 SQL_DIR = pathlib.Path(__file__).resolve().parent / "sql"
 _NAME = re.compile(r"^[A-Za-z0-9-]{3,128}$")
-_ROLES = {"treasury_policy_engine", "treasury_control_api"}
+_ROLES = {"treasury_policy_engine", "treasury_control_api", "treasury_regulatory_validator",
+          "treasury_execution_adapter", "treasury_reconciliation"}
 
 
 def batches(script: str) -> list[str]:

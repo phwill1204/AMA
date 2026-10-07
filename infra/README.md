@@ -10,7 +10,8 @@ Bicep infrastructure as code for the PoV. Everything targets a single subscripti
 | `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, AI Search, Container Registry Premium (public access disabled; `registryAllowedIpRanges` defaults to empty) and an internal zone-redundant Container Apps environment. All use private endpoints and need no public IP. Defaults are production; `searchReplicaCount` defaults to 3 |
 | `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and the Agent Service Standard setup with network injection into `snet-foundry-agents`, a zone-redundant Cosmos DB thread store, ZRS agent storage, AI Search connections and the capability host (ADR 0008; `modules\foundry`, `cosmos`, `storage`). `agentNetworkInjection` defaults to `true`; `false` is a recorded PoV fallback only |
 | `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 23:00 UK time nightly; managed identity with Contributor on the capacity only |
-| `apps.bicep` | Subscription | Task 4 apps. Deploys the `control-api`, `agent-runner` (internal), `policy-engine` (no ingress) and `portal` Container Apps, plus the manual job `caj-treasury-sql-migrator`, all from one `treasury-services` image. Also deploys two zone-redundant APIM Standard v2 gateways, each with a private endpoint and outbound VNet integration: the agent gateway (`/treasury` with Entra JWT validation; `/portal`) and the execution gateway (`/execution`, which needs the `Treasury.Execute` role and returns 503 until task 5). Plus the portal and migrator identities, AcrPull and Monitoring Metrics Publisher. Defaults are production: 2 APIM units, public access disabled, 2 replicas |
+| `apps.bicep` | Subscription | Task 4 apps. Deploys the `control-api`, `agent-runner` (internal), `policy-engine` (no ingress) and `portal` Container Apps, plus the manual job `caj-treasury-sql-migrator`, all from one `treasury-services` image. Also deploys two zone-redundant APIM Standard v2 gateways, each with a private endpoint and outbound VNet integration: the agent gateway (`/treasury` with Entra JWT validation; `/portal`) and the execution gateway (`/execution`: `POST /instructions` needs `Treasury.Execute`, `GET /instructions/{id}` needs `Treasury.Execute` or `Treasury.Confirmations.Read`; agent identities are denied). Task 5 adds the execution lane: `regulatory-validator`, `execution-adapter` and `reconciliation` (no ingress, Service Bus workers) and `bank-simulator` (VNet-only ingress, the execution gateway's backend in the PoV). Plus the portal, migrator and bank-simulator identities, AcrPull, Monitoring Metrics Publisher and container-scoped blob access. Defaults are production: 2 APIM units, public access disabled, 2 replicas |
+| `workflows.bicep` | Subscription | Task 5 orchestration: Logic Apps Standard (`modules\logic-app.bicep`) on a WS1 plan in `snet-logic-apps`, with the user-assigned workflow identity, private runtime storage (blob/file/queue/table private endpoints) and a managed-identity Service Bus connection. Hosts `src\workflows`. Defaults are production: 3 instances, zone redundant, site public access disabled |
 
 Deploy (after selecting the subscription):
 
@@ -56,6 +57,18 @@ az deployment sub create --location swedencentral --template-file infra\apps.bic
 ```
 
 After the first deployment, re-run `scripts\setup_entra_apps.py` so the migrator identity joins the SQL admin group. Then start the schema migration with `az containerapp job start -g rg-treasury-control-pov-swc -n caj-treasury-sql-migrator`. The control-api identity also needs Viewer on the Gold Fabric workspace.
+
+### Execution lane (task 5)
+
+Re-run `scripts\setup_entra_apps.py` (adds the `Treasury.Execute` and `Treasury.Confirmations.Read` roles), redeploy `data-services.bicep` (bank-simulator container, workflow sender role), rebuild the image and redeploy `apps.bicep`, then run the migrator job again for `002_execution.sql`. The regulatory-validator identity also needs Viewer on the Gold Fabric workspace. Then deploy the workflows in two passes:
+
+```powershell
+az deployment sub create --location swedencentral --template-file infra\workflows.bicep --name treasury-workflows `
+  --parameters planCapacity=1 zoneRedundant=false sitePublicNetworkAccess=Enabled
+Compress-Archive -Path src\workflows\* -DestinationPath $env:TEMP\workflows.zip -Force
+az logicapp deployment source config-zip -g rg-treasury-control-pov-swc -n <logic-app> --src $env:TEMP\workflows.zip
+# Second pass: repeat the deployment with sitePublicNetworkAccess=Disabled.
+```
 
 The remaining modules (control plane, integration, governance) go in `infra\modules\`, with one `.bicepparam` file per environment.
 

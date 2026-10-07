@@ -101,7 +101,14 @@ def proposal(proposal_id: str, caller: Caller = Depends(require_roles(*PEOPLE)))
     found = ledger.get_proposal(proposal_id)
     if found is None:
         raise HTTPException(status_code=404, detail="Proposal not found.")
+    found.update(ledger.get_execution_trail(proposal_id))
     return found
+
+
+@app.get("/executions")
+def executions(limit: int = Query(default=100, ge=1, le=500),
+               caller: Caller = Depends(require_roles(*PEOPLE))) -> list[dict]:
+    return ledger.list_executions(limit)
 
 
 @app.post("/proposals/{proposal_id}/decision")

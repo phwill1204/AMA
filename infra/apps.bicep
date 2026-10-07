@@ -5,7 +5,12 @@
 //                     --> agent APIM /treasury --> ca-treasury-control-api (JWT + roles, Gold, proposals, approvals)
 //   control-api --> ca-treasury-agent-runner (internal) --> Foundry agents; tools call back through agent APIM /treasury
 //   agent-runner --> Service Bus agent-proposals --> ca-treasury-policy-engine --> ledger + approval-requests
-//   Execution APIM /execution accepts only tokens with Treasury.Execute (execution adapter, task 5); agents are refused.
+//   Execution lane (task 5), started only by a human approval:
+//     approval-requests --> Logic App wf-approval --> regulatory-checks --> ca-treasury-regulatory-validator (Gold re-check)
+//     regulatory-results --> wf-validation-result (Pass only) --> execution-requests --> ca-treasury-execution-adapter
+//     adapter --> execution APIM /execution (Treasury.Execute) --> ca-treasury-bank-simulator (stands in for the bank/TMS)
+//     execution-results --> ca-treasury-reconciliation --> execution APIM (Confirmations.Read) --> reconciliation-events
+//     reconciliation-events --> wf-reconciliation (re-check until confirmed or broken). Agents never reach this lane.
 //
 // The APIMs live in Sweden Central; the Container Apps environment region follows data-services.bicep.
 targetScope = 'subscription'
@@ -100,6 +105,8 @@ var sqlServerFqdn = 'sql-treasury-pov-${suffix}${environment().suffixes.sqlServe
 var sqlDatabase = 'sqldb-treasury-ledger'
 var serviceBusFqdn = 'sb-treasury-pov-${suffix}.servicebus.windows.net'
 var auditBlobEndpoint = 'https://sttrsyaud${suffix}.blob.${environment().suffixes.storage}/'
+var runtimeStorageName = 'sttrsyrt${suffix}'
+var runtimeBlobEndpoint = 'https://${runtimeStorageName}.blob.${environment().suffixes.storage}/'
 var foundryProjectEndpoint = 'https://aif-treasury-pov-${suffix}.services.ai.azure.com/api/projects/proj-treasury-agents'
 var logAnalyticsWorkspaceId = resourceId(subscription().subscriptionId, 'rg-treasury-observability-pov-swc', 'Microsoft.OperationalInsights/workspaces', 'law-treasury-pov-swc')
 
@@ -110,6 +117,8 @@ var defaultDomain = containerAppsEnv.properties.defaultDomain
 var controlApiUrl = 'https://ca-treasury-control-api.${defaultDomain}'
 var portalUrl = 'https://ca-treasury-portal.${defaultDomain}'
 var agentRunnerUrl = 'https://ca-treasury-agent-runner.internal.${defaultDomain}'
+var bankSimulatorUrl = 'https://ca-treasury-bank-simulator.${defaultDomain}'
+var executionGatewayUrl = 'https://${executionApimName}.azure-api.net/execution'
 
 resource rgControl 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
   name: 'rg-treasury-control-pov-swc'
@@ -125,6 +134,10 @@ resource rgIntegration 'Microsoft.Resources/resourceGroups@2024-03-01' existing 
 
 resource rgObservability 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
   name: 'rg-treasury-observability-pov-swc'
+}
+
+resource rgData 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
+  name: 'rg-treasury-data-pov-swc'
 }
 
 resource containerAppsEnv 'Microsoft.App/managedEnvironments@2025-07-01' existing = {
@@ -152,7 +165,27 @@ resource idPolicyEngine 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-0
   name: 'id-treasury-policy-engine-pov-swc'
 }
 
-// Portal host and SQL migrator get their own identities: neither may act as another service.
+resource idRegulatoryValidator 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  scope: rgSecurity
+  name: 'id-treasury-regulatory-validator-pov-swc'
+}
+
+resource idExecutionAdapter 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  scope: rgSecurity
+  name: 'id-treasury-execution-adapter-pov-swc'
+}
+
+resource idReconciliation 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  scope: rgSecurity
+  name: 'id-treasury-reconciliation-pov-swc'
+}
+
+resource idWorkflow 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  scope: rgSecurity
+  name: 'id-treasury-workflow-pov-swc'
+}
+
+// Portal host, SQL migrator and bank simulator get their own identities: none may act as another service.
 module appIdentities 'modules/user-identities.bicep' = {
   name: 'treasury-app-identities'
   scope: rgSecurity
@@ -162,12 +195,14 @@ module appIdentities 'modules/user-identities.bicep' = {
     names: [
       'id-treasury-portal-pov-swc'
       'id-treasury-migrator-pov-swc'
+      'id-treasury-bank-simulator-pov-swc'
     ]
   }
 }
 
 var idPortal = appIdentities.outputs.identities[0]
 var idMigrator = appIdentities.outputs.identities[1]
+var idBankSimulator = appIdentities.outputs.identities[2]
 
 module registryPull 'modules/app-role-assignments.bicep' = {
   name: 'treasury-app-acrpull'
@@ -178,6 +213,20 @@ module registryPull 'modules/app-role-assignments.bicep' = {
     principalIds: [
       idPortal.principalId
       idMigrator.principalId
+      idBankSimulator.principalId
+    ]
+  }
+}
+
+// The simulator keeps the instructions it has received in one runtime-storage container; it can touch nothing else.
+module simulatorStore 'modules/app-role-assignments.bicep' = {
+  name: 'treasury-app-simulator-store'
+  scope: rgData
+  params: {
+    target: 'blobContainer'
+    resourceName: '${runtimeStorageName}/bank-simulator'
+    principalIds: [
+      idBankSimulator.principalId
     ]
   }
 }
@@ -194,6 +243,11 @@ module telemetryPublishers 'modules/app-role-assignments.bicep' = {
       idPolicyEngine.properties.principalId
       idPortal.principalId
       idMigrator.principalId
+      idRegulatoryValidator.properties.principalId
+      idExecutionAdapter.properties.principalId
+      idReconciliation.properties.principalId
+      idBankSimulator.principalId
+      idWorkflow.properties.principalId
     ]
   }
 }
@@ -313,6 +367,123 @@ module portal 'modules/container-app.bicep' = {
   }
 }
 
+// ---------- Execution lane (task 5) ----------
+
+// Re-checks an approved proposal against current Gold data and builds the instruction. Reads Gold (Fabric workspace
+// Viewer, granted by scripts) and the ledger; never calls the bank.
+module regulatoryValidator 'modules/container-app.bicep' = {
+  name: 'treasury-ca-regulatory-validator'
+  scope: rgControl
+  dependsOn: [telemetryPublishers]
+  params: {
+    name: 'ca-treasury-regulatory-validator'
+    location: containerAppsLocation
+    tags: union(tags, { workload: 'regulatory-validator' })
+    environmentId: containerAppsEnv.id
+    identityId: idRegulatoryValidator.id
+    registryLoginServer: registryLoginServer
+    image: image
+    ingressMode: 'none'
+    minReplicas: minReplicas
+    env: concat(commonEnv, [
+      { name: 'SERVICE', value: 'regulatory_validator' }
+      { name: 'AZURE_CLIENT_ID', value: idRegulatoryValidator.properties.clientId }
+      { name: 'SQL_SERVER', value: sqlServerFqdn }
+      { name: 'SQL_DATABASE', value: sqlDatabase }
+      { name: 'GOLD_SQL_SERVER', value: goldSqlServer }
+      { name: 'SERVICEBUS_FQDN', value: serviceBusFqdn }
+      { name: 'AUDIT_BLOB_ENDPOINT', value: auditBlobEndpoint }
+      { name: 'MAX_DATA_AGE_HOURS', value: string(maxDataAgeHours) }
+      { name: 'REQUIRE_DISTINCT_APPROVER', value: string(requireDistinctApprover) }
+    ])
+  }
+}
+
+// The only identity holding Treasury.Execute. Sends the validated instruction (and nothing else) to the execution APIM.
+module executionAdapter 'modules/container-app.bicep' = {
+  name: 'treasury-ca-execution-adapter'
+  scope: rgControl
+  dependsOn: [telemetryPublishers]
+  params: {
+    name: 'ca-treasury-execution-adapter'
+    location: containerAppsLocation
+    tags: union(tags, { workload: 'execution-adapter' })
+    environmentId: containerAppsEnv.id
+    identityId: idExecutionAdapter.id
+    registryLoginServer: registryLoginServer
+    image: image
+    ingressMode: 'none'
+    minReplicas: minReplicas
+    env: concat(commonEnv, [
+      { name: 'SERVICE', value: 'execution_adapter' }
+      { name: 'AZURE_CLIENT_ID', value: idExecutionAdapter.properties.clientId }
+      { name: 'SQL_SERVER', value: sqlServerFqdn }
+      { name: 'SQL_DATABASE', value: sqlDatabase }
+      { name: 'SERVICEBUS_FQDN', value: serviceBusFqdn }
+      { name: 'AUDIT_BLOB_ENDPOINT', value: auditBlobEndpoint }
+      { name: 'EXECUTION_GATEWAY_URL', value: executionGatewayUrl }
+      { name: 'EXECUTION_API_CLIENT_ID', value: executionApiClientId }
+    ])
+  }
+}
+
+// Reads bank confirmations (Treasury.Confirmations.Read) and matches them three ways against the ledger.
+module reconciliation 'modules/container-app.bicep' = {
+  name: 'treasury-ca-reconciliation'
+  scope: rgControl
+  dependsOn: [telemetryPublishers]
+  params: {
+    name: 'ca-treasury-reconciliation'
+    location: containerAppsLocation
+    tags: union(tags, { workload: 'reconciliation' })
+    environmentId: containerAppsEnv.id
+    identityId: idReconciliation.id
+    registryLoginServer: registryLoginServer
+    image: image
+    ingressMode: 'none'
+    minReplicas: minReplicas
+    env: concat(commonEnv, [
+      { name: 'SERVICE', value: 'reconciliation' }
+      { name: 'AZURE_CLIENT_ID', value: idReconciliation.properties.clientId }
+      { name: 'SQL_SERVER', value: sqlServerFqdn }
+      { name: 'SQL_DATABASE', value: sqlDatabase }
+      { name: 'SERVICEBUS_FQDN', value: serviceBusFqdn }
+      { name: 'AUDIT_BLOB_ENDPOINT', value: auditBlobEndpoint }
+      { name: 'EXECUTION_GATEWAY_URL', value: executionGatewayUrl }
+      { name: 'EXECUTION_API_CLIENT_ID', value: executionApiClientId }
+    ])
+  }
+}
+
+// Stands in for the bank/TMS. Reached only through the execution APIM (vnet ingress, no public endpoint); it validates
+// tokens for the execution API itself, so API_CLIENT_ID is the execution app registration.
+module bankSimulator 'modules/container-app.bicep' = {
+  name: 'treasury-ca-bank-simulator'
+  scope: rgControl
+  dependsOn: [registryPull, telemetryPublishers, simulatorStore]
+  params: {
+    name: 'ca-treasury-bank-simulator'
+    location: containerAppsLocation
+    tags: union(tags, { workload: 'bank-simulator' })
+    environmentId: containerAppsEnv.id
+    identityId: idBankSimulator.id
+    registryLoginServer: registryLoginServer
+    image: image
+    ingressMode: 'vnet'
+    minReplicas: minReplicas
+    cpu: '0.25'
+    memory: '0.5Gi'
+    env: [
+      { name: 'TENANT_ID', value: tenantId }
+      { name: 'API_CLIENT_ID', value: executionApiClientId }
+      { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
+      { name: 'SERVICE', value: 'bank_simulator' }
+      { name: 'AZURE_CLIENT_ID', value: idBankSimulator.clientId }
+      { name: 'RUNTIME_BLOB_ENDPOINT', value: runtimeBlobEndpoint }
+    ]
+  }
+}
+
 // Applies sql/001_ledger.sql and creates the contained users for the service identities. The migrator identity must be
 // a member of the SQL administrators group (scripts/setup_entra_apps.py). Start it manually after each schema change.
 module migratorJob 'modules/container-app-job.bicep' = {
@@ -338,7 +509,7 @@ module migratorJob 'modules/container-app-job.bicep' = {
       { name: 'SQL_DATABASE', value: sqlDatabase }
       {
         name: 'SQL_USERS'
-        value: 'id-treasury-control-api-pov-swc|${idControlApi.properties.clientId}|treasury_control_api;id-treasury-policy-engine-pov-swc|${idPolicyEngine.properties.clientId}|treasury_policy_engine'
+        value: 'id-treasury-control-api-pov-swc|${idControlApi.properties.clientId}|treasury_control_api;id-treasury-policy-engine-pov-swc|${idPolicyEngine.properties.clientId}|treasury_policy_engine;id-treasury-regulatory-validator-pov-swc|${idRegulatoryValidator.properties.clientId}|treasury_regulatory_validator;id-treasury-execution-adapter-pov-swc|${idExecutionAdapter.properties.clientId}|treasury_execution_adapter;id-treasury-reconciliation-pov-swc|${idReconciliation.properties.clientId}|treasury_reconciliation'
       }
     ])
   }
@@ -352,7 +523,13 @@ var publicAddresses = join(map(apimAllowedClientIps, ip => '<address>${ip}</addr
 var agentIpFilter = agentApimIpFilterEnabled ? '<ip-filter action="allow">${privateRange}${publicAddresses}</ip-filter>' : ''
 var ipFilterServicePolicy = '<policies><inbound>${agentIpFilter}</inbound><backend><forward-request /></backend><outbound /><on-error /></policies>'
 
-func aadTokenPolicy(tenant string, clientId string, requiredRole string) string => '<validate-azure-ad-token tenant-id="${tenant}" header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized"><audiences><audience>api://${clientId}</audience><audience>${clientId}</audience></audiences>${empty(requiredRole) ? '' : '<required-claims><claim name="roles" match="any"><value>${requiredRole}</value></claim></required-claims>'}</validate-azure-ad-token>'
+var anyRole = []
+var executionRoles = [
+  'Treasury.Execute'
+  'Treasury.Confirmations.Read'
+]
+
+func aadTokenPolicy(tenant string, clientId string, requiredRoles string[]) string => '<validate-azure-ad-token tenant-id="${tenant}" header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized"><audiences><audience>api://${clientId}</audience><audience>${clientId}</audience></audiences>${empty(requiredRoles) ? '' : '<required-claims><claim name="roles" match="any">${join(map(requiredRoles, r => '<value>${r}</value>'), '')}</claim></required-claims>'}</validate-azure-ad-token>'
 
 module agentApim 'modules/apim.bicep' = {
   name: 'treasury-apim-agent'
@@ -384,7 +561,7 @@ module treasuryApi 'modules/apim-api.bicep' = {
     displayName: 'Treasury control API'
     path: 'treasury'
     serviceUrl: controlApiUrl
-    policyXml: '<policies><inbound><base />${aadTokenPolicy(tenantId, apiClientId, '')}<rate-limit-by-key calls="300" renewal-period="60" counter-key="@(context.Request.IpAddress)" /></inbound><backend><forward-request timeout="240" /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+    policyXml: '<policies><inbound><base />${aadTokenPolicy(tenantId, apiClientId, anyRole)}<rate-limit-by-key calls="300" renewal-period="60" counter-key="@(context.Request.IpAddress)" /></inbound><backend><forward-request timeout="240" /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
   }
 }
 
@@ -424,8 +601,9 @@ module executionApim 'modules/apim.bicep' = {
   }
 }
 
-// Only Treasury.Execute (the execution adapter identity) gets past the token check. The bank/TMS simulator arrives in
-// task 5; until then an authorised call gets 503, and any other token (including the agents identity) gets 401.
+// Only the execution adapter (Treasury.Execute) and reconciliation (Treasury.Confirmations.Read) get past the token
+// check; any other token, including the agents identity, gets 401. The simulator re-checks the role per operation, so
+// a confirmations reader cannot submit an instruction. In production the backend is the bank/TMS connectivity endpoint.
 module executionApi 'modules/apim-api.bicep' = {
   name: 'treasury-apim-execution-api'
   scope: rgIntegration
@@ -434,13 +612,16 @@ module executionApi 'modules/apim-api.bicep' = {
     apiName: 'execution'
     displayName: 'Treasury execution'
     path: 'execution'
-    policyXml: '<policies><inbound><base />${aadTokenPolicy(tenantId, executionApiClientId, 'Treasury.Execute')}<return-response><set-status code="503" reason="Service Unavailable" /><set-header name="Content-Type" exists-action="override"><value>application/json</value></set-header><set-body>{"error":"execution simulator not deployed (task 5)"}</set-body></return-response></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+    serviceUrl: bankSimulatorUrl
+    policyXml: '<policies><inbound><base />${aadTokenPolicy(tenantId, executionApiClientId, executionRoles)}<rate-limit-by-key calls="120" renewal-period="60" counter-key="@(context.Request.IpAddress)" /></inbound><backend><forward-request timeout="60" /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
   }
 }
 
 output portalUrl string = '${agentGatewayUrl}/portal/'
 output treasuryApiUrl string = '${agentGatewayUrl}/treasury'
-output executionGatewayUrl string = 'https://${executionApimName}.azure-api.net/execution'
+output executionGatewayUrl string = executionGatewayUrl
+output bankSimulatorFqdn string = bankSimulator.outputs.fqdn
+output workflowIdentityClientId string = idWorkflow.properties.clientId
 output controlApiFqdn string = controlApi.outputs.fqdn
 output agentRunnerFqdn string = agentRunner.outputs.fqdn
 output portalFqdn string = portal.outputs.fqdn

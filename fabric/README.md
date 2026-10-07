@@ -66,7 +66,23 @@ Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
 2. Run `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV. Regions are processed sequentially to suit F2.
 3. `python scripts\apply_gold_warehouse_views.py` applies `sql/wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks the row counts.
 4. `python scripts\deploy_fabric_semantic_layer.py` deploys the Direct Lake semantic model `sm_treasury_gold` and the report `rpt_treasury_control_tower` (pages: Liquidity, FX and counterparty, Controls, Forecast accuracy).
-5. Pause `fctreasurypovswc` when you are not demoing.
+5. `python scripts\deploy_fabric_reporting.py --viewer <upn> ...` publishes the report-only workspace that the portal embeds (see below).
+6. Pause `fctreasurypovswc` when you are not demoing.
+
+## Report-only workspace for business users
+
+Portal users such as the Treasurer (Anna, `Treasury.Approver`) and read-only viewers (Erik, `Treasury.Viewer`) must see the control tower but must not query Gold. A Fabric workspace role applies to every item in the workspace, and a Direct Lake model reads Gold with each viewer's own identity. Giving those users Viewer on Treasury-Gold-PoV would therefore also give them SQL endpoint read access to every Gold table. So the portal embeds a copy in a separate workspace:
+
+| Item | Detail |
+|---|---|
+| Workspace `Treasury-Reporting-PoV` | On `fctreasurypovswc`. Its only role assignment for users is Viewer to the Entra group `sg-treasury-report-viewers-pov` (Anna and Erik). |
+| `sm_treasury_reporting` | An Import-mode copy of `sm_treasury_gold` with the same tables, relationships and measures. Viewers query the imported copy, never Gold. |
+| `conn-treasury-gold-sql-reporting-pov` | A shareable cloud SQL connection to the `lh_treasury_gold` SQL endpoint, authenticated as the **workspace identity** of Treasury-Reporting-PoV. That identity, not any person, holds Viewer on Treasury-Gold-PoV. |
+| `rpt_treasury_control_tower` | The same four-page report, bound to the import model. Its ID is `reporting.report.id` in `deployment-manifest.json`, and that ID is the portal's `powerBiReportId`. |
+
+Licensing: F2 is below F64, so each report viewer needs Power BI Pro. In the PoV tenant, Anna and Erik have Microsoft 365 E5 with only the Power BI Pro plan (`BI_AZURE_P2`) enabled. On F64 or larger, users with only a free licence can view.
+
+Refresh: Gold is a static synthetic snapshot, so the script runs one full refresh. In production, the Gold pipeline triggers a refresh of `sm_treasury_reporting` after each publish. Row-level security on the import model (for example by region) is the next tightening step.
 
 ## Redeploying
 

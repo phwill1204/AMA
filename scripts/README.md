@@ -13,6 +13,7 @@ Run all scripts from the repository root.
 | `deploy_fabric_medallion.py` | Idempotently deploys the Fabric workspaces, lakehouses, warehouse, notebooks and pipelines. Uses `--verify-only` to check without changing anything. Never moves data |
 | `apply_gold_warehouse_views.py` | Refreshes the Gold SQL endpoint metadata, applies `fabric\sql\wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks each view's row count against its Gold table. Use `--verify-only` to check without changing anything. Requires `mssql-python` |
 | `deploy_fabric_semantic_layer.py` | Idempotently deploys the Direct Lake semantic model `sm_treasury_gold` and the four-page report `rpt_treasury_control_tower`, refreshes the model and checks that every measure returns a value |
+| `deploy_fabric_reporting.py` | Publishes the report-only workspace `Treasury-Reporting-PoV`: an Import copy of the model refreshed through a workspace-identity cloud connection, the same report, and Viewer for `sg-treasury-report-viewers-pov` (members come from `--viewer`). Business users see the report without Gold access. |
 
 ```powershell
 pip install -r requirements.txt

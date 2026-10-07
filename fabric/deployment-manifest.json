@@ -115,5 +115,22 @@
       "type": "Report",
       "semanticModel": "sm_treasury_gold"
     }
+  },
+  "reporting": {
+    "workspace": {
+      "name": "Treasury-Reporting-PoV",
+      "id": "ff6704c3-d916-4561-af87-ec406d82ad32"
+    },
+    "semanticModel": {
+      "name": "sm_treasury_reporting",
+      "id": "96fbdabb-698c-4ea7-af57-af98127dfcdc",
+      "mode": "Import"
+    },
+    "report": {
+      "name": "rpt_treasury_control_tower",
+      "id": "44476e6d-d134-45bb-81c0-6edacd3a794f"
+    },
+    "connection": "conn-treasury-gold-sql-reporting-pov",
+    "viewerGroup": "sg-treasury-report-viewers-pov"
   }
 }

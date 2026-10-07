@@ -51,7 +51,7 @@ Then deploy the apps. The PoV values are recorded in section 6.5.1 of the deploy
 ```powershell
 az deployment sub create --location swedencentral --template-file infra\apps.bicep --name treasury-apps `
   --parameters imageTag=<git-sha> apiClientId=<api-app-id> executionApiClientId=<execution-app-id> spaClientId=<spa-app-id> `
-               goldSqlServer=<warehouse-sql-endpoint> powerBiReportId=<report-id> apimPublisherEmail=<email> `
+               goldSqlServer=<warehouse-sql-endpoint> powerBiReportId=<reporting.report.id from fabric/deployment-manifest.json> apimPublisherEmail=<email> `
                executionApimPublicNetworkAccess=Enabled
 # Second pass, after the private endpoints exist: repeat with executionApimPublicNetworkAccess=Disabled.
 ```

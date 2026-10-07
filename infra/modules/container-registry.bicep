@@ -14,9 +14,12 @@ param registryPrivateDnsZoneId string
 @description('Public IPv4 ranges allowed to push images. Production: empty (fully private; builds run inside the network). PoV only: an operator IP while images are pushed (deployment plan 6.5.1).')
 param allowedIpRanges array = []
 
+@description('Let ACR Tasks (az acr build) reach the network-restricted registry through the trusted-services path. Production: false (images are built by agents inside the network). PoV only: true, because there is no in-network build agent (deployment plan 6.5.1).')
+param allowTrustedTasks bool = false
+
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 
-resource registry 'Microsoft.ContainerRegistry/registries@2023-11-01-preview' = {
+resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
   name: registryName
   location: location
   tags: tags
@@ -28,6 +31,7 @@ resource registry 'Microsoft.ContainerRegistry/registries@2023-11-01-preview' = 
     anonymousPullEnabled: false
     publicNetworkAccess: empty(allowedIpRanges) ? 'Disabled' : 'Enabled'
     networkRuleBypassOptions: 'AzureServices'
+    networkRuleBypassAllowedForTasks: allowTrustedTasks
     networkRuleSet: {
       defaultAction: 'Deny'
       ipRules: [

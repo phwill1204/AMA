@@ -1,8 +1,9 @@
 # One image for every treasury service. Build context is src/ so agent instructions, the proposal schema and the
-# policy catalogue ship inside the image:  az acr build -r <acr> -t treasury-services:<tag> -f services/Dockerfile src
+# policy catalogue ship inside the image. Registry public access is disabled, so build with the identity-based ACR task
+# (infra/README.md):  az acr task run -r <acr> -n build-treasury-services -c src --set tag=<tag>
 # Pick the service at run time with SERVICE=control_api | agent_runner | policy_engine | portal_app,
 # or run the SQL migrator job with:  python -m treasury_services.migrate
-FROM mcr.microsoft.com/mirror/docker/library/python:3.12-slim
+FROM docker.io/library/python:3.12-slim-bookworm
 
 # Runtime libraries for the ODBC driver bundled with mssql-python (Entra token authentication).
 RUN apt-get update \

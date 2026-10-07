@@ -46,6 +46,9 @@ param containerAppsLocation string = 'swedencentral'
 @description('Public IPv4 ranges allowed to push to Container Registry. Production: empty (fully private). PoV only: an operator IP while images are pushed (deployment plan 6.5.1).')
 param registryAllowedIpRanges array = []
 
+@description('Allow ACR Tasks (az acr build) through the trusted-services path. Production: false. PoV only: true (deployment plan 6.5.1).')
+param registryAllowTrustedTasks bool = false
+
 var remoteContainerApps = containerAppsLocation != location
 var containerAppsRegionCode = remoteContainerApps ? 'noe' : 'swc'
 
@@ -279,6 +282,7 @@ module registry 'modules/container-registry.bicep' = {
     privateEndpointSubnetId: privateEndpointSubnetId
     registryPrivateDnsZoneId: dnsZoneId('privatelink.azurecr.io')
     allowedIpRanges: registryAllowedIpRanges
+    allowTrustedTasks: registryAllowTrustedTasks
     pullPrincipalIds: [
       idAgents.properties.principalId
       idControlApi.properties.principalId

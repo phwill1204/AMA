@@ -10,6 +10,7 @@ Bicep infrastructure as code for the PoV. Everything targets a single subscripti
 | `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, AI Search, Container Registry Premium (public access disabled; `registryAllowedIpRanges` defaults to empty) and an internal zone-redundant Container Apps environment. All use private endpoints and need no public IP. Defaults are production; `searchReplicaCount` defaults to 3 |
 | `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and the Agent Service Standard setup with network injection into `snet-foundry-agents`, a zone-redundant Cosmos DB thread store, ZRS agent storage, AI Search connections and the capability host (ADR 0008; `modules\foundry`, `cosmos`, `storage`). `agentNetworkInjection` defaults to `true`; `false` is a recorded PoV fallback only |
 | `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 23:00 UK time nightly; managed identity with Contributor on the capacity only |
+| `apps.bicep` | Subscription | Task 4 apps. Deploys the `control-api`, `agent-runner` (internal), `policy-engine` (no ingress) and `portal` Container Apps, plus the manual job `caj-treasury-sql-migrator`, all from one `treasury-services` image. Also deploys two zone-redundant APIM Standard v2 gateways, each with a private endpoint and outbound VNet integration: the agent gateway (`/treasury` with Entra JWT validation; `/portal`) and the execution gateway (`/execution`, which needs the `Treasury.Execute` role and returns 503 until task 5). Plus the portal and migrator identities, AcrPull and Monitoring Metrics Publisher. Defaults are production: 2 APIM units, public access disabled, 2 replicas |
 
 Deploy (after selecting the subscription):
 
@@ -35,6 +36,26 @@ az deployment sub create --location swedencentral --template-file infra\ai-servi
 ```
 
 Network injection is fixed when the Foundry account is created. To tear down, purge the account before deleting the spoke VNet.
+
+### Apps (task 4)
+
+The registry has public access disabled, so images are built by the identity-based ACR task `build-treasury-services`. Its system-assigned identity has AcrPush, and the task uses the trusted-tasks bypass (`registryAllowTrustedTasks=true`). An ad-hoc `az acr build` is rejected by the registry firewall. The task was created once with a YAML step file that builds `services/Dockerfile` against the `src` context:
+
+```powershell
+az acr task run -r <acr> -n build-treasury-services -c src --set tag=<git-sha>
+```
+
+Then deploy the apps. The PoV values are recorded in section 6.5.1 of the deployment plan:
+
+```powershell
+az deployment sub create --location swedencentral --template-file infra\apps.bicep --name treasury-apps `
+  --parameters imageTag=<git-sha> apiClientId=<api-app-id> executionApiClientId=<execution-app-id> spaClientId=<spa-app-id> `
+               goldSqlServer=<warehouse-sql-endpoint> powerBiReportId=<report-id> apimPublisherEmail=<email> `
+               executionApimPublicNetworkAccess=Enabled
+# Second pass, after the private endpoints exist: repeat with executionApimPublicNetworkAccess=Disabled.
+```
+
+After the first deployment, re-run `scripts\setup_entra_apps.py` so the migrator identity joins the SQL admin group. Then start the schema migration with `az containerapp job start -g rg-treasury-control-pov-swc -n caj-treasury-sql-migrator`. The control-api identity also needs Viewer on the Gold Fabric workspace.
 
 The remaining modules (control plane, integration, governance) go in `infra\modules\`, with one `.bicepparam` file per environment.
 

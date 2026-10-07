@@ -1,0 +1,14 @@
+fastapi==0.142.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic>=2.9,<3
+PyJWT[crypto]==2.15.1
+jsonschema==4.26.0
+rfc3339-validator==0.1.4
+azure-identity==1.26.0
+azure-ai-projects==2.8.0
+openai==3.22.1
+azure-servicebus==7.14.3
+azure-storage-blob==12.31.0
+azure-monitor-opentelemetry==1.8.10
+mssql-python==1.15.0

@@ -1,0 +1,331 @@
+"""Offline tests for the task 4 treasury services: policy rules, contract, Gold allowlists and API guards.
+
+No Azure calls are made. Ledger, bus, evidence and Gold access are replaced with in-memory fakes.
+"""
+
+import copy
+import datetime as dt
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src" / "services"))
+os.environ.setdefault("TREASURY_ASSETS", str(ROOT / "src"))
+os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from treasury_services import agent_runner, catalog, control_api, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
+from treasury_services import proposals as contract  # noqa: E402
+from treasury_services.auth import AGENT, APPROVER, VIEWER, Caller, authenticate, caller_from_claims  # noqa: E402
+
+NOW = dt.datetime(2026, 9, 18, 12, 0, tzinfo=dt.timezone.utc)
+AS_OF = "2026-09-18"
+
+
+def proposal(kind: str = "Alert", **overrides) -> dict:
+    base = {
+        "proposalId": "ALR-ABCDEF12-01",
+        "proposalType": kind,
+        "entityIds": ["ENT007"],
+        "evidenceReferences": [{"table": "treasury.covenant_headroom", "recordId": "COV-0007", "watermark": AS_OF}],
+        "dataAsOf": f"{AS_OF}T06:00:00Z",
+        "rationale": "Leverage headroom is 4.1%, inside the 10% early-warning band.",
+        "expiresAt": "2026-09-19T06:00:00Z",
+        "abstained": False,
+        "confidence": 0.8,
+        "regulatoryContext": {},
+        "provenance": {
+            "aiGenerated": True, "agentName": "treasury-covenant-fee", "agentVersion": "3",
+            "modelDeployment": "gpt-5.4-mini", "promptVersion": "2026.09-pov.1",
+            "generatedAtUtc": f"{AS_OF}T11:00:00Z", "requestedByPseudonym": "USR-0123456789",
+        },
+    }
+    if kind == "Hedge":
+        base["proposalId"] = "HDG-ABCDEF12-01"
+        base["evidenceReferences"] = [{"table": "fx_hedge_coverage", "recordId": "ENT007|USD|Inflow"}]
+        base["regulatoryContext"] = {
+            "hedgedExposureIds": ["EXP-00042"], "emirScope": "EU EMIR",
+            "expectedReportingResponsibility": "Bank (FC) - mandatory delegated reporting",
+            "reportingCounterpartyLei": "549300ABCDEFGHIJKL12",
+            "hedgeAccounting": {"intendedDesignation": "Cash flow hedge", "draftDesignationId": "HDES-0001"},
+        }
+    if kind == "Funding":
+        base["proposalId"] = "FND-ABCDEF12-01"
+        base["evidenceReferences"] = [{"table": "liquidity_position_entity", "recordId": "ENT007"}]
+        base["regulatoryContext"] = {"transferPricing": {"benchmarkRatePct": 4.0, "armLengthLowPct": 3.6,
+                                                         "armLengthHighPct": 4.4}}
+    base.update(overrides)
+    return base
+
+
+def observed(*tables: str, agent: str = "covenant-fee") -> policy.Observation:
+    spec = catalog.CATALOG[agent]
+    return policy.Observation(AS_OF, frozenset(tables or ("covenant_headroom",)), agent, frozenset(spec.proposal_types))
+
+
+def outcomes(evaluation: policy.Evaluation) -> dict[str, str]:
+    return {d.rule_id: d.outcome for d in evaluation.decisions}
+
+
+class ContractTests(unittest.TestCase):
+    def test_sample_proposals_are_valid(self):
+        for kind in ("Alert", "Hedge", "Funding"):
+            self.assertEqual(contract.validate(proposal(kind)), [], kind)
+
+    def test_date_time_format_is_enforced(self):
+        errors = contract.validate(proposal(dataAsOf="18/09/2026"))
+        self.assertTrue(any("date-time" in e for e in errors), errors)
+
+    def test_hedge_requires_exposure_link(self):
+        bad = proposal("Hedge")
+        del bad["regulatoryContext"]["hedgedExposureIds"]
+        self.assertTrue(contract.validate(bad))
+
+    def test_table_name_normalises_references(self):
+        self.assertEqual(contract.table_name("wh_treasury_gold.treasury.[covenant_headroom]"), "covenant_headroom")
+        self.assertEqual(contract.table_name("fx_hedge_coverage"), "fx_hedge_coverage")
+
+
+class PolicyTests(unittest.TestCase):
+    def evaluate(self, p, obs=None, hours=0):
+        return policy.evaluate(p, obs or observed(), NOW, hours)
+
+    def test_clean_alert_goes_to_approval(self):
+        result = self.evaluate(proposal())
+        self.assertEqual(result.status, "PendingApproval", result.as_dict())
+
+    def test_schema_failure_rejects(self):
+        self.assertEqual(self.evaluate(proposal(provenance={})).status, "PolicyRejected")
+
+    def test_agent_cannot_raise_out_of_scope_type(self):
+        result = self.evaluate(proposal("Funding"), observed("liquidity_position_entity"))
+        self.assertEqual(outcomes(result)["PE-SCOPE-01"], "Reject")
+
+    def test_abstention_is_recorded_not_approved(self):
+        result = self.evaluate(proposal(abstained=True, abstentionReason="LEI register is not in Gold."))
+        self.assertEqual(result.status, "Abstained")
+
+    def test_expired_proposal_rejected(self):
+        result = self.evaluate(proposal(expiresAt="2026-09-18T11:00:00Z"))
+        self.assertEqual(outcomes(result)["PE-EXPIRY-01"], "Reject")
+
+    def test_data_as_of_must_match_watermark(self):
+        result = self.evaluate(proposal(dataAsOf="2026-09-17T06:00:00Z"))
+        self.assertEqual(outcomes(result)["PE-FRESH-01"], "Reject")
+
+    def test_data_age_limit_blocks_when_enabled(self):
+        result = self.evaluate(proposal(), hours=1)
+        self.assertEqual(outcomes(result)["PE-FRESH-02"], "Block")
+        self.assertNotIn("PE-FRESH-02", outcomes(self.evaluate(proposal(), hours=0)))
+
+    def test_evidence_must_be_grounded_in_tables_read(self):
+        result = self.evaluate(proposal(), observed("guarantee_expiry"))
+        self.assertEqual(outcomes(result)["PE-EVIDENCE-01"], "Reject")
+
+    def test_personal_data_rejected(self):
+        result = self.evaluate(proposal(rationale="Contact anna.berg@valeron.example about IBAN SE45 5000 0000 0583 9825 7466"))
+        self.assertEqual(outcomes(result)["RC-GDPR-01"], "Reject")
+
+    def test_inside_information_routed(self):
+        p = proposal(regulatoryContext={"potentialInsideInformation": True})
+        self.assertEqual(self.evaluate(p).status, "Routed")
+
+    def test_prompt_injection_blocks(self):
+        self.assertEqual(self.evaluate(proposal(promptInjectionSuspected=True)).status, "Blocked")
+
+    def test_hedge_rules(self):
+        obs = observed("fx_hedge_coverage", agent="fx-hedging")
+        self.assertEqual(self.evaluate(proposal("Hedge"), obs).status, "PendingApproval")
+        no_designation = proposal("Hedge")
+        no_designation["regulatoryContext"]["hedgeAccounting"].pop("draftDesignationId")
+        self.assertEqual(outcomes(self.evaluate(no_designation, obs))["RC-IFRS-01"], "Block")
+        legal = proposal("Hedge")
+        legal["regulatoryContext"]["emirScope"] = "Legal review"
+        self.assertEqual(self.evaluate(legal, obs).status, "Routed")
+
+    def test_funding_transfer_pricing(self):
+        obs = observed("liquidity_position_entity", agent="intercompany-funding")
+        self.assertEqual(self.evaluate(proposal("Funding"), obs).status, "PendingApproval")
+        wide = proposal("Funding")
+        wide["regulatoryContext"]["transferPricing"]["armLengthHighPct"] = 5.0
+        self.assertEqual(outcomes(self.evaluate(wide, obs))["RC-TP-01"], "Reject")
+        tax = proposal("Funding")
+        tax["regulatoryContext"]["transferPricing"]["interestDeductionReview"] = True
+        self.assertEqual(self.evaluate(tax, obs).status, "Routed")
+
+
+class GoldTests(unittest.TestCase):
+    def test_query_is_parameterised_and_capped(self):
+        sql, params = gold.build_query("covenant_headroom", {"entity_id": "ENT007'; DROP TABLE x--"}, 5000)
+        self.assertEqual(sql, "SELECT TOP (200) * FROM treasury.[covenant_headroom] WHERE [entity_id] = ? ORDER BY [covenant_id]")
+        self.assertEqual(params, ["ENT007'; DROP TABLE x--"])
+
+    def test_unknown_product_or_filter_refused(self):
+        with self.assertRaises(gold.GoldQueryError):
+            gold.build_query("sys.objects", {}, 10)
+        with self.assertRaises(gold.GoldQueryError):
+            gold.build_query("dim_entity", {"1=1 OR entity_id": "x"}, 10)
+
+    def test_agent_allowlists_only_name_known_products(self):
+        for spec in catalog.CATALOG.values():
+            self.assertTrue(set(spec.products) <= set(catalog.GOLD_PRODUCTS), spec.name)
+            self.assertTrue(spec.instructions_path.exists(), spec.instructions_path)
+
+
+class MigratorTests(unittest.TestCase):
+    def test_parse_users(self):
+        users = migrate.parse_users("id-treasury-policy-engine-pov-swc|6F1C2D3E-0000-4000-8000-000000000001|treasury_policy_engine;")
+        self.assertEqual(users, [("id-treasury-policy-engine-pov-swc", "6f1c2d3e-0000-4000-8000-000000000001",
+                                  "treasury_policy_engine")])
+
+    def test_parse_users_rejects_injection_and_unknown_roles(self):
+        for spec in ("bad];DROP|6f1c2d3e-0000-4000-8000-000000000001|treasury_control_api",
+                     "ok-name|not-a-guid|treasury_control_api",
+                     "ok-name|6f1c2d3e-0000-4000-8000-000000000001|db_owner"):
+            with self.assertRaises(ValueError, msg=spec):
+                migrate.parse_users(spec)
+
+    def test_ledger_script_splits_into_batches(self):
+        script = (migrate.SQL_DIR / "001_ledger.sql").read_text(encoding="utf-8")
+        parts = migrate.batches(script)
+        self.assertGreater(len(parts), 3)
+        self.assertFalse(any(p.upper() == "GO" for p in parts))
+
+
+class AgentRunnerTests(unittest.TestCase):
+    def test_instructions_embed_allowlist_and_schema(self):
+        spec = catalog.CATALOG["fx-hedging"]
+        text = agent_runner.instructions_for(spec)
+        for product in spec.products:
+            self.assertIn(product, text)
+        self.assertIn('"hedgedExposureIds"', text)
+        self.assertIn("abstain", text.lower())
+
+    def test_tools_are_the_three_generic_tools(self):
+        names = [t["name"] for t in agent_runner.tool_definitions(catalog.CATALOG["cash-forecast"])]
+        self.assertEqual(sorted(names), ["get_policy", "query_gold", "submit_proposal"])
+
+    def test_query_gold_refuses_products_outside_allowlist(self):
+        state = agent_runner.RunState(catalog.CATALOG["cash-forecast"], "1", "run00001", "USR-0123456789")
+        self.assertIn("error", agent_runner.query_gold(state, {"product": "fx_hedge_coverage"}))
+
+    def test_submit_proposal_stamps_provenance_and_queues(self):
+        state = agent_runner.RunState(catalog.CATALOG["covenant-fee"], "7", "abcdef1234", "USR-0123456789")
+        state.tables_read.add("covenant_headroom")
+        state.watermark = {"as_of_date": AS_OF, "gold_run_id": "run-1"}
+        draft = proposal()
+        draft["provenance"] = {"agentName": "spoofed"}
+        with mock.patch.object(agent_runner.bus, "send") as send:
+            result = agent_runner.submit_proposal(state, {"proposal": draft})
+        self.assertTrue(result["accepted"], result)
+        body = send.call_args.args[1]
+        self.assertEqual(body["provenance"]["agentName"], "treasury-covenant-fee")
+        self.assertEqual(body["provenance"]["requestedByPseudonym"], "USR-0123456789")
+        self.assertTrue(result["proposalId"].startswith("ALERT-ABCDEF12-"), result)
+        self.assertEqual(send.call_args.kwargs["properties"]["tablesRead"], "covenant_headroom")
+
+
+class PolicyEngineTests(unittest.TestCase):
+    def test_process_uses_catalogue_scope_not_message_claims(self):
+        message = proposal("Funding")
+        props = {"agentName": "covenant-fee", "goldAsOfDate": AS_OF, "tablesRead": "liquidity_position_entity",
+                 "runId": "r1", "requestedBy": "USR-0123456789"}
+        with mock.patch.object(policy_engine.ledger, "record_evaluation", return_value=True) as record:
+            policy_engine.process(__import__("json").dumps(message), props, "m1")
+        evaluation = record.call_args.args[1]
+        self.assertEqual(evaluation.status, "PolicyRejected")
+        self.assertIn("PE-SCOPE-01", outcomes(evaluation))
+
+
+def as_caller(*roles: str, app: bool = False) -> Caller:
+    return Caller("00000000-0000-0000-0000-000000000001", "app", frozenset(roles), "Test", app)
+
+
+class ControlApiTests(unittest.TestCase):
+    def client(self, caller: Caller) -> TestClient:
+        control_api.app.dependency_overrides[authenticate] = lambda: caller
+        self.addCleanup(control_api.app.dependency_overrides.clear)
+        return TestClient(control_api.app)
+
+    def test_missing_token_is_401(self):
+        self.assertEqual(TestClient(control_api.app).get("/proposals").status_code, 401)
+
+    def test_agent_cannot_read_products_outside_allowlist(self):
+        client = self.client(as_caller(AGENT, app=True))
+        response = client.get("/gold/fx_hedge_coverage", headers={"x-treasury-agent": "covenant-fee"})
+        self.assertEqual(response.status_code, 403)
+        with mock.patch.object(control_api.gold, "query", return_value={"rows": []}):
+            ok = client.get("/gold/covenant_headroom", headers={"x-treasury-agent": "covenant-fee"})
+        self.assertEqual(ok.status_code, 200)
+
+    def test_agent_cannot_list_or_decide_proposals(self):
+        client = self.client(as_caller(AGENT, app=True))
+        self.assertEqual(client.get("/proposals").status_code, 403)
+        self.assertEqual(client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"}).status_code, 403)
+
+    def test_viewer_cannot_approve(self):
+        client = self.client(as_caller(VIEWER))
+        self.assertEqual(client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"}).status_code, 403)
+
+    def test_application_with_approver_role_cannot_approve(self):
+        client = self.client(as_caller(APPROVER, app=True))
+        self.assertEqual(client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"}).status_code, 403)
+
+    def test_approval_writes_evidence_ledger_then_bus(self):
+        client = self.client(as_caller(APPROVER))
+        stored = {"proposal_id": "ALR-X-01", "proposal_type": "Alert", "status": "PendingApproval",
+                  "requested_by": "USR-OTHER", "policyDecisions": [], "payload": proposal()}
+        calls = []
+        with mock.patch.object(control_api.ledger, "get_proposal", return_value=stored), \
+                mock.patch.object(control_api.evidence, "write",
+                                  side_effect=lambda *a: calls.append("evidence") or {"uri": "u", "sha256": "s"}), \
+                mock.patch.object(control_api.ledger, "record_approval", side_effect=lambda *a: calls.append("ledger")), \
+                mock.patch.object(control_api.bus, "send", side_effect=lambda *a, **k: calls.append("bus")):
+            response = client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved", "comment": "ok"})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(calls, ["evidence", "ledger", "bus"])
+
+    def test_four_eyes_when_enabled(self):
+        approver = as_caller(APPROVER)
+        client = self.client(approver)
+        stored = {"proposal_id": "ALR-X-01", "proposal_type": "Alert", "status": "PendingApproval",
+                  "requested_by": approver.pseudonym, "policyDecisions": [], "payload": proposal()}
+        with mock.patch.dict(os.environ, {"REQUIRE_DISTINCT_APPROVER": "true"}), \
+                mock.patch.object(control_api.ledger, "get_proposal", return_value=stored):
+            response = client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"})
+        self.assertEqual(response.status_code, 409)
+
+
+class AuthTests(unittest.TestCase):
+    def test_user_and_app_tokens(self):
+        user = caller_from_claims({"oid": "a", "scp": "access_as_user", "roles": [APPROVER], "azp": "spa"})
+        app = caller_from_claims({"oid": "b", "roles": [AGENT], "azp": "mi", "idtyp": "app"})
+        self.assertFalse(user.is_application)
+        self.assertTrue(user.pseudonym.startswith("USR-"))
+        self.assertTrue(app.is_application)
+        self.assertTrue(app.pseudonym.startswith("SVC-"))
+
+
+class PortalTests(unittest.TestCase):
+    def test_config_and_security_headers(self):
+        env = {"TENANT_ID": "t", "API_CLIENT_ID": "api", "SPA_CLIENT_ID": "spa", "POWERBI_REPORT_ID": "r",
+               "API_BASE_URL": "https://apim.example/treasury/"}
+        with mock.patch.dict(os.environ, env):
+            client = TestClient(portal_app.app)
+            config = client.get("/config.json").json()
+            page = client.get("/")
+        self.assertEqual(config["apiScope"], "api://api/access_as_user")
+        self.assertEqual(config["apiBase"], "https://apim.example/treasury")
+        self.assertIn("reportId=r", config["powerBiReportUrl"])
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Treasury", page.text)
+        self.assertIn("https://apim.example", page.headers["content-security-policy"])
+        self.assertIn("frame-ancestors 'none'", page.headers["content-security-policy"])
+
+
+if __name__ == "__main__":
+    unittest.main()

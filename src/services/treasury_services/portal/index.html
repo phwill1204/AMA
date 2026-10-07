@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Valeron Treasury Control Tower</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Valeron Treasury <span>Control Tower</span></div>
+    <div class="env" id="env">PoV</div>
+    <div class="user" id="user"><button id="signin" class="primary">Sign in</button></div>
+  </header>
+  <div class="layout">
+    <nav id="nav">
+      <a href="#/cockpit">Cockpit</a>
+      <a href="#/approvals">Approvals <span id="pending-badge" class="badge" hidden></span></a>
+      <a href="#/agents">Agents</a>
+      <a href="#/cash-forecast">Cash Forecast</a>
+      <a href="#/intercompany">Intercompany</a>
+      <a href="#/fx">FX</a>
+      <a href="#/covenants-fees">Covenants &amp; Fees</a>
+      <a href="#/regulatory">Regulatory</a>
+      <a href="#/governance">Governance &amp; Audit</a>
+    </nav>
+    <main id="main"><p class="muted">Sign in with your Valeron Entra ID account to continue.</p></main>
+  </div>
+  <footer>Agent output is labelled <span class="ai">AI-generated</span> (EU AI Act Art. 50). Agents propose; people approve; deterministic services execute.</footer>
+  <script src="vendor/msal-browser.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

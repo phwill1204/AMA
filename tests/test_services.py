@@ -265,7 +265,16 @@ class ControlApiTests(unittest.TestCase):
     def test_agent_cannot_list_or_decide_proposals(self):
         client = self.client(as_caller(AGENT, app=True))
         self.assertEqual(client.get("/proposals").status_code, 403)
+        self.assertEqual(client.get("/views/group-liquidity-daily").status_code, 403)
         self.assertEqual(client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"}).status_code, 403)
+
+    def test_views_are_fixed_and_people_only(self):
+        client = self.client(as_caller(VIEWER))
+        self.assertEqual(client.get("/views/sys.objects").status_code, 404)
+        with mock.patch.object(control_api.gold, "_execute", return_value=[{"as_of_date": "2026-09-30", "gold_run_id": "g1"}]) as run:
+            body = client.get("/views/group-liquidity-daily").json()
+        self.assertEqual(body["watermark"]["gold_run_id"], "g1")
+        self.assertEqual(run.call_args.args[1], [])
 
     def test_viewer_cannot_approve(self):
         client = self.client(as_caller(VIEWER))

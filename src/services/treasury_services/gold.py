@@ -42,20 +42,50 @@ def _jsonable(value):
     return value
 
 
-def query(product: str, filters: dict[str, str] | None = None, top: int = 50) -> dict:
-    sql, params = build_query(product, filters or {}, top)
+# Fixed group-level aggregates for portal charts over products too large for the row cap. No caller input reaches
+# the SQL; the portal (people only) reads these, agents keep to their row-level allowlists.
+VIEWS: dict[str, str] = {
+    "group-liquidity-daily": (
+        "SELECT [balance_date], SUM([closing_balance_sek]) AS closing_balance_sek,"
+        " SUM([available_balance_sek]) AS available_balance_sek, SUM([stale_account_count]) AS stale_account_count,"
+        " COUNT(DISTINCT [entity_id]) AS entities, MAX([as_of_date]) AS as_of_date, MAX([gold_run_id]) AS gold_run_id"
+        " FROM treasury.[fact_liquidity_daily] GROUP BY [balance_date] ORDER BY [balance_date]"),
+    "forecast-accuracy-weekly": (
+        "SELECT [week_start], [model_version], COUNT(*) AS observations, AVG([abs_pct_error]) AS mape,"
+        " MAX([as_of_date]) AS as_of_date, MAX([gold_run_id]) AS gold_run_id"
+        " FROM treasury.[fact_cash_forecast_accuracy] GROUP BY [week_start], [model_version]"
+        " ORDER BY [week_start], [model_version]"),
+}
+
+
+def _execute(sql: str, params: list[str]) -> list[dict]:
     cfg = settings()
     try:
         with sql_connect(cfg.gold_sql_server, cfg.gold_database) as connection:
             cursor = connection.cursor()
             cursor.execute(sql, params)
-            rows = [{k: _jsonable(v) for k, v in row.items()} for row in rows_as_dicts(cursor)]
-    except GoldQueryError:
-        raise
+            return [{k: _jsonable(v) for k, v in row.items()} for row in rows_as_dicts(cursor)]
     except Exception as error:  # driver errors are not typed consistently
         raise GoldUnavailable(str(error)[:300]) from error
-    watermark = {
+
+
+def _watermark(rows: list[dict]) -> dict:
+    return {
         "as_of_date": rows[0].get("as_of_date") if rows else None,
         "gold_run_id": rows[0].get("gold_run_id") if rows else None,
     }
-    return {"product": product, "filters": filters or {}, "rowCount": len(rows), "watermark": watermark, "rows": rows}
+
+
+def query(product: str, filters: dict[str, str] | None = None, top: int = 50) -> dict:
+    sql, params = build_query(product, filters or {}, top)
+    rows = _execute(sql, params)
+    return {"product": product, "filters": filters or {}, "rowCount": len(rows), "watermark": _watermark(rows),
+            "rows": rows}
+
+
+def view(name: str) -> dict:
+    sql = VIEWS.get(name)
+    if sql is None:
+        raise GoldQueryError(f"Unknown view '{name}'. Known: {', '.join(sorted(VIEWS))}")
+    rows = _execute(sql, [])
+    return {"view": name, "rowCount": len(rows), "watermark": _watermark(rows), "rows": rows}

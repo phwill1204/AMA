@@ -10,6 +10,8 @@ from .config import settings
 
 def configure(service_name: str) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    # The Azure SDK logs every HTTP request and response at INFO, which drowns application logs.
+    logging.getLogger("azure").setLevel(logging.WARNING)
     connection_string = settings().app_insights_connection_string
     if not connection_string:
         return

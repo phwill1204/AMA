@@ -75,6 +75,17 @@ def gold_product(
         raise HTTPException(status_code=503, detail="Gold warehouse unavailable (Fabric capacity may be paused).")
 
 
+@app.get("/views/{name}")
+def gold_view(name: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    try:
+        return gold.view(name)
+    except gold.GoldQueryError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except gold.GoldUnavailable as error:
+        log.warning("Gold unavailable: %s", error)
+        raise HTTPException(status_code=503, detail="Gold warehouse unavailable (Fabric capacity may be paused).")
+
+
 @app.get("/proposals")
 def proposals(
     status: str | None = None,

@@ -143,7 +143,7 @@ def build_svg(icons):
             card(1335, 460, 330, 82, "Fabric forecasting", icons["fabric"], "purple", "P10 / P50 / P90 and MLflow"),
             card(250, 665, 260, 82, "Agent tool APIM", icons["apim"], "green", "Proposal and policy APIs"),
             card(540, 665, 260, 82, "Container Apps", icons["containerapps"], "green", "Policy, RFQ and controls"),
-            card(830, 665, 260, 82, "Logic Apps", icons["logicapps"], "green", "Durable approvals and cycle"),
+            card(830, 665, 260, 82, "Workflow router", icons["containerapps"], "green", "Keyless approval routing"),
             card(1120, 665, 260, 82, "Service Bus", icons["servicebus"], "green", "Commands, events and DLQ"),
             card(1410, 665, 260, 82, "Azure SQL", icons["sql"], "green", "ACID workflow and limits"),
             card(250, 885, 260, 82, "Fabric Data Factory", icons["datafactory"], "orange", "Regional and source ingestion"),
@@ -153,7 +153,7 @@ def build_svg(icons):
             card(1490, 885, 240, 82, "Knowledge store", icons["storage"], "orange", "Approved policy sources"),
             card(300, 1100, 300, 82, "Execution APIM", icons["apim"], "teal", "Isolated RFQ and trade gateway"),
             card(690, 1100, 300, 82, "Execution adapters", icons["containerapps"], "teal", "Quote binding and SSI lookup"),
-            card(1080, 1100, 300, 82, "Reconciliation", icons["logicapps"], "teal", "Confirmations, fills and breaks"),
+            card(1080, 1100, 300, 82, "Reconciliation", icons["containerapps"], "teal", "Confirmations, fills and breaks"),
             card(1470, 1100, 240, 82, "Regulatory validator", icons["purview"], "teal", "EMIR schemas and evidence"),
         ]
     )
@@ -280,7 +280,6 @@ def main():
         "fabric": find_icon(cache, r"fabric_48_color\.svg$", True),
         "apim": find_icon(cache, r"API-Management-Services\.svg$"),
         "containerapps": find_icon(cache, r"Container-Apps-Environments\.svg$"),
-        "logicapps": find_icon(cache, r"Logic-Apps\.svg$"),
         "servicebus": find_icon(cache, r"Azure-Service-Bus\.svg$"),
         "sql": find_icon(cache, r"SQL-Database\.svg$"),
         "datafactory": find_icon(cache, r"data_factory_48_color\.svg$", True),

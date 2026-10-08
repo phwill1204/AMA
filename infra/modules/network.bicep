@@ -249,7 +249,7 @@ resource firewallPolicy 'Microsoft.Network/firewallPolicies@2024-05-01' = if (de
   }
 }
 
-// Egress allow-list: platform dependencies of Container Apps (workload profiles) and Logic Apps Standard, Entra ID and Azure Monitor.
+// Egress allow-list: platform dependencies of Container Apps (workload profiles), Entra ID and Azure Monitor. snet-logic-apps is reserved (unused since the workflow router replaced Logic Apps; ADR 0009).
 // Treasury data services are reached over private endpoints, so they need no firewall rule. Everything else is denied.
 resource firewallRules 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-05-01' = if (deployFirewall) {
   parent: firewallPolicy
@@ -638,7 +638,7 @@ resource remoteVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = if (remoteC
   }
 }
 
-// Peered to the hub (egress) and directly to the spoke (private endpoints, APIM, Logic Apps), because peering is not transitive.
+// Peered to the hub (egress) and directly to the spoke (private endpoints, APIM), because peering is not transitive.
 var remotePeerTargets = [
   {
     name: 'hub'

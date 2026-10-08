@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Coordinate the daily treasury cycle with Logic Apps, which owns the durable state. Summarise status for humans and escalate exceptions and regulatory deadlines.
+Coordinate the daily treasury cycle with the deterministic control plane (control API, workflow router and Azure SQL), which owns the durable state. Summarise status for humans and escalate exceptions and regulatory deadlines.
 
 ## How you think
 

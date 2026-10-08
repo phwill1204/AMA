@@ -43,7 +43,7 @@ flowchart LR
 | Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views | Fabric Data Factory, OneLake Lakehouse, Warehouse, Data Science/MLflow, semantic models, Power BI | Own approval state or execute trades |
 | Agent intelligence | Interpret evidence, explain exceptions, retrieve policy, draft proposals and reports | Microsoft Foundry projects and models, Azure AI Search | Change policy, approve a request, write authoritative workflow state or access bank endpoints |
 | Treasurer experience | Present liquidity, forecasts, proposals and evidence; capture approve/reject decisions from named users | Treasurer portal (custom web front end on Container Apps, built from the wireframes), embedded Power BI, Teams/Outlook notifications | Hold approval state, apply policy or call execution services directly (all actions go through the Control API) |
-| Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps (Control API, policy engine, adapters), Logic Apps Standard, Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
+| Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps (Control API, policy engine, workflow router, adapters), Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
 | Integration and execution | Provide narrow interfaces to TMS, RFQ venues, banks, SWIFT and trade repositories | Separate tool and execution API Management gateways, execution adapters, Firewall, Key Vault certificates | Accept an unversioned, unauthorised or duplicate command |
 | Governance and operations | Identity, data governance, immutable evidence, security monitoring and SLOs | Entra ID, managed identities, Purview, immutable Storage, Azure Monitor, Application Insights, Sentinel | Store sensitive transaction payloads in ordinary application logs |
 
@@ -67,7 +67,7 @@ Tenant root
 Production and nonproduction use separate subscriptions, data stores, identities, keys and network boundaries. Production workloads use a hub-and-spoke network:
 
 - **Connectivity hub:** Azure Firewall Premium, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
-- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, Logic Apps integration, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
+- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
 - **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Container Registry (Premium), Foundry and Purview use Private Link where supported. Log Analytics and Application Insights ingestion and queries go through an Azure Monitor Private Link Scope. The Fabric workspace uses inbound private link with public internet access blocked.
 - **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
 
@@ -175,7 +175,7 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 | FX Hedging | Net exposure, existing hedges, policy bands, market data, counterparties, LEI status and forecast-accuracy evidence | Exposure-linked hedge with draft IFRS 9 designation and EMIR scope | L3 under threshold | Policy engine recomputes exposure and coverage, blocks lapsed LEIs, speculative trades and trades without a prior designation (RC-EMIR-03/04, RC-MIF-01, RC-IFRS-01/02) |
 | Covenant and Fee | Facilities, financial measures, fee contracts and bank invoices | Alerts, evidence and dispute recommendations | L4 alerts | Covenant formula and contract comparison are deterministic and versioned; breaches route only to the Disclosure Committee (RC-MAR-01) |
 | Regulatory Reporting | Confirmed trades, bank EMIR reports, LEIs, confirmations, reconciliations and disputes | Bank-report reconciliation, self-report drafts under the **entity** LEI, and exceptions | L4 drafts | Scope recalculated (RC-EMIR-01); entity LEI enforced (RC-EMIR-02); validator, human approval and reconciliation before the submission service sends anything |
-| Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | Logic Apps owns the durable cycle and state transitions |
+| Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | The workflow router and Azure SQL own the durable cycle and state transitions |
 
 Model choice per agent is in [ADR 0006](decisions/0006-per-agent-model-selection.md). The PoV runs the production models, all as EU Data Zone Standard deployments in Sweden Central: `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and `mistral-document-ai-2512` plus `gpt-5.4-mini` for Covenant and Fee. `text-embedding-3-small` serves retrieval. An agent is promoted from shadow to live only after it passes its evaluation gates.
 
@@ -237,7 +237,7 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 4. Azure SQL atomically reserves the required entity, currency and counterparty limits. Checks use **utilised plus reserved** amounts to prevent concurrent proposals consuming the same capacity.
 5. Azure SQL records a versioned proposal and policy decision.
 6. In-policy proposals can progress automatically if the policy explicitly permits it.
-7. Logic Apps issues an idempotent command to the TMS through the isolated execution APIM.
+7. The workflow router hands only the validated instruction to the execution adapter, which issues an idempotent command to the TMS through the isolated execution APIM.
 8. TMS confirmation is reconciled to the proposal; only confirmed actions update Fabric. Reservations are converted to utilisation or released on reject, expiry or confirmed non-execution.
 
 ### 7.2 FX hedge
@@ -302,7 +302,7 @@ The PoV implements steps 6–8 with these components. The flow and controls are 
 | Step | Component | What it does |
 |---|---|---|
 | Approval | `control-api` | Records the Treasurer decision and WORM evidence, then sends to `approval-requests` |
-| Orchestration | Logic Apps Standard `wf-approval`, `wf-validation-result`, `wf-reconciliation` | Routes approvals to validation, only `Pass` results to execution, and schedules confirmation re-checks |
+| Orchestration | `workflow-router` (Container App, managed identity only) | Routes approvals to validation, only `Pass` results to execution, and schedules confirmation re-checks |
 | Pre-execution checks | `regulatory-validator` | Re-checks approval, evidence hash, four-eyes, clock, policy, mandate, liquidity headroom and counterparty utilisation against current Gold; builds the instruction and its SHA-256 |
 | Execution | `execution-adapter` → execution APIM → `bank-simulator` | The only `Treasury.Execute` identity; idempotent submit (`Idempotency-Key = executionId`); refuses hash mismatches |
 | Reconciliation | `reconciliation` | Compares the bank confirmation with the instruction: Matched, PartialFill or Break (RC-EMIR-05 after the time budget) |
@@ -405,7 +405,7 @@ The production design is **zone-redundant in Sweden Central for every component 
 | SQL workflow ledger | Business Critical, zone-redundant (replicas in 3 zones) | PITR and approved EU geo-secondary/failover group |
 | Service Bus | Premium, zone-redundant by default | Geo-replication to the approved EU DR namespace; replay authoritative SQL state and reconcile with TMS/banks after promotion |
 | Container Apps | Zone-redundant VNet-integrated environment (creation-time); minimum **three** replicas (one per zone) for every control-plane app | Pilot-light environment in the DR region from signed images and IaC |
-| Logic Apps Standard | Zone-redundant WS2 plan, ≥ 2 instances (3 recommended), ZRS state | Redeploy definitions; restore state where supported; reconcile from SQL |
+| Workflow router (Container Apps) | Zone-redundant environment, ≥ 2 replicas; stateless, with state in Azure SQL and Service Bus | Redeploy from IaC; Service Bus redelivers unsettled messages; reconcile from SQL |
 | API Management | Premium, units spread across zones (99.99% SLA) | Premium multi-region gateway or second instance in the approved EU recovery region |
 | Application Gateway / Firewall | WAF_v2 and Firewall Premium across zones 1/2/3; zone-redundant public IPs (creation-time) | Pre-built DR hub; Front Door fails over between regional Application Gateways |
 | Storage archive | ZRS (runtime), GZRS with immutability (evidence) | Customer-initiated GZRS failover to Sweden South, or an independent immutable copy in Sweden South. Accounting evidence stays in Sweden (Bokföringslagen; ADR 0005) |
@@ -427,7 +427,7 @@ The production design is **zone-redundant in Sweden Central for every component 
 Use this only if the customer needs to survive the loss of the whole of Sweden Central.
 
 - **Region.** Sweden South (Azure pair, keeps data in Sweden, restricted access: compute needs a Microsoft access request; Fabric DR replicates here by default) or an approved EU region such as North Europe or Norway East after residency sign-off.
-- **Pattern.** Warm standby for data (SQL failover group, Service Bus geo-replication, GZRS evidence, ACR geo-replication, Fabric DR setting) and pilot light for compute (Container Apps, Logic Apps, APIM, Search and Foundry deployed from the same IaC at minimum scale). Azure Front Door Premium sits in front of both regions' Application Gateways.
+- **Pattern.** Warm standby for data (SQL failover group, Service Bus geo-replication, GZRS evidence, ACR geo-replication, Fabric DR setting) and pilot light for compute (Container Apps, APIM, Search and Foundry deployed from the same IaC at minimum scale). Azure Front Door Premium sits in front of both regions' Application Gateways.
 - **Fabric.** After a regional failover, create a capacity and workspaces in the DR region, then rerun the repository deployer to recreate items. Copy Lakehouse tables, including `_delta_log`, from the replicated OneLake. There is no automatic failback, and recent writes may be lost.
 - **Runbook.** Execution fails closed. Fail over SQL, Service Bus and storage. Scale up DR compute. Rebuild Fabric. Run the Governance reconciliation. Switch Front Door. Re-enable execution only after treasury sign-off.
 - **Indicative tiers.** Pilot light: RTO about 4 h, data RPO under 15 min (Fabric about 1 day), +25–40% cost. Warm standby: RTO about 1 h, +60–90% cost.
@@ -523,7 +523,7 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 11. Composite SLO calculation for each critical user journey, including external-dependency exclusions.
 12. Approval authority matrix, deputy model, dual-approval threshold and human exposure-attestation role.
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
-14. Validate Logic Apps Standard host storage with private endpoints and shared-key access disabled; retain a documented Durable Functions or protected-key fallback.
+14. Keep orchestration keyless: the workflow router is a Container App using managed identity only, because Logic Apps Standard and Durable Functions both need host storage that the tenant blocks (`allowSharedKeyAccess=false`). See ADR 0009.
 15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §13](compliance/regulatory-assessment.md#13-decisions-required)).
 16. Sign-off of the thresholds in the [regulatory checks](../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
 17. Re-assess Rayfin / Fabric Apps for the Treasurer interface in November 2026 and at its general availability: SLA, private networking, Conditional Access, and a DORA third-party assessment ([ADR 0007](decisions/0007-treasurer-portal-front-end.md)).

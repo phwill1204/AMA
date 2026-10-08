@@ -18,6 +18,6 @@ Treasury execution and same-day liquidity must survive a datacentre failure. Swe
 ## Consequences
 
 - Losing one zone causes no data loss and needs no manual failover.
-- Zone redundancy increases cost: Search replicas, minimum Logic Apps instances, Container Apps replicas that never scale to zero, and minimum Application Gateway instances.
+- Zone redundancy increases cost: Search replicas, Container Apps replicas that never scale to zero, and minimum Application Gateway instances.
 - Fabric regional recovery depends on asynchronous OneLake replication plus a scripted rebuild, so its RPO and RTO must be proven by testing.
 - No existing resource needed redeploying: only resource groups and the Fabric F2 capacity exist, and Fabric is already platform zone-redundant.

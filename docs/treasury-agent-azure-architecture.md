@@ -475,7 +475,7 @@ The production design is **zone-redundant in Sweden Central for every component 
 
 | Component | Availability approach (zone) | Recovery approach (region) |
 |---|---|---|
-| SQL workflow ledger | Business Critical, zone-redundant (replicas in 3 zones) | PITR and approved EU geo-secondary/failover group |
+| SQL workflow ledger | Business Critical, zone-redundant (replicas in 3 zones). Provisioned compute only: never serverless with auto-pause, because the ledger sits on every approval and portal read. Services treat transient SQL errors (40613 "database not currently available", 40197, 40501, 49918-49920) as retryable, with exponential backoff and jitter for up to 90 seconds; the portal shows a "reconnecting" state rather than an error while retries run. Writes are retried only under the proposal's idempotency key | PITR and approved EU geo-secondary/failover group |
 | Service Bus | Premium, zone-redundant by default | Geo-replication to the approved EU DR namespace; replay authoritative SQL state and reconcile with TMS/banks after promotion |
 | Container Apps | Zone-redundant VNet-integrated environment (creation-time); minimum **three** replicas (one per zone) for every control-plane app | Pilot-light environment in the DR region from signed images and IaC |
 | Workflow router (Container Apps) | Zone-redundant environment, ≥ 2 replicas; stateless, with state in Azure SQL and Service Bus | Redeploy from IaC; Service Bus redelivers unsettled messages; reconcile from SQL |

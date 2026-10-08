@@ -1,0 +1,13 @@
+borrower_entity_id,within_policy,proposal_id,approval_required,proposal_date,policy_id,trigger,currency,amount,interest_rate_pct,tenor_days,lender_entity_id,status
+ENT034,Y,FUND-0003,FALSE,20260918,POL-FUND-001,Forecast minimum cash buffer breach,SEK,39191829.8,0.0351,30,ENT029,Executed
+ENT033,no,FUND-0006,Y,2026/09/18,POL-FUND-001,Forecast minimum cash buffer breach,SEK,62811197.28,0.0362,60,ENT034,Pending approval
+ENT032,Y,FUND-0009,N,2026/09/18,POL-FUND-001,Forecast minimum cash buffer breach, SEK,"29,821,550.77",0.0291,7,ENT029,Executed
+ENT031,FALSE,FUND-0012,Y,20260918,POL-FUND-001,Forecast minimum cash buffer breach,SEK,62865110.14,0.035,30,ENT034,Pending approval
+ENT030,Y,FUND-0015,	N,20260918,POL-FUND-001,Forecast minimum cash buffer breach,SEK,"36,253,370.15",0.0332,7,ENT029,eXECUTED
+ENT029,N,FUND-0018,Y,2026/09/18,pol-fund-001,Forecast minimum cash buffer breach, SEK,63120080.63,0.0284,90,ENT034,Pending approval
+ENT028,Y,FUND-0021,N,2026/09/18,POL-FUND-001,Forecast minimum cash buffer breach,SEK,35755387.92,0.0407,30,ENT029,Executed
+ENT027  ,no,FUND-0024,Y,2026/09/18,POL-FUND-001,Forecast minimum cash buffer breach,SEK,67784476.7,0.0406,60,ENT034,Pending approval
+ENT036,1,fund-0027,N,2026-09-18,POL-FUND-001,Forecast minimum cash buffer breach,SEK,38467558.86,0.0339,90,ENT029,eXECUTED
+ENT035,N,FUND-0030,Y,20260918,POL-FUND-001,Forecast minimum cash buffer breach,SEK,56575462.92,0.0398,90,ENT034,Pending approval
+ent034,Y,fund-0033,N,20260918,POL-FUND-001,Forecast minimum cash buffer breach,SEK, 44858758.19,0.0303,	60,ENT029,Executed
+ENT033,N,FUND-0036,Y,20260918,POL-FUND-001,Forecast minimum cash buffer breach, sek,"67,068,168.67",0.0323,30,ENT034,Pending approval

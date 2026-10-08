@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://treasury.example/schemas/proposal.schema.json",
+  "title": "Treasury agent proposal",
+  "description": "Typed output of every treasury agent. The policy engine validates this schema, then recalculates every claim in regulatoryContext independently. Agent-supplied conclusions are never trusted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proposalId",
+    "proposalType",
+    "entityIds",
+    "evidenceReferences",
+    "dataAsOf",
+    "rationale",
+    "expiresAt",
+    "abstained",
+    "regulatoryContext",
+    "provenance"
+  ],
+  "properties": {
+    "proposalId": { "type": "string", "pattern": "^[A-Z]+-[0-9A-Z-]+$" },
+    "proposalType": {
+      "enum": ["Funding", "Hedge", "Alert", "RegulatoryDraft", "BankReportReconciliation", "ForecastReview", "Escalation"]
+    },
+    "entityIds": { "type": "array", "items": { "type": "string", "pattern": "^ENT[0-9]{3}$" } },
+    "amounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["currency", "amount"],
+        "properties": {
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+          "amount": { "type": "number" }
+        }
+      }
+    },
+    "evidenceReferences": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["table", "recordId"],
+        "properties": {
+          "table": { "type": "string" },
+          "recordId": { "type": "string" },
+          "watermark": { "type": "string" }
+        }
+      }
+    },
+    "policyVersionRequested": { "type": "string" },
+    "dataAsOf": { "type": "string", "format": "date-time" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "rationale": { "type": "string", "maxLength": 4000 },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "abstained": { "type": "boolean" },
+    "abstentionReason": { "type": "string" },
+    "promptInjectionSuspected": { "type": "boolean", "default": false },
+    "regulatoryContext": {
+      "description": "Claims for the policy engine to verify. Never a compliance conclusion.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hedgedExposureIds": {
+          "description": "Underlying commercial exposures. Required for Hedge proposals: no speculative trades (NFC- status, MiFID Art. 2(1)(j)).",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "emirScope": { "enum": ["EU EMIR", "UK EMIR", "Legal review", "Not in EU/UK EMIR scope"] },
+        "expectedReportingResponsibility": {
+          "enum": ["Bank (FC) - mandatory delegated reporting", "Entity self-report", "Legal review", "Not applicable"]
+        },
+        "reportingCounterpartyLei": {
+          "description": "Must be the trading entity's own LEI, never the group LEI.",
+          "type": "string",
+          "pattern": "^[A-Z0-9]{18}[0-9]{2}$"
+        },
+        "hedgeAccounting": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "intendedDesignation": { "enum": ["Cash flow hedge", "Fair value hedge", "Net investment hedge", "None"] },
+            "draftDesignationId": { "type": "string" },
+            "highlyProbableEvidenceRef": { "type": "string" },
+            "riskManagementObjective": { "type": "string" }
+          }
+        },
+        "transferPricing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "method": { "type": "string" },
+            "benchmarkRatePct": { "type": "number" },
+            "armLengthLowPct": { "type": "number" },
+            "armLengthHighPct": { "type": "number" },
+            "documentationRef": { "type": "string" },
+            "interestDeductionReview": { "type": "boolean" },
+            "ias21FxExposure": { "type": "boolean" }
+          }
+        },
+        "potentialInsideInformation": { "type": "boolean" },
+        "personalDataPresent": { "type": "boolean" },
+        "relatedGapIds": { "type": "array", "items": { "type": "string", "pattern": "^(EMIR|MIF|RES|GDPR|ACC|IFRS|AI)-[0-9]+$" } }
+      }
+    },
+    "provenance": {
+      "description": "EU AI Act Art. 50 transparency and audit metadata.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aiGenerated", "agentName", "agentVersion", "modelDeployment", "promptVersion", "generatedAtUtc"],
+      "properties": {
+        "aiGenerated": { "const": true },
+        "agentName": { "type": "string" },
+        "agentVersion": { "type": "string" },
+        "modelDeployment": { "type": "string" },
+        "promptVersion": { "type": "string" },
+        "evaluationId": { "type": "string" },
+        "groundingReferences": { "type": "array", "items": { "type": "string" } },
+        "generatedAtUtc": { "type": "string", "format": "date-time" },
+        "requestedByPseudonym": { "type": "string", "pattern": "^(USR|SVC)-[A-Z0-9-]+$" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "proposalType": { "const": "Hedge" }, "abstained": { "const": false } } },
+      "then": {
+        "properties": {
+          "regulatoryContext": {
+            "required": ["hedgedExposureIds", "emirScope", "expectedReportingResponsibility", "reportingCounterpartyLei", "hedgeAccounting"],
+            "properties": { "hedgedExposureIds": { "minItems": 1 } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "proposalType": { "const": "Funding" }, "abstained": { "const": false } } },
+      "then": { "properties": { "regulatoryContext": { "required": ["transferPricing"] } } }
+    },
+    {
+      "if": { "properties": { "abstained": { "const": true } } },
+      "then": { "required": ["abstentionReason"] }
+    }
+  ]
+}

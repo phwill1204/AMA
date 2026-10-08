@@ -1,0 +1,3 @@
+dispute_id,break_id,trade_id,counterparty_bank_id,dispute_type,amount_in_dispute_sek,opened_date,business_days_open,escalation_level,status,rule
+DSP-001,BRK-0005,TRD-00066,BNK006,Trade economics,5102283.79,2026-09-28,2,Operations,Open,Delegated Reg. 149/2013 Art. 15
+DSP-002,BRK-0007,TRD-00068,BNK016,Trade economics,1086120.91,2026-09-14,12,Bank relationship owner,Open,Delegated Reg. 149/2013 Art. 15

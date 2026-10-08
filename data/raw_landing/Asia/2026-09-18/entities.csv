@@ -1,0 +1,11 @@
+annual_revenue_sek_m,risk_tier,active,region,erp_system,legal_name,cash_pool_member,entity_id,country,functional_currency
+2334.4,Low,Y,Asia,SAP S/4HANA,Nordverk China 27 Ltd,Y,ENT027,China,CNY
+"1,701.6",Low,Y,Asia,Dynamics 365 Finance,Nordverk Japan 28 Ltd,N,ENT028,Japan  ,JPY
+1619.7,Medium,Y,Asia,SAP S/4HANA, Nordverk South Korea 29 Ltd,Y,ENT029,South Korea,KRW
+748.7,Medium,Y,Asia,Oracle ERP	,Nordverk Singapore 30 Ltd,Y,ENT030,Singapore,SGD
+2092.6,Medium,Y,Asia,SAP S/4HANA,Nordverk India 31 Ltd,Y,ENT031,India,INR
+2019.6,Low,Y,Asia ,SAP S/4HANA,Nordverk Thailand 32 Ltd,N,ENT032,Thailand,THB
+1940.7,Low,TRUE,Asia,Dynamics 365 Finance,Nordverk Malaysia 33 Ltd,Y,ENT033,Malaysia,MYR
+3123.6,Medium,Y,Asia,SAP S/4HANA,Nordverk Indonesia 34 Ltd,N,ENT034,Indonesia,IDR
+2305.2,Medium,Y,Asia,Dynamics 365 Finance,Nordverk Vietnam 35 Ltd,N,ENT035,Vietnam,VND
+1763.5,MEDIUM,Y,Asia,SAP S/4HANA,Nordverk Hong Kong 36 Ltd,Y,ENT036,Hong Kong,USD	

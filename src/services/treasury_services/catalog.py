@@ -1,0 +1,126 @@
+"""Agent catalogue: model, instructions and the Gold products each agent may read.
+
+The allowlists are enforced twice: by the agent runner before a tool call and by the control API when the caller
+holds the Treasury.Agent role. Data that is not yet published to Gold (LEI register, transfer-pricing benchmarks,
+incident clocks) is out of reach, so the agent must abstain rather than guess.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .config import ASSETS
+
+@dataclass(frozen=True)
+class GoldProduct:
+    description: str
+    key: str
+    filters: tuple[str, ...]
+
+
+# Mirrors fabric/notebooks/nb_gold_products.py; every row also carries as_of_date and gold_run_id.
+GOLD_PRODUCTS: dict[str, GoldProduct] = {
+    "dim_entity": GoldProduct(
+        "Legal entities: country, region, functional currency, cash-pool membership, ERP and risk tier.",
+        "entity_id", ("entity_id", "country", "region")),
+    "dim_bank": GoldProduct(
+        "Relationship banks: country, SWIFT BIC, tier, API connectivity and counterparty limit in SEK.",
+        "bank_id", ("bank_id", "country")),
+    "fx_rate_latest": GoldProduct(
+        "Latest validated FX rate to SEK per currency (used by the pre-execution validator for limit checks).",
+        "currency", ("currency",)),
+    "fact_liquidity_daily": GoldProduct(
+        "Daily closing and available cash per entity in SEK, with stale bank-feed counts.",
+        "entity_id", ("entity_id",)),
+    "liquidity_position_entity": GoldProduct(
+        "As-of liquidity per entity: cash + expected receivables - payables due, versus minimum buffer "
+        "(Healthy, Watch or Shortfall) and data confidence.",
+        "entity_id", ("entity_id", "region", "liquidity_status")),
+    "fact_cash_forecast_accuracy": GoldProduct(
+        "Forecast versus actual per entity, week and category, with absolute percentage error.",
+        "forecast_id", ("entity_id", "category", "model_version")),
+    "agg_forecast_model_accuracy": GoldProduct(
+        "WAPE, MAPE and bias per forecast model version and category.",
+        "model_version", ("model_version", "category")),
+    "fx_hedge_coverage": GoldProduct(
+        "Hedge ratio per entity, currency and direction versus the policy band (Under-hedged, Within policy, "
+        "Over-hedged).",
+        "entity_id", ("entity_id", "currency", "policy_status")),
+    "counterparty_exposure": GoldProduct(
+        "Bank exposure (deposits, open FX, guarantees) versus counterparty limit and utilisation.",
+        "bank_id", ("bank_id", "limit_status")),
+    "covenant_headroom": GoldProduct(
+        "Latest covenant test per covenant with headroom and derived status (Compliant, Early warning, Breach).",
+        "covenant_id", ("entity_id", "bank_id", "facility_id", "derived_status")),
+    "bank_fee_exceptions": GoldProduct(
+        "Bank fees outside tariff tolerance, with overcharge and contract reference.",
+        "fee_id", ("entity_id", "bank_id", "fee_type", "review_status")),
+    "guarantee_expiry": GoldProduct(
+        "Guarantee book with days to expiry and renewal bucket.",
+        "guarantee_id", ("entity_id", "issuing_bank_id", "expiry_bucket")),
+    "emir_submission_status": GoldProduct(
+        "EMIR derivative reports against the T+1 deadline (Submitted, Pending validation, Overdue - T+1).",
+        "report_id", ("trade_id", "report_status", "submission_state")),
+}
+
+
+@dataclass(frozen=True)
+class AgentSpec:
+    name: str
+    folder: str
+    model: str
+    products: tuple[str, ...]
+    proposal_types: tuple[str, ...]
+    description: str
+
+    @property
+    def instructions_path(self):
+        return ASSETS / "agents" / self.folder / "instructions.md"
+
+
+CATALOG: dict[str, AgentSpec] = {
+    spec.name: spec
+    for spec in (
+        AgentSpec(
+            "cash-forecast", "cash-forecast", "gpt-5.4-mini",
+            ("fact_cash_forecast_accuracy", "agg_forecast_model_accuracy", "liquidity_position_entity",
+             "fact_liquidity_daily", "dim_entity"),
+            ("ForecastReview", "Alert"),
+            "Explains forecast variance and accuracy; flags entities whose evidence cannot support hedge accounting.",
+        ),
+        AgentSpec(
+            "intercompany-funding", "intercompany-funding", "gpt-6-sol",
+            ("liquidity_position_entity", "fact_liquidity_daily", "dim_entity"),
+            ("Funding",),
+            "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls.",
+        ),
+        AgentSpec(
+            "fx-hedging", "fx-hedging", "gpt-6-sol",
+            ("fx_hedge_coverage", "agg_forecast_model_accuracy", "counterparty_exposure", "dim_entity", "dim_bank"),
+            ("Hedge",),
+            "Proposes exposure-linked hedges to bring coverage inside policy.",
+        ),
+        AgentSpec(
+            "covenant-fee", "covenant-fee", "gpt-5.4-mini",
+            ("covenant_headroom", "bank_fee_exceptions", "guarantee_expiry", "dim_bank", "dim_entity"),
+            ("Alert",),
+            "Raises covenant headroom, fee dispute and guarantee expiry alerts.",
+        ),
+        AgentSpec(
+            "regulatory-reporting", "regulatory-reporting", "gpt-5.4-mini",
+            ("emir_submission_status", "dim_entity", "dim_bank"),
+            ("BankReportReconciliation", "RegulatoryDraft", "Alert"),
+            "Reconciles bank EMIR reports and drafts self-reports; never submits.",
+        ),
+        AgentSpec(
+            "treasury-supervisor", "treasury-supervisor", "gpt-5.4-mini",
+            ("liquidity_position_entity", "covenant_headroom", "guarantee_expiry", "emir_submission_status"),
+            ("Escalation",),
+            "Summarises the cycle and escalates exceptions and deadlines.",
+        ),
+    )
+}
+
+
+def foundry_agent_name(spec: AgentSpec) -> str:
+    return f"treasury-{spec.name}"

@@ -1,0 +1,39 @@
+{
+  "source_system": "Regional Oracle ERP / bank portal CSV export",
+  "region": "MEA",
+  "extract_id": "MEA-TRSY-20260918-01",
+  "extracted_at_utc": "2026-09-18T04:45:00Z",
+  "load_date": "2026-09-18",
+  "synthetic": true,
+  "format": {
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "decimal_separator": ".",
+    "date_style": "dd/MM/yyyy",
+    "timestamp_style": "dd/MM/yyyy HH:mm:ss UTC",
+    "line_terminator": "LF"
+  },
+  "tables": {
+    "ap_open_items": 302,
+    "approvals": 9,
+    "ar_open_items": 302,
+    "audit_log": 12,
+    "bank_accounts": 24,
+    "bank_balances": 1566,
+    "bank_fees": 84,
+    "bank_transactions": 1206,
+    "banks": 33,
+    "cash_forecasts": 1745,
+    "covenants": 4,
+    "demo_scenarios": 12,
+    "emir_reports": 17,
+    "entities": 12,
+    "funding_proposals": 12,
+    "fx_exposures": 36,
+    "fx_rates": 1105,
+    "fx_trades": 17,
+    "guarantees": 15,
+    "hedge_proposals": 19,
+    "treasury_policy": 9
+  }
+}

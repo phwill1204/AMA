@@ -35,11 +35,15 @@ batch_path = f"{region_root}/{load_date}"
 ingested_at = datetime.datetime.now(datetime.timezone.utc)
 batch_id = batch_id or f"{region}-{load_date}-{ingested_at:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}"
 
-control_totals = {}
+manifest = {}
 try:
-    control_totals = json.loads(notebookutils.fs.head(f"{batch_path}/manifest.json", 1_000_000)).get("tables", {})
+    manifest = json.loads(notebookutils.fs.head(f"{batch_path}/manifest.json", 1_000_000))
 except Exception:
-    print(f"No manifest.json in {batch_path}; row-count control check skipped.")
+    print(f"No manifest.json in {batch_path}; row-count control check skipped, default CSV format assumed.")
+control_totals = manifest.get("tables", {})
+source_format = manifest.get("format", {})
+delimiter = source_format.get("delimiter", ",")
+encoding = {"utf-8-sig": "UTF-8"}.get(source_format.get("encoding", "utf-8").lower(), source_format.get("encoding", "UTF-8"))
 
 # %%
 log_rows = []
@@ -49,11 +53,16 @@ for table in TABLES:
         log_rows.append((table, source_file, 0, control_totals.get(table), "MISSING_FILE"))
         continue
 
+    # Bronze keeps values exactly as extracted (no trimming or typing); only the file format is interpreted.
     raw = (
         spark.read.option("header", True)
         .option("inferSchema", False)
         .option("multiLine", True)
         .option("escape", '"')
+        .option("sep", delimiter)
+        .option("encoding", encoding)
+        .option("ignoreLeadingWhiteSpace", False)
+        .option("ignoreTrailingWhiteSpace", False)
         .csv(source_file)
     )
     raw = raw.toDF(*[c.replace("\ufeff", "").strip() for c in raw.columns])

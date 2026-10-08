@@ -1,0 +1,6 @@
+calculation_date,asset_class,gross_notional_eur_m,hedging_excluded_eur_m,ccp_cleared_excluded_eur_m,counted_notional_eur_m,clearing_threshold_eur_m,utilisation_pct,status,group_counterparty_status,note
+2026-09-30,Foreign exchange,360.1,360.1,0.0,0.0,3000,0.0,Below threshold,NFC-,Thresholds subject to EMIR 3 recalibration; verify before sign-off
+2026-09-30,Interest rate,0.0,0.0,0.0,0.0,3000,0.0,Below threshold,NFC-,Thresholds subject to EMIR 3 recalibration; verify before sign-off
+2026-09-30,Credit,0.0,0.0,0.0,0.0,1000,0.0,Below threshold,NFC-,Thresholds subject to EMIR 3 recalibration; verify before sign-off
+2026-09-30,Equity,0.0,0.0,0.0,0.0,1000,0.0,Below threshold,NFC-,Thresholds subject to EMIR 3 recalibration; verify before sign-off
+2026-09-30,Commodity and other,0.0,0.0,0.0,0.0,4000,0.0,Below threshold,NFC-,Thresholds subject to EMIR 3 recalibration; verify before sign-off

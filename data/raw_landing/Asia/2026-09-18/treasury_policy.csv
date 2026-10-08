@@ -1,0 +1,11 @@
+rule_name,effective_from,operator,threshold,unit,policy_id,approval_role,domain
+ Minimum entity cash buffer,20260101,>=,5000000,SEK,POL-LIQ-001,Group Treasurer,Liquidity
+Autonomous funding limit,2026-01-01,<=,50000000,SEK,POL-FUND-001,Group Treasurer,Intercompany funding
+Maximum tenor,2026/01/01,<=,90,Days,POL-FUND-002,Group Treasurer,Intercompany funding
+" Minimum
+hedge ratio",2026/01/01,>=,0.7,Percent,POL-FX-001,Group Treasurer,FX hedging
+Maximum hedge ratio,2026/01/01,<=,0.9,Percent,POL-FX-002,Group Treasurer,FX hedging 
+Autonomous external trade limit,20260101,<= ,100000000,SEK,POL-FX-003,Group Treasurer ,FX hedging
+Bank utilisation limit,2026/01/01,<=,0.8,Percent,POL-CP-001,CFO,Counterparty
+Early warning headroom,20260101,<=,0.15,Percent,POL-COV-001,CFO,Covenant
+Fee variance tolerance,20260101,<=,0.1,Percent,POL-FEE-001,Treasury Operations Lead,Bank fees

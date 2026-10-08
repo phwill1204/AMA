@@ -1,21 +1,20 @@
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
 import random
 import shutil
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter
-from openpyxl.worksheet.table import Table, TableStyleInfo
 
 
 SEED = 410926
-AS_OF = date(2026, 9, 18)
+DEFAULT_AS_OF = date(2026, 9, 18)
+# Reassigned by main() for --as-of; every scenario date below is relative to it so the planted exceptions persist.
+AS_OF = DEFAULT_AS_OF
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "synthetic_treasury"
 
@@ -100,8 +99,20 @@ def rows_to_csv(csv_dir: Path, name: str, rows: list[dict]) -> None:
             })
 
 
+def seed_for(as_of: date) -> int:
+    return SEED + (as_of - DEFAULT_AS_OF).days
+
+
+def at(hour: int, minute: int = 0) -> datetime:
+    return datetime.combine(AS_OF, time(hour, minute))
+
+
+def month_end(value: date) -> date:
+    return (value.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
 def build() -> dict[str, list[dict]]:
-    rng = random.Random(SEED)
+    rng = random.Random(seed_for(AS_OF))
     rate_map = dict(CURRENCIES)
     tables: dict[str, list[dict]] = {}
 
@@ -158,7 +169,7 @@ def build() -> dict[str, list[dict]]:
     tables["bank_accounts"] = accounts
 
     fx_rates = []
-    all_days = business_days(date(2026, 6, 22), AS_OF)
+    all_days = business_days(AS_OF - timedelta(days=88), AS_OF)
     for d_index, day in enumerate(all_days):
         for currency, base_rate in CURRENCIES:
             phase = math.sin((d_index + CURRENCIES.index((currency, base_rate))) / 8)
@@ -187,13 +198,13 @@ def build() -> dict[str, list[dict]]:
             payments = rng.uniform(0.1, 4.2) * 1_000_000 / scale
             if day.weekday() == 4:
                 payments *= 1.35
-            if entity_no in {17, 38} and day >= date(2026, 9, 14):
+            if entity_no in {17, 38} and day >= AS_OF - timedelta(days=4):
                 payments *= 3.2
             opening += receipts - payments
             if opening < -6_000_000 / scale:
                 opening += 12_000_000 / scale
             missing_accounts = {"ACC043-1", "ACC020-1", "ACC027-1"}
-            feed_status = "Missing" if account["account_id"] in missing_accounts and day >= date(2026, 9, 16) else "Received"
+            feed_status = "Missing" if account["account_id"] in missing_accounts and day >= AS_OF - timedelta(days=2) else "Received"
             balances.append({
                 "balance_date": day,
                 "account_id": account["account_id"],
@@ -270,6 +281,7 @@ def build() -> dict[str, list[dict]]:
     for source_index, duplicate_index in [(415, 416), (475, 476), (650, 651)]:
         ap_items[duplicate_index]["invoice_id"] = ap_items[source_index]["invoice_id"] + "-DUP"
         ap_items[duplicate_index]["supplier_id"] = ap_items[source_index]["supplier_id"]
+        ap_items[duplicate_index]["currency"] = ap_items[source_index]["currency"]
         ap_items[duplicate_index]["open_amount_local"] = ap_items[source_index]["open_amount_local"]
         ap_items[duplicate_index]["open_amount_sek"] = ap_items[source_index]["open_amount_sek"]
     tables["ar_open_items"] = ar_items
@@ -292,7 +304,7 @@ def build() -> dict[str, list[dict]]:
                 actual = sign * entity_size * category_factor * rng.uniform(0.82, 1.18)
                 for model in (["Legacy spreadsheet", "Agent ensemble"] if week < monday(AS_OF) else ["Agent ensemble"]):
                     error = rng.gauss(0, 0.45 if model == "Legacy spreadsheet" else 0.075)
-                    if entity["entity_id"] in {"ENT017", "ENT020", "ENT027"} and week >= date(2026, 9, 7):
+                    if entity["entity_id"] in {"ENT017", "ENT020", "ENT027"} and week >= monday(AS_OF) - timedelta(weeks=1):
                         error += 0.45
                     forecast.append({
                         "forecast_id": f"FC-{entity['entity_id']}-{week:%Y%m%d}-{categories.index(category) + 1}-{model[0]}",
@@ -305,7 +317,7 @@ def build() -> dict[str, list[dict]]:
                         "actual_amount_local": money(actual) if week < monday(AS_OF) else "",
                         "confidence": round(0.94 - min(abs(error), 0.50), 2),
                         "source_mix": "ERP+AR/AP+Bank" if model == "Agent ensemble" else "Spreadsheet upload",
-                        "generated_at_utc": datetime(2026, 9, 18, 6, 15),
+                        "generated_at_utc": at(6, 15),
                     })
     tables["cash_forecasts"] = forecast
 
@@ -404,7 +416,7 @@ def build() -> dict[str, list[dict]]:
             trades.append({
                 "trade_id": f"TRD-{i + 1:05d}",
                 "proposal_id": proposal_id,
-                "trade_timestamp_utc": datetime(2026, 9, 18, 8, 30) + timedelta(minutes=i * 3),
+                "trade_timestamp_utc": at(8, 30) + timedelta(minutes=i * 3),
                 "counterparty_bank_id": bank["bank_id"],
                 "instrument": "FX Forward",
                 "buy_currency": hedge_proposals[-1]["buy_currency"],
@@ -449,19 +461,22 @@ def build() -> dict[str, list[dict]]:
             "actual": round(actual, 3),
             "headroom_pct": round(headroom, 4),
             "status": status,
-            "next_test_date": date(2026, 9, 30),
+            "next_test_date": month_end(AS_OF),
             "evidence_reference": f"CALC-COV-{i + 1:03d}",
         })
     tables["covenants"] = covenants
 
     fees = []
     fee_types = ["Account maintenance", "Payments", "FX spread", "Liquidity services"]
-    for month in [date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 30)]:
+    fee_months = [month_end(AS_OF)]
+    for _ in range(2):
+        fee_months.insert(0, fee_months[0].replace(day=1) - timedelta(days=1))
+    for month in fee_months:
         for i, bank in enumerate(banks):
             for fee_type in fee_types:
                 expected = rng.uniform(30_000, 650_000)
                 variance = rng.uniform(-0.05, 0.08)
-                if month == date(2026, 9, 30) and i in {4, 20, 32} and fee_type in {"Payments", "FX spread"}:
+                if month == fee_months[-1] and i in {4, 20, 32} and fee_type in {"Payments", "FX spread"}:
                     variance = rng.uniform(0.18, 0.42)
                 charged = expected * (1 + variance)
                 fee_entity = entities[i]
@@ -514,7 +529,7 @@ def build() -> dict[str, list[dict]]:
                 "approval_id": f"APR-{approval_index:04d}",
                 "request_type": "Intercompany funding",
                 "request_id": item["proposal_id"],
-                "requested_at_utc": datetime(2026, 9, 18, 7, 10),
+                "requested_at_utc": at(7, 10),
                 "requested_by": "Intercompany Funding Agent",
                 "approver_role": "Group Treasurer",
                 "decision": "Pending",
@@ -530,11 +545,11 @@ def build() -> dict[str, list[dict]]:
                 "approval_id": f"APR-{approval_index:04d}",
                 "request_type": "External FX trade",
                 "request_id": item["proposal_id"],
-                "requested_at_utc": datetime(2026, 9, 18, 8, 5),
+                "requested_at_utc": at(8, 5),
                 "requested_by": "FX Hedging Agent",
                 "approver_role": "Group Treasurer",
                 "decision": decision,
-                "decision_at_utc": "" if decision == "Pending" else datetime(2026, 9, 18, 8, 24),
+                "decision_at_utc": "" if decision == "Pending" else at(8, 24),
                 "decision_reason": "Notional exceeds autonomous external trade limit",
                 "segregation_of_duties_check": "Passed",
             })
@@ -601,12 +616,12 @@ def build() -> dict[str, list[dict]]:
     for i, (actor, action, obj, result) in enumerate(events):
         audit.append({
             "event_id": f"AUD-{i + 1:05d}",
-            "event_timestamp_utc": datetime(2026, 9, 18, 5, 45) + timedelta(minutes=i * 19),
+            "event_timestamp_utc": at(5, 45) + timedelta(minutes=i * 19),
             "actor": actor,
             "action": action,
             "object_reference": obj,
             "result": result,
-            "correlation_id": "CYCLE-20260918-001",
+            "correlation_id": f"CYCLE-{AS_OF:%Y%m%d}-001",
             "evidence_hash": f"sha256:synthetic-{i + 1:08d}",
             "human_override": "N",
         })
@@ -769,13 +784,13 @@ def scope_tables(all_tables: dict[str, list[dict]], region: str | None) -> dict[
     scoped["audit_log"] = [
         {
             "event_id": f"{scope_label.upper().replace('_', '')}-AUD-{index:04d}",
-            "event_timestamp_utc": datetime(2026, 9, 18, 5, 45) + timedelta(minutes=index * 11),
+            "event_timestamp_utc": at(5, 45) + timedelta(minutes=index * 11),
             "geography": scope_label,
             "actor": scenario["agent"],
             "action": scenario["scenario"],
             "object_reference": scenario["record_reference"],
             "result": "PENDING" if "approval" in scenario["scenario"].lower() else "SUCCESS",
-            "correlation_id": f"CYCLE-20260918-{scope_label.upper().replace('_', '')}",
+            "correlation_id": f"CYCLE-{AS_OF:%Y%m%d}-{scope_label.upper().replace('_', '')}",
             "evidence_hash": f"sha256:synthetic-{scope_label.lower()}-{index:05d}",
             "human_override": "N",
         }
@@ -800,6 +815,11 @@ def scope_tables(all_tables: dict[str, list[dict]], region: str | None) -> dict[
 
 
 def build_workbook(tables: dict[str, list[dict]], output_dir: Path, scope_label: str) -> Path:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.table import Table, TableStyleInfo
+
     workbook = Workbook()
     workbook.remove(workbook.active)
     readme = workbook.create_sheet("README")
@@ -814,7 +834,7 @@ def build_workbook(tables: dict[str, list[dict]], output_dir: Path, scope_label:
         ["Design", "Linked identifiers support traceability from source data to proposals, approvals, trades, reports, and audit events"],
         ["Intentional exceptions", "Missing bank feed; duplicate payable; forecast miss; over-limit funding and FX trades; covenant warning/breach; fee overcharges; expiring guarantees"],
         ["Privacy", "All names, identifiers, values, counterparties, and events are fictional synthetic data"],
-        ["Generation seed", SEED],
+        ["Generation seed", seed_for(AS_OF)],
         ["Generated at", datetime.now().replace(microsecond=0)],
     ]
     for row in readme_rows:
@@ -868,19 +888,19 @@ def build_workbook(tables: dict[str, list[dict]], output_dir: Path, scope_label:
     return path
 
 
-def write_package(tables: dict[str, list[dict]], scope_label: str) -> dict:
+def write_package(tables: dict[str, list[dict]], scope_label: str, workbook: bool = True) -> dict:
     output_dir = OUT / scope_label
     csv_dir = output_dir / "csv"
     csv_dir.mkdir(parents=True, exist_ok=True)
     for name, rows in tables.items():
         rows_to_csv(csv_dir, name, rows)
-    workbook_path = build_workbook(tables, output_dir, scope_label)
+    workbook_path = build_workbook(tables, output_dir, scope_label) if workbook else None
     manifest = {
         "synthetic": True,
         "geography": scope_label,
         "as_of_date": AS_OF.isoformat(),
-        "seed": SEED,
-        "workbook": workbook_path.name,
+        "seed": seed_for(AS_OF),
+        "workbook": workbook_path.name if workbook_path else None,
         "entity_count": len(tables["entities"]),
         "countries": sorted({row["country"] for row in tables["entities"]}),
         "currencies": sorted({row["functional_currency"] for row in tables["entities"]}),
@@ -890,7 +910,25 @@ def write_package(tables: dict[str, list[dict]], scope_label: str) -> dict:
     return manifest
 
 
+def business_day_on_or_before(value: date) -> date:
+    while value.weekday() >= 5:
+        value -= timedelta(days=1)
+    return value
+
+
 def main() -> None:
+    global AS_OF, OUT
+    parser = argparse.ArgumentParser(description="Generate the clean synthetic treasury packages.")
+    parser.add_argument("--as-of", type=date.fromisoformat, default=DEFAULT_AS_OF,
+                        help="Business date of the snapshot (default 2026-09-18, the committed baseline). "
+                             "Weekends roll back to Friday.")
+    parser.add_argument("--out", type=Path, default=OUT, help="Output root (default data/synthetic_treasury).")
+    parser.add_argument("--no-workbook", action="store_true", help="Write CSVs and manifests only (faster).")
+    args = parser.parse_args()
+    AS_OF = business_day_on_or_before(args.as_of)
+    if AS_OF != args.as_of:
+        print(f"{args.as_of} is a weekend; using {AS_OF}.")
+    OUT = args.out.resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     for legacy_path in (OUT / "treasury_agent_synthetic_data.xlsx", OUT / "manifest.json"):
         if legacy_path.exists():
@@ -904,12 +942,16 @@ def main() -> None:
     for package_name in ("Group_Wide", "Europe", "MEA", "Asia"):
         package_dir = OUT / package_name
         if package_dir.exists():
-            shutil.rmtree(package_dir)
+            # Delete files, not folders: OneDrive can briefly lock a synced directory against rmdir.
+            for stale in package_dir.rglob("*"):
+                if stale.is_file():
+                    stale.unlink()
     all_tables = build()
     manifests = {}
     for region in (None, "Europe", "MEA", "Asia"):
         package_name = region or "Group_Wide"
-        manifests[package_name] = write_package(scope_tables(all_tables, region), package_name)
+        manifests[package_name] = write_package(scope_tables(all_tables, region), package_name,
+                                                workbook=not args.no_workbook)
     print(json.dumps(manifests, indent=2))
 
 

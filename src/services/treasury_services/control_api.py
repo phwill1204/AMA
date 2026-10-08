@@ -1,0 +1,190 @@
+"""Control API: the only path from people and agents to treasury data and decisions.
+
+Treasurer portal -> agent APIM (JWT + IP filter) -> control-api. Agents reach Gold through the same API with the
+Treasury.Agent role and only for the products in their allowlist. Approvals are human-only.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+
+import httpx
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+
+from . import bus, evidence, gold, ledger, telemetry
+from .auth import AGENT, APPROVER, VIEWER, Caller, require_roles
+from .azure_clients import credential
+from .catalog import CATALOG, GOLD_PRODUCTS, foundry_agent_name
+from .config import ASSETS, settings
+
+log = logging.getLogger("treasury.control_api")
+telemetry.configure("control-api")
+app = FastAPI(title="Treasury Control API", version="0.4.0", docs_url=None, redoc_url=None)
+
+PEOPLE = (VIEWER, APPROVER)
+AGENT_HEADER = "x-treasury-agent"
+
+
+class DecisionRequest(BaseModel):
+    decision: str = Field(pattern="^(Approved|Rejected)$")
+    comment: str = Field(default="", max_length=1000)
+
+
+class RunRequest(BaseModel):
+    task: str = Field(default="", max_length=2000)
+    entityIds: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "service": "control-api", "policyVersion": settings().policy_version}
+
+
+@app.get("/me")
+def me(caller: Caller = Depends(require_roles(VIEWER, APPROVER, AGENT))) -> dict:
+    return {"pseudonym": caller.pseudonym, "roles": sorted(caller.roles), "name": caller.display_name}
+
+
+@app.get("/gold")
+def gold_catalog(caller: Caller = Depends(require_roles(VIEWER, APPROVER, AGENT))) -> list[dict]:
+    return [{"product": name, "description": p.description, "key": p.key, "filters": list(p.filters)}
+            for name, p in GOLD_PRODUCTS.items()]
+
+
+@app.get("/gold/{product}")
+def gold_product(
+    product: str,
+    request: Request,
+    top: int = Query(default=50, ge=1, le=gold.MAX_ROWS),
+    caller: Caller = Depends(require_roles(VIEWER, APPROVER, AGENT)),
+) -> dict:
+    if caller.has_any(AGENT) and not caller.has_any(VIEWER, APPROVER):
+        spec = CATALOG.get(request.headers.get(AGENT_HEADER, ""))
+        if spec is None or product not in spec.products:
+            raise HTTPException(status_code=403, detail=f"Product '{product}' is not in this agent's allowlist.")
+    filters = {k: v for k, v in request.query_params.items() if k != "top"}
+    try:
+        return gold.query(product, filters, top)
+    except gold.GoldQueryError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except gold.GoldUnavailable as error:
+        log.warning("Gold unavailable: %s", error)
+        raise HTTPException(status_code=503, detail="Gold warehouse unavailable (Fabric capacity may be paused).")
+
+
+@app.get("/views/{name}")
+def gold_view(name: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    try:
+        return gold.view(name)
+    except gold.GoldQueryError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except gold.GoldUnavailable as error:
+        log.warning("Gold unavailable: %s", error)
+        raise HTTPException(status_code=503, detail="Gold warehouse unavailable (Fabric capacity may be paused).")
+
+
+@app.get("/proposals")
+def proposals(
+    status: str | None = None,
+    agent: str | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    caller: Caller = Depends(require_roles(*PEOPLE)),
+) -> list[dict]:
+    return ledger.list_proposals(status, agent, limit)
+
+
+@app.get("/proposals/{proposal_id}")
+def proposal(proposal_id: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    found = ledger.get_proposal(proposal_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Proposal not found.")
+    found.update(ledger.get_execution_trail(proposal_id))
+    return found
+
+
+@app.get("/executions")
+def executions(limit: int = Query(default=100, ge=1, le=500),
+               caller: Caller = Depends(require_roles(*PEOPLE))) -> list[dict]:
+    return ledger.list_executions(limit)
+
+
+@app.post("/proposals/{proposal_id}/decision")
+def decide(proposal_id: str, body: DecisionRequest, caller: Caller = Depends(require_roles(APPROVER))) -> dict:
+    if caller.is_application:
+        raise HTTPException(status_code=403, detail="Approvals must be made by a person.")
+    found = ledger.get_proposal(proposal_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Proposal not found.")
+    if found["status"] != "PendingApproval":
+        raise HTTPException(status_code=409, detail=f"Proposal is {found['status']}, not PendingApproval.")
+    cfg = settings()
+    if cfg.require_distinct_approver and found.get("requested_by") == caller.pseudonym:
+        raise HTTPException(status_code=409, detail="Four-eyes: the requester cannot approve their own run.")
+
+    decided_at = dt.datetime.now(dt.timezone.utc)
+    record = {
+        "recordType": "TreasuryDecision",
+        "proposalId": proposal_id,
+        "decision": body.decision,
+        "comment": body.comment,
+        "approverPseudonym": caller.pseudonym,
+        "approverRoles": sorted(caller.roles),
+        "decidedAtUtc": decided_at.isoformat(),
+        "policyVersion": cfg.policy_version,
+        "policyDecisions": found["policyDecisions"],
+        "proposal": found["payload"],
+        "aiGenerated": True,
+    }
+    path = f"{decided_at:%Y/%m/%d}/{proposal_id}/{body.decision.lower()}-{decided_at:%H%M%S%f}.json"
+    stored = evidence.write(evidence.DECISION_RECORDS, path, record)
+    try:
+        ledger.record_approval(proposal_id, body.decision, caller.pseudonym, body.comment, stored["uri"])
+    except ledger.LedgerConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    if body.decision == "Approved":
+        bus.send(
+            bus.APPROVAL_REQUESTS,
+            {"proposalId": proposal_id, "proposalType": found["proposal_type"], "evidenceUri": stored["uri"],
+             "evidenceSha256": stored["sha256"], "approverPseudonym": caller.pseudonym,
+             "approvedAtUtc": decided_at.isoformat()},
+            message_id=f"{proposal_id}-approved",
+            subject=found["proposal_type"],
+        )
+    log.info("Decision %s on %s by %s", body.decision, proposal_id, caller.pseudonym)
+    return {"proposalId": proposal_id, "status": body.decision, "evidence": stored}
+
+
+@app.get("/agents")
+def agents(caller: Caller = Depends(require_roles(*PEOPLE))) -> list[dict]:
+    return [{"name": s.name, "foundryAgent": foundry_agent_name(s), "model": s.model, "products": list(s.products),
+             "proposalTypes": list(s.proposal_types), "description": s.description} for s in CATALOG.values()]
+
+
+@app.post("/agents/{name}/runs")
+def run_agent(name: str, body: RunRequest = Body(default_factory=RunRequest),
+              caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    if name not in CATALOG:
+        raise HTTPException(status_code=404, detail="Unknown agent.")
+    cfg = settings()
+    token = credential().get_token(cfg.api_scope).token
+    try:
+        response = httpx.post(
+            f"{cfg.agent_runner_url.rstrip('/')}/runs/{name}",
+            json={"task": body.task, "entityIds": body.entityIds, "requestedBy": caller.pseudonym},
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=225,
+        )
+    except httpx.HTTPError as error:
+        raise HTTPException(status_code=502, detail=f"Agent runner unreachable: {error.__class__.__name__}")
+    if response.status_code >= 400:
+        raise HTTPException(status_code=response.status_code, detail=response.json().get("detail", response.text))
+    return response.json()
+
+
+@app.get("/policy/checks")
+def policy_checks(caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    return json.loads((ASSETS / "control-plane" / "policy" / "regulatory-checks.json").read_text(encoding="utf-8"))

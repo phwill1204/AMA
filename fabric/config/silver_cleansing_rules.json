@@ -1,0 +1,46 @@
+{
+  "description": "Silver cleansing contract. Injected into nb_silver_transform by scripts/deploy_fabric_medallion.py and mirrored by scripts/treasury_cleansing.py for offline tests. Regex patterns must be valid in both Java and Python.",
+  "whitespace_pattern": "[ \\t\\n\\r\\f\\u000B\\u00A0\\u202F]+",
+  "null_tokens": ["null", "n/a", "-", "#n/a", "(blank)"],
+  "boolean_synonyms": {
+    "Y": ["y", "yes", "true", "1", "x"],
+    "N": ["n", "no", "false", "0"]
+  },
+  "uppercase_field_suffixes": ["_id", "currency"],
+  "free_text_fields": [
+    "legal_name", "bank_name", "counterparty", "reference", "rationale", "decision_reason",
+    "beneficiary", "evidence_reference", "contract_reference", "renewal_instruction", "rule_name",
+    "source_reference", "iban_masked", "uti", "swift_bic", "requested_by",
+    "record_reference",
+    "scenario",
+    "expected_agent_behavior"
+  ],
+  "max_domain_values": 20,
+  "currency_code_pattern": "^[A-Z]{3} ?| ?[A-Z]{3}$",
+  "source_formats": {
+    "Europe": {"decimal_separator": ","},
+    "MEA": {"decimal_separator": "."},
+    "Asia": {"decimal_separator": "."}
+  },
+  "date_formats": [
+    {"regex": "^\\d{4}-\\d{2}-\\d{2}$", "spark": "yyyy-MM-dd", "python": "%Y-%m-%d"},
+    {"regex": "^\\d{2}\\.\\d{2}\\.\\d{4}$", "spark": "dd.MM.yyyy", "python": "%d.%m.%Y"},
+    {"regex": "^\\d{2}/\\d{2}/\\d{4}$", "spark": "dd/MM/yyyy", "python": "%d/%m/%Y"},
+    {"regex": "^\\d{4}/\\d{2}/\\d{2}$", "spark": "yyyy/MM/dd", "python": "%Y/%m/%d"},
+    {"regex": "^\\d{8}$", "spark": "yyyyMMdd", "python": "%Y%m%d"}
+  ],
+  "timestamp_formats": [
+    {"regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$", "spark": "yyyy-MM-dd'T'HH:mm:ss", "python": "%Y-%m-%dT%H:%M:%S"},
+    {"regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$", "spark": "yyyy-MM-dd'T'HH:mm:ssXXX", "python": "%Y-%m-%dT%H:%M:%S%z"},
+    {"regex": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$", "spark": "yyyy-MM-dd HH:mm:ss", "python": "%Y-%m-%d %H:%M:%S"},
+    {"regex": "^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}:\\d{2}$", "spark": "dd.MM.yyyy HH:mm:ss", "python": "%d.%m.%Y %H:%M:%S"},
+    {"regex": "^\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}:\\d{2}$", "spark": "dd/MM/yyyy HH:mm:ss", "python": "%d/%m/%Y %H:%M:%S"}
+  ],
+  "referential_integrity": {
+    "entity_id": ["entities", "entity_id"],
+    "lender_entity_id": ["entities", "entity_id"],
+    "borrower_entity_id": ["entities", "entity_id"],
+    "account_id": ["bank_accounts", "account_id"]
+  },
+  "reference_table_order": ["entities", "banks", "bank_accounts"]
+}

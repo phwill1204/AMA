@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Valeron Group · Treasury Control Tower</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="sidebar" id="nav" aria-label="Treasury">
+    <div class="brand"><img src="logo.svg" alt="Valeron Group"><div><div class="name">VALERON</div><div class="sub">Group Treasury</div></div></div>
+    <div class="section">Overview</div>
+    <a href="#/cockpit"><span class="ic">◎</span>Liquidity Cockpit</a>
+    <a href="#/approvals"><span class="ic">✔</span>Approvals<span id="pending-badge" class="lvl alert" hidden></span></a>
+    <div class="section">Treasury Agents</div>
+    <a href="#/cash-forecast"><span class="ic">📈</span>Cash Forecast<span class="lvl">L4</span></a>
+    <a href="#/intercompany"><span class="ic">⇄</span>Intercompany Funding<span class="lvl">L3</span></a>
+    <a href="#/fx"><span class="ic">💱</span>FX Hedging<span class="lvl">L3</span></a>
+    <a href="#/covenants-fees"><span class="ic">🛡</span>Covenants &amp; Fees<span class="lvl">L4</span></a>
+    <a href="#/regulatory"><span class="ic">📄</span>Regulatory Reporting<span class="lvl">L4</span></a>
+    <a href="#/agents"><span class="ic">✦</span>Agent Console</a>
+    <div class="section">Control</div>
+    <a href="#/governance"><span class="ic">⚖</span>Governance &amp; Audit</a>
+    <div class="env"><span id="env">● PoV · Sweden Central</span><br><small id="env-sub">Agentic Treasury Platform</small></div>
+  </nav>
+  <div class="appwrap">
+    <header class="header">
+      <div class="crumb">Valeron Group › Treasury › <b id="crumb">Liquidity Cockpit</b></div>
+      <input class="search" id="search" type="search" placeholder="🔍 Filter this page: entities, trades, reports…" aria-label="Filter rows on this page">
+      <a class="icon" href="#/approvals" title="Pending approvals">🔔<span class="dot" id="bell-dot" hidden></span></a>
+      <div class="user" id="user"><button id="signin" class="btn primary">Sign in</button></div>
+    </header>
+    <main id="main">
+      <div class="card signin"><h3>Valeron Treasury Control Tower</h3><p class="muted">Sign in with your Valeron Entra ID account to continue.</p></div>
+    </main>
+    <footer class="footer-note">© 2026 Valeron Group AB · Agentic Treasury Platform · Agent output is labelled <span class="ai">AI-generated</span> (EU AI Act Art. 50). Agents propose; people approve; deterministic services execute.</footer>
+  </div>
+  <script src="vendor/msal-browser.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

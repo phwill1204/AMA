@@ -98,6 +98,9 @@ publish("dim_bank", banks.select(
     (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).cast("decimal(28,2)").alias("counterparty_limit_sek")),
     "Relationship bank dimension with counterparty limits in SEK.")
 
+publish("fx_rate_latest", latest_rates.select("currency", F.col("rate_to_sek").cast("decimal(28,6)").alias("rate_to_sek")),
+        "Latest validated rate to SEK per currency on or before the as-of date (execution limit checks).")
+
 # %% Liquidity
 fact_liquidity_daily = balances.groupBy("balance_date", "entity_id").agg(
     F.sum("closing_balance_sek").alias("closing_balance_sek"),

@@ -1,0 +1,3 @@
+# Raw landing extracts are byte-exact source files (CRLF vs LF is itself a simulated defect).
+data/raw_landing/**/*.csv -text
+data/raw_landing/**/*.json -text

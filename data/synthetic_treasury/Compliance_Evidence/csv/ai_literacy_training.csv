@@ -1,0 +1,21 @@
+user_pseudonym,role,module,required_by,completed_on,status,access_effect
+USR-GT-01,Group Treasurer,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-24,Complete,
+USR-GT-02,Group Treasurer,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-18,Complete,
+USR-TD-01,Treasury Dealer,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,,Outstanding,Approval role disabled until complete
+USR-TD-02,Treasury Dealer,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-14,Complete,
+USR-TD-03,Treasury Dealer,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-14,Complete,
+USR-TD-04,Treasury Dealer,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-18,Complete,
+USR-TO-01,Treasury Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-13,Complete,
+USR-TO-02,Treasury Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-15,Complete,
+USR-TO-03,Treasury Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-17,Complete,
+USR-TO-04,Treasury Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-08,Complete,
+USR-TO-05,Treasury Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-20,Complete,
+USR-TO-06,Treasury Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-15,Complete,
+USR-GA-01,Group Accounting,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-24,Complete,
+USR-GA-02,Group Accounting,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,,Outstanding,Reminder
+USR-GA-03,Group Accounting,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-20,Complete,
+USR-MR-01,Model Risk,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,,Outstanding,Reminder
+USR-MR-02,Model Risk,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-06,Complete,
+USR-PO-01,Platform Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-14,Complete,
+USR-PO-02,Platform Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-17,Complete,
+USR-PO-03,Platform Operations,"Treasury AI literacy: limits, oversight and escalation",2026-10-31,2026-09-26,Complete,

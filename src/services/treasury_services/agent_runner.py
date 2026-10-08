@@ -1,0 +1,335 @@
+"""Agent runner: owns the Foundry agents and executes their tool calls inside the VNet.
+
+The model never talks to data, queues or people directly. Every tool call is executed here, under the agents
+managed identity, which can only (a) read its allowlisted Gold products through the agent APIM and
+(b) send proposals to the agent-proposals queue. Provenance and proposal IDs are stamped here, not by the model.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import logging
+import threading
+import time
+import uuid
+from functools import lru_cache
+
+import httpx
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+from . import bus, proposals, telemetry
+from .auth import Caller, authenticate
+from .azure_clients import credential
+from .catalog import CATALOG, GOLD_PRODUCTS, AgentSpec, foundry_agent_name
+from .config import ASSETS, settings
+
+log = logging.getLogger("treasury.agent_runner")
+telemetry.configure("agent-runner")
+app = FastAPI(title="Treasury Agent Runner", docs_url=None, redoc_url=None)
+
+PROMPT_VERSION = "2026.09-pov.1"
+MAX_TURNS = 12
+RUN_DEADLINE_SECONDS = 200
+TYPE_PREFIX = {
+    "Funding": "FUND", "Hedge": "HEDGE", "Alert": "ALERT", "RegulatoryDraft": "REG",
+    "BankReportReconciliation": "RECON", "ForecastReview": "FCST", "Escalation": "ESC",
+}
+_ensured: dict[str, str] = {}
+_ensure_lock = threading.Lock()
+
+
+# ---------- agent definitions ----------
+
+def _read(path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def runtime_preamble(spec: AgentSpec) -> str:
+    products = "\n".join(f"- `{p}`: {GOLD_PRODUCTS[p].description} Filters: {', '.join(GOLD_PRODUCTS[p].filters)}."
+                         for p in spec.products)
+    return f"""## Runtime tools in this deployment (proof of value)
+
+The domain tool names in your role description are served by three generic tools:
+
+1. `query_gold(product, filters, top)` reads one governed Gold data product. You may read only:
+{products}
+   Every row carries `as_of_date` (the data watermark) and `gold_run_id`. Cite the product name as
+   `evidenceReferences[].table`, the row key as `recordId` and `as_of_date` as `watermark`.
+2. `get_policy(ruleId?, proposalType?)` returns the deterministic checks the policy engine will run.
+3. `submit_proposal(proposal)` submits one proposal (JSON matching the contract below). Call it once per proposal.
+   The platform sets `proposalId` and `provenance`; supply placeholders. Allowed `proposalType`: {', '.join(spec.proposal_types)}.
+
+If information your role needs (for example LEI status, transfer-pricing benchmarks, pool rules or bank reports) is
+not in these products, do not invent it: submit a proposal with `abstained: true` and an `abstentionReason`.
+Set `dataAsOf` to the `as_of_date` you read (as `YYYY-MM-DDT00:00:00Z`) and `expiresAt` a few days later.
+Finish with a short plain-text summary of what you submitted.
+
+## Proposal contract (JSON Schema)
+
+```json
+{json.dumps(proposals.proposal_schema(), separators=(',', ':'))}
+```
+"""
+
+
+def instructions_for(spec: AgentSpec) -> str:
+    guardrails = _read(ASSETS / "agents" / "shared" / "regulatory-guardrails.md")
+    return "\n\n".join([guardrails, _read(spec.instructions_path), runtime_preamble(spec)])
+
+
+def tool_definitions(spec: AgentSpec) -> list[dict]:
+    return [
+        {
+            "name": "query_gold",
+            "description": "Read rows from one allowlisted Gold data product. Returns rows and the data watermark.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "product": {"type": "string", "enum": list(spec.products)},
+                    "filters": {"type": "object", "additionalProperties": {"type": "string"},
+                                "description": "Equality filters on the product's filter columns."},
+                    "top": {"type": "integer", "minimum": 1, "maximum": 100},
+                },
+                "required": ["product"],
+            },
+        },
+        {
+            "name": "get_policy",
+            "description": "Return the deterministic policy and regulatory checks, by rule ID prefix or proposal type.",
+            "parameters": {
+                "type": "object",
+                "properties": {"ruleId": {"type": "string"}, "proposalType": {"type": "string"}},
+            },
+        },
+        {
+            "name": "submit_proposal",
+            "description": "Submit one treasury proposal for deterministic policy checks and human approval.",
+            "parameters": {
+                "type": "object",
+                "properties": {"proposal": {"type": "object", "description": "Proposal matching the contract."}},
+                "required": ["proposal"],
+            },
+        },
+    ]
+
+
+@lru_cache(maxsize=1)
+def project_client():
+    from azure.ai.projects import AIProjectClient
+
+    return AIProjectClient(endpoint=settings().foundry_project_endpoint, credential=credential())
+
+
+def ensure_agent(spec: AgentSpec) -> str:
+    """Create a new agent version only when instructions, tools or model changed; returns the version."""
+    from azure.ai.projects.models import FunctionTool, PromptAgentDefinition
+
+    name = foundry_agent_name(spec)
+    instructions = instructions_for(spec)
+    tools = tool_definitions(spec)
+    digest = hashlib.sha256(json.dumps([spec.model, instructions, tools]).encode()).hexdigest()[:16]
+    with _ensure_lock:
+        if _ensured.get(name, "").endswith(digest):
+            return _ensured[name].split(":")[0]
+        project = project_client()
+        try:
+            latest = project.agents.get(agent_name=name).versions.latest
+            if (latest.metadata or {}).get("definitionHash") == digest:
+                _ensured[name] = f"{latest.version}:{digest}"
+                return latest.version
+        except Exception:  # not found yet
+            pass
+        created = project.agents.create_version(
+            agent_name=name,
+            definition=PromptAgentDefinition(
+                model=spec.model,
+                instructions=instructions,
+                tools=[FunctionTool(name=t["name"], description=t["description"], parameters=t["parameters"],
+                                    strict=False) for t in tools],
+            ),
+            description=spec.description,
+            metadata={"definitionHash": digest, "promptVersion": PROMPT_VERSION, "owner": "treasury-platform"},
+        )
+        _ensured[name] = f"{created.version}:{digest}"
+        log.info("Created %s version %s", name, created.version)
+        return created.version
+
+
+def _ensure_all() -> None:
+    for spec in CATALOG.values():
+        try:
+            ensure_agent(spec)
+        except Exception:
+            log.exception("Could not ensure agent %s", spec.name)
+
+
+@app.on_event("startup")
+def startup() -> None:
+    if settings().foundry_project_endpoint:
+        threading.Thread(target=_ensure_all, daemon=True).start()
+
+
+# ---------- tool execution ----------
+
+class RunState:
+    def __init__(self, spec: AgentSpec, version: str, run_id: str, requested_by: str):
+        self.spec, self.version, self.run_id, self.requested_by = spec, version, run_id, requested_by
+        self.tables_read: set[str] = set()
+        self.watermark: dict[str, str | None] = {"as_of_date": None, "gold_run_id": None}
+        self.submitted: list[dict] = []
+        self.tool_log: list[dict] = []
+
+
+def query_gold(state: RunState, args: dict) -> dict:
+    product = args.get("product", "")
+    if product not in state.spec.products:
+        return {"error": f"Product '{product}' is not in your allowlist: {list(state.spec.products)}"}
+    cfg = settings()
+    token = credential().get_token(cfg.api_scope).token
+    params = {k: str(v) for k, v in (args.get("filters") or {}).items()}
+    params["top"] = str(min(int(args.get("top") or 50), 100))
+    response = httpx.get(
+        f"{cfg.gateway_url.rstrip('/')}/gold/{product}",
+        params=params,
+        headers={"Authorization": f"Bearer {token}", "x-treasury-agent": state.spec.name},
+        timeout=60,
+    )
+    if response.status_code != 200:
+        return {"error": f"Gold request failed ({response.status_code}): {response.text[:300]}"}
+    result = response.json()
+    state.tables_read.add(product)
+    watermark = result.get("watermark") or {}
+    if watermark.get("as_of_date"):
+        state.watermark = watermark
+    return result
+
+
+def get_policy(args: dict) -> dict:
+    checks = json.loads(_read(ASSETS / "control-plane" / "policy" / "regulatory-checks.json"))
+    rule, kind = (args.get("ruleId") or "").upper(), args.get("proposalType") or ""
+    selected = [c for c in checks["checks"]
+                if (not rule or c["ruleId"].startswith(rule))
+                and (not kind or kind in c.get("appliesTo", []) or "All" in c.get("appliesTo", []))]
+    return {"policyVersion": settings().policy_version, "checks": selected}
+
+
+def submit_proposal(state: RunState, args: dict) -> dict:
+    proposal = args.get("proposal")
+    if not isinstance(proposal, dict):
+        return {"accepted": False, "errors": ["Argument 'proposal' must be an object."]}
+    kind = proposal.get("proposalType", "")
+    proposal["proposalId"] = f"{TYPE_PREFIX.get(kind, 'PROP')}-{state.run_id[:8].upper()}-{len(state.submitted) + 1:02d}"
+    provenance = proposal.get("provenance") if isinstance(proposal.get("provenance"), dict) else {}
+    provenance.update({
+        "aiGenerated": True,
+        "agentName": foundry_agent_name(state.spec),
+        "agentVersion": state.version,
+        "modelDeployment": state.spec.model,
+        "promptVersion": PROMPT_VERSION,
+        "generatedAtUtc": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+        "requestedByPseudonym": state.requested_by,
+    })
+    provenance.pop("evaluationId", None)
+    proposal["provenance"] = provenance
+    errors = proposals.validate(proposal)
+    if errors:
+        return {"accepted": False, "errors": errors, "hint": "Fix the errors and call submit_proposal again."}
+    bus.send(
+        bus.AGENT_PROPOSALS,
+        proposal,
+        message_id=proposal["proposalId"],
+        subject=kind,
+        properties={
+            "agentName": state.spec.name,
+            "runId": state.run_id,
+            "requestedBy": state.requested_by,
+            "goldAsOfDate": state.watermark.get("as_of_date"),
+            "goldRunId": state.watermark.get("gold_run_id"),
+            "tablesRead": ",".join(sorted(state.tables_read)),
+        },
+    )
+    state.submitted.append({"proposalId": proposal["proposalId"], "proposalType": kind,
+                            "abstained": proposal.get("abstained")})
+    return {"accepted": True, "proposalId": proposal["proposalId"], "next": "Queued for policy checks."}
+
+
+def execute_tool(state: RunState, name: str, raw_args: str) -> dict:
+    try:
+        args = json.loads(raw_args or "{}")
+    except json.JSONDecodeError:
+        return {"error": "Arguments were not valid JSON."}
+    try:
+        if name == "query_gold":
+            return query_gold(state, args)
+        if name == "get_policy":
+            return get_policy(args)
+        if name == "submit_proposal":
+            return submit_proposal(state, args)
+    except Exception as error:
+        log.exception("Tool %s failed", name)
+        return {"error": f"{name} failed: {error.__class__.__name__}"}
+    return {"error": f"Unknown tool '{name}'."}
+
+
+# ---------- API ----------
+
+class RunRequest(BaseModel):
+    task: str = Field(default="", max_length=2000)
+    entityIds: list[str] = Field(default_factory=list, max_length=20)
+    requestedBy: str = Field(default="SVC-UNKNOWN", pattern="^(USR|SVC)-[A-Z0-9-]+$")
+
+
+def control_api_only(caller: Caller = Depends(authenticate)) -> Caller:
+    if caller.app_id != settings().control_api_client_id:
+        raise HTTPException(status_code=403, detail="Only the control API may start agent runs.")
+    return caller
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "service": "agent-runner", "agents": {k: v.split(":")[0] for k, v in _ensured.items()}}
+
+
+@app.post("/runs/{name}")
+def run(name: str, body: RunRequest, caller: Caller = Depends(control_api_only)) -> dict:
+    spec = CATALOG.get(name)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Unknown agent.")
+    version = ensure_agent(spec)
+    state = RunState(spec, version, uuid.uuid4().hex, body.requestedBy)
+    task = body.task or "Run your standard daily review and submit proposals or abstentions."
+    if body.entityIds:
+        task += f" Focus on entities: {', '.join(body.entityIds)}."
+
+    openai = project_client().get_openai_client()
+    reference = {"agent_reference": {"name": foundry_agent_name(spec), "type": "agent_reference"}}
+    deadline = time.monotonic() + RUN_DEADLINE_SECONDS
+    response = openai.responses.create(input=task, extra_body=reference)
+    for _ in range(MAX_TURNS):
+        calls = [item for item in response.output if getattr(item, "type", "") == "function_call"]
+        if not calls or time.monotonic() > deadline:
+            break
+        outputs = []
+        for call in calls:
+            result = execute_tool(state, call.name, call.arguments)
+            state.tool_log.append({"tool": call.name, "ok": "error" not in result})
+            outputs.append({"type": "function_call_output", "call_id": call.call_id,
+                            "output": json.dumps(result, default=str)})
+        response = openai.responses.create(input=outputs, previous_response_id=response.id, extra_body=reference)
+
+    log.info("Run %s for %s: %d proposals, %d tool calls", state.run_id, name, len(state.submitted),
+             len(state.tool_log))
+    return {
+        "runId": state.run_id,
+        "agent": foundry_agent_name(spec),
+        "agentVersion": version,
+        "dataAsOf": state.watermark.get("as_of_date"),
+        "tablesRead": sorted(state.tables_read),
+        "toolCalls": state.tool_log,
+        "proposals": state.submitted,
+        "summary": (response.output_text or "")[:4000],
+        "aiGenerated": True,
+    }

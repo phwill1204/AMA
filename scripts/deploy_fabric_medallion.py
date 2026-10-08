@@ -28,6 +28,9 @@ import time
 
 import requests
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from treasury_cleansing import notebook_payload  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FABRIC_DIR = ROOT / "fabric"
 DICTIONARY = ROOT / "data" / "synthetic_treasury" / "Europe" / "csv" / "data_dictionary.csv"
@@ -314,6 +317,7 @@ def main() -> None:
         "__TABLES_JSON__": json.dumps(sorted(schema)),
         "__SCHEMA_JSON__": json.dumps(schema),
         "__KEYS_JSON__": json.dumps(BUSINESS_KEYS),
+        "__RULES_JSON__": json.dumps(notebook_payload({t: [tuple(f) for f in fs] for t, fs in schema.items()})),
         **{f"__{layer.upper()}_WORKSPACE_ID__": ws[layer]["id"] for layer in ws},
         **{f"__{layer.upper()}_LAKEHOUSE_ID__": lh[layer]["id"] for layer in lh},
     }

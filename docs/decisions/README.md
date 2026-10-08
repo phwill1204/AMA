@@ -12,7 +12,8 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0006](0006-per-agent-model-selection.md) | Per-agent model selection: production models in the PoV (gpt-6-sol, gpt-5.4-mini, mistral-document-ai-2512), promotion gates, usage and cost estimate, pay-as-you-go billing | Accepted |
 | [0007](0007-treasurer-portal-front-end.md) | Treasurer portal is a custom front end on Container Apps calling a separate Control API; Power BI embedded for analytics; Rayfin/Fabric Apps deferred until GA | Accepted (revisit at Fabric Apps GA) |
 | [0008](0008-foundry-agent-network-injection.md) | Foundry Agent Service Standard setup with network injection into a dedicated subnet; own Cosmos DB, Storage and AI Search; client-side tools fallback by parameter | Accepted |
-| [0009](0009-keyless-workflow-router.md) | Keyless workflow router on Container Apps replaces Logic Apps Standard for execution-lane orchestration (tenant blocks shared-key storage) | Accepted |Template:
+| [0009](0009-keyless-workflow-router.md) | Keyless workflow router on Container Apps replaces Logic Apps Standard for execution-lane orchestration (tenant blocks shared-key storage) | Accepted |
+| [0010](0010-real-time-intelligence-hot-path.md) | Two-speed data platform: Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) hot path for intraday balances, FX quotes and freshness; batch medallion stays authoritative | Accepted (production only; not in PoV) |Template:
 
 ```markdown
 # NNNN. Title

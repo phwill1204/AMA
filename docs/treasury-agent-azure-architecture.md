@@ -34,13 +34,21 @@ flowchart LR
     R --> O
     X --> W["Immutable evidence archive"]
     O --> B["Same-day liquidity and outcome dashboards"]
+    S -.->|"intraday push / streaming"| ES["Fabric Eventstream"]
+    ES -.-> EH["Eventhouse (live position, quotes, freshness)"]
+    EH -.-> AC["Activator (freshness and limit alerts)"]
+    EH -.->|"live re-check at dequeue"| E
+    EH -.-> B
+    R -.->|"batch reconciles provisional intraday"| EH
 ```
+
+The solid path is the **batch medallion**, which is authoritative for statement-based products. The dotted path is the **real-time hot path** (Fabric Real-Time Intelligence). It gives intraday balances, FX rates and quote freshness within seconds, but its figures are provisional. See section 4.4 and [ADR 0010](decisions/0010-real-time-intelligence-hot-path.md).
 
 ## 2. Architecture planes
 
 | Plane | Responsibilities | Principal components | Must not do |
 |---|---|---|---|
-| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views | Fabric Data Factory, OneLake Lakehouse, Warehouse, Data Science/MLflow, semantic models, Power BI | Own approval state or execute trades |
+| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views. The batch medallion is authoritative; the real-time path publishes provisional intraday position and freshness | Fabric Data Factory, OneLake Lakehouse, Warehouse, Data Science/MLflow, semantic models, Power BI; Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) | Own approval state or execute trades; present provisional intraday figures as reconciled |
 | Agent intelligence | Interpret evidence, explain exceptions, retrieve policy, draft proposals and reports | Microsoft Foundry projects and models, Azure AI Search | Change policy, approve a request, write authoritative workflow state or access bank endpoints |
 | Treasurer experience | Present liquidity, forecasts, proposals and evidence; capture approve/reject decisions from named users | Treasurer portal (custom web front end on Container Apps, built from the wireframes), embedded Power BI, Teams/Outlook notifications | Hold approval state, apply policy or call execution services directly (all actions go through the Control API) |
 | Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps (Control API, policy engine, workflow router, adapters), Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
@@ -87,6 +95,7 @@ Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview
 > - The Firewall and Application Gateway are not deployed, because the PoV subscription blocks public IPs.
 > - Some redundancy is reduced to fit the demo budget, for example AI Search runs 1 replica instead of 3.
 > - The Container Apps environment runs temporarily in Norway East, because Sweden Central had no capacity for new environments. In production it runs in **Sweden Central**, like every other component.
+> - Fabric Real-Time Intelligence (section 4.4) is **not deployed** in the PoV. The PoV refreshes the batch medallion once per simulated day, and agents fail closed on stale Gold (`PX-GOLD-01`).
 >
 > Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../.azure/deployment-plan.md).
 
@@ -98,10 +107,10 @@ Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview
 |---|---|---|
 | ERP systems | General ledger, intercompany, purchase orders, journals | Fabric Data Factory connectors or self-hosted/VNet gateway |
 | AR/AP | Open invoices, due dates, disputes, payment priorities | Incremental pipelines and CDC where available |
-| Banks | Intraday statements, balances, transactions, fees | Bank APIs, SWIFT statement files, SFTP through approved adapters |
-| TMS | Positions, trades, confirmations, limits and settlements | Governed APIs/events through APIM |
+| Banks | End-of-day statements (MT940/camt.053), intraday reports (MT942/camt.052), balances, transactions, fees | **Batch:** SWIFT statement files and SFTP through approved adapters into Data Factory. **Real-time:** bank API webhooks or intraday reports parsed by an adapter and published to Eventstream |
+| TMS | Positions, trades, confirmations, limits and settlements | Governed APIs/events through APIM; trade and confirmation events also published to Eventstream |
 | Payroll and tax | Dated expected outflows | Minimised aggregate feeds; personal data excluded where possible |
-| Market data | FX rates, forward points, yield curves and volatility | Licensed provider API with usage and redistribution controls |
+| Market data | FX rates, forward points, yield curves and volatility | **Real-time:** licensed streaming feed into Eventstream. **Batch:** end-of-day fixings and curves into Data Factory. Usage and redistribution controls apply to both |
 | Policies and mandates | Limits, authorities, counterparties, instrument rules | Approved document store plus structured policy tables |
 | Regulatory sources | EMIR schemas, validation rules and guidance | Versioned regulatory knowledge store |
 
@@ -132,6 +141,67 @@ The group view is produced through intraday micro-batches, not one overnight bat
 5. The semantic model exposes data-freshness and completeness alongside every balance.
 
 The dashboard must not present stale data as current. Each view shows source cutoff, missing accounts, unreconciled value and forecast confidence.
+
+Between micro-batches, the intraday position comes from the real-time path (section 4.4). The view labels each figure as **reconciled** (Gold) or **provisional** (Eventhouse), and shows its age.
+
+### 4.4 Real-time path (Fabric Real-Time Intelligence)
+
+A batch medallion that takes tens of minutes is right for end-of-day statements, forecasts and covenant tests. It is too slow for intraday funding, FX quotes and pre-execution checks. The platform therefore uses **two speeds**:
+
+| Path | Components | Latency | Authority | Used for |
+|---|---|---|---|---|
+| Batch (warm) | Data Factory → OneLake Bronze/Silver/Gold → Warehouse and semantic models | Minutes to hours | **Authoritative.** Reconciled to the prior close and to the TMS | Cash forecast, exposures, hedge coverage, covenants, fees, regulatory extracts, outcome measurement |
+| Real-time (hot) | Eventstream → Eventhouse (KQL database) → Activator and Real-Time Dashboards | Seconds | **Provisional.** Reconciled later by the batch path | Intraday balances, FX rates and quote freshness, trade and confirmation events, feed-freshness monitoring |
+
+**What flows on the hot path**
+
+- Intraday bank reports (MT942/camt.052) and bank API balance or transaction notifications. These are parsed by the bank adapter and published as events.
+- Streaming FX spot rates and forward points from the licensed market-data provider.
+- TMS trade, confirmation and settlement events, and execution-adapter outcomes.
+- A heartbeat event per expected feed, so a silent feed is detected rather than assumed current.
+
+**Eventhouse tables and views**
+
+- `live_balance`: the latest provisional balance per account. It is opening balance plus intraday movements, with the source and event time.
+- `live_fx_quote`: the latest rate per currency pair, with the provider timestamp.
+- `feed_freshness`: the age of the last event per source, bank and account, against its SLO.
+- Materialized views provide "latest per key" values, so lookups take milliseconds.
+
+**Freshness SLOs (initial targets, to be agreed with Treasury)**
+
+| Data product | Target age | When breached |
+|---|---|---|
+| FX spot / forward points for execution | ≤ 5 seconds | Quote re-request; execution blocked |
+| Intraday account balance for funding | ≤ 15 minutes, or last MT942 cycle | Funding proposal routed to approval; automatic execution blocked |
+| TMS trade and confirmation events | ≤ 60 seconds | Reconciliation alert |
+| Gold daily liquidity (batch) | Published by the agreed regional cutoff | Dashboard shows stale banner; agents fail closed (`PX-GOLD-01`) |
+
+**Activator rules**
+
+- A feed is silent or past its freshness SLO: alert Treasury Ops.
+- A provisional balance falls below an entity minimum-cash buffer: open a funding exception for the Liquidity Agent to analyse.
+- A currency's live rate moves beyond a configured band: re-evaluate open FX proposals before approval.
+
+Activator raises **alerts and exceptions only**. It never approves or executes. Any action still goes through the proposal API, the policy engine and the approval workflow.
+
+**Reconciliation between the paths**
+
+When the end-of-day statement (MT940/camt.053) lands, Silver reconciles the day's provisional intraday movements to the statement. Differences become reconciliation breaks. The Gold balance then supersedes the provisional figure. Eventhouse data is exposed in OneLake (OneLake availability), so Silver can read it without a second copy.
+
+**Agents and the hot path**
+
+- Agents read Eventhouse through read-only KQL tools that are exposed via the tool APIM gateway. Every response carries the event time and the freshness status.
+- The policy engine rejects a proposal whose `dataAsOf` is beyond the freshness SLO for that data product. This is consistent with the FX agent abstaining when hedge-coverage data is stale.
+- At dequeue, the execution adapter re-checks the live balance and quote freshness against Eventhouse (section 7.2 step 11).
+
+**Platform constraints** ([verify] against current Fabric documentation before build)
+
+- Workspace-level private link supports Eventstream, Eventhouse and Activator. Event sources must also be reached privately, for example Event Hubs through a managed private endpoint or the bank adapter inside the VNet.
+- While OneLake availability is enabled on an Eventhouse table, that table cannot use row-level security, and its schema cannot be renamed, altered or deleted. Entity-level security is therefore enforced in the Gold semantic model and in the KQL tool functions, not on the replicated tables.
+- RTI shares the Fabric capacity with batch workloads. Use a separate RTI capacity, or size the shared one so that Spark batch jobs cannot throttle ingestion. Keep Eventhouse always-on, with no cold start, during treasury trading hours.
+- Retention: keep 30–90 days hot in Eventhouse. The immutable archive and OneLake hold the long-term record.
+
+**Fallback.** If the hot path is unavailable, the platform falls back to the latest batch Gold. Views show a stale banner, automatic execution is blocked, and the Treasurer can approve against a manually obtained quote that is recorded as evidence.
 
 ## 5. Forecasting architecture
 
@@ -255,7 +325,7 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 8. Approval is accepted only from a currently authorised Treasurer or named deputy using MFA. Authority, limit, effective dates and absences are versioned in an approval matrix.
 9. Agent-originated above-threshold proposals require a human exposure attestation distinct from the final approver. A second, higher notional threshold requires two human approvals.
 10. Approval is bound to the exact request version, selected quote ID, amount, quote expiry, data watermark and policy version.
-11. At dequeue, policy version, quote freshness, SSI version, available balance and reserved limits are checked again.
+11. At dequeue, policy version, quote freshness, SSI version, available balance and reserved limits are checked again. Quote freshness and the provisional available balance are read from Eventhouse (section 4.4). If either is beyond its freshness SLO, the command is held and not executed.
 12. Service Bus publishes a single idempotent execution command.
 13. The adapter calls the TMS/bank endpoint. Timeouts create an `UnknownExecutionState`; they never cause blind retry.
 14. Reconciliation queries the authoritative TMS/bank before retrying or closing the request.
@@ -413,6 +483,7 @@ The production design is **zone-redundant in Sweden Central for every component 
 | AI Search | Three replicas (one per zone) | Second service; rebuild indexes from governed source |
 | Foundry | Data Zone deployments; timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
 | Fabric | Platform zone-redundant (OneLake ZRS); Spark/Warehouse retries | Capacity DR setting (async OneLake replication to Sweden South); rebuild items in an approved region with `deploy_fabric_medallion.py` |
+| Fabric Real-Time Intelligence | Eventhouse and Eventstream zone resilience in Sweden Central [verify]; upstream Event Hubs Premium buffers events during an outage | Hot path is rebuildable. Re-point sources to a DR Eventstream; the batch path and immutable archive remain authoritative. During an outage, execution falls back to fail-closed freshness checks |
 
 ### Zone-failure behaviour
 
@@ -446,6 +517,7 @@ For each journey, the service-level design must calculate the composite availabi
 Quarterly exercises cover:
 
 - missing bank feed and stale liquidity;
+- real-time path outage, silent streaming feed and stale quote at dequeue;
 - duplicate Service Bus delivery;
 - approval timeout or revoked Treasurer role;
 - bank timeout after a potentially successful trade;
@@ -485,6 +557,7 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 
 - Ingest bank, ERP and TMS data for selected pilot entities.
 - Deliver same-day liquidity with completeness and freshness.
+- Stand up the real-time path for pilot banks and FX rates: Eventstream, Eventhouse, freshness SLOs and Activator feed alerts.
 - Build and validate 13-week forecasts.
 - Deploy Cash Forecast and Covenant/Fee agents in read-only mode.
 
@@ -498,6 +571,7 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 
 - Enable automated intercompany funding within approved limits.
 - Enable under-threshold FX execution through the TMS.
+- Enforce freshness gates at dequeue, using the live quote and balance from Eventhouse.
 - Require Treasurer approval for all above-threshold external trades.
 - Run controlled failure, duplicate and reconciliation tests.
 
@@ -527,5 +601,10 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §13](compliance/regulatory-assessment.md#13-decisions-required)).
 16. Sign-off of the thresholds in the [regulatory checks](../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
 17. Re-assess Rayfin / Fabric Apps for the Treasurer interface in November 2026 and at its general availability: SLA, private networking, Conditional Access, and a DORA third-party assessment ([ADR 0007](decisions/0007-treasurer-portal-front-end.md)).
+18. Real-time path ([ADR 0010](decisions/0010-real-time-intelligence-hot-path.md)):
+    - which banks can push intraday data (API webhooks or MT942/camt.052 frequency);
+    - market-data streaming licence and redistribution terms;
+    - freshness SLOs for each data product;
+    - a dedicated RTI capacity or a shared one.
 
 The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. The PoV deployment plan, including the per-component zone-redundancy settings, is in `.azure/deployment-plan.md`.

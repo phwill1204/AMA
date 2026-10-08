@@ -14,8 +14,8 @@ OUT = ROOT / "docs" / "architecture"
 AZURE_ICONS = "https://arch-center.azureedge.net/icons/Azure_Public_Service_Icons_V24.zip"
 FABRIC_ICONS = "https://github.com/microsoft/fabric-samples/raw/refs/heads/main/docs-samples/Icons.zip"
 
-W, H = 2000, 1480
-AZURE_X, AZURE_Y, AZURE_W, AZURE_H = 190, 190, 1620, 1180
+W, H = 2000, 1590
+AZURE_X, AZURE_Y, AZURE_W, AZURE_H = 190, 190, 1620, 1290
 FONT = "Segoe UI, Arial, sans-serif"
 
 COLORS = {
@@ -124,9 +124,9 @@ def build_svg(icons):
         ("Experience and decision layer", 235, 145, "blue"),
         ("Agentic intelligence layer", 400, 170, "purple"),
         ("Deterministic control and workflow layer", 590, 205, "green"),
-        ("Data and analytical foundation", 815, 200, "orange"),
-        ("Integration, execution and reconciliation layer", 1035, 180, "teal"),
-        ("Cross-cutting security, governance and operations", 1235, 105, "gray"),
+        ("Data and analytical foundation · batch and real-time paths", 815, 310, "orange"),
+        ("Integration, execution and reconciliation layer", 1145, 180, "teal"),
+        ("Cross-cutting security, governance and operations", 1345, 105, "gray"),
     ]
     for name, y, h, tone in layers:
         stroke, _ = COLORS[tone]
@@ -151,10 +151,16 @@ def build_svg(icons):
             card(870, 885, 260, 82, "Warehouse + models", icons["warehouse"], "orange", "Gold, exposure and forecast"),
             card(1180, 885, 260, 82, "Immutable archive", icons["storage"], "orange", "Primary and approved EU copy"),
             card(1490, 885, 240, 82, "Knowledge store", icons["storage"], "orange", "Approved policy sources"),
-            card(300, 1100, 300, 82, "Execution APIM", icons["apim"], "teal", "Isolated RFQ and trade gateway"),
-            card(690, 1100, 300, 82, "Execution adapters", icons["containerapps"], "teal", "Quote binding and SSI lookup"),
-            card(1080, 1100, 300, 82, "Reconciliation", icons["containerapps"], "teal", "Confirmations, fills and breaks"),
-            card(1470, 1100, 240, 82, "Regulatory validator", icons["purview"], "teal", "EMIR schemas and evidence"),
+            card(250, 995, 260, 82, "Eventstream", icons["eventstream"], "orange", "Intraday balances, FX ticks"),
+            card(700, 995, 260, 82, "Eventhouse", icons["eventhouse"], "orange", "Live position, quotes, freshness"),
+            card(1290, 995, 250, 82, "Activator", icons["rti"], "orange", "Freshness and limit alerts"),
+            rect(1560, 995, 170, 82, "#605E5C", "#F3F2F1", 10, 1.5),
+            text(1645, 1027, "Seconds: intraday", 14, 600, "middle"),
+            text(1645, 1052, "Batch: authoritative", 14, 600, "middle"),
+            card(300, 1210, 300, 82, "Execution APIM", icons["apim"], "teal", "Isolated RFQ and trade gateway"),
+            card(690, 1210, 300, 82, "Execution adapters", icons["containerapps"], "teal", "Quote binding and SSI lookup"),
+            card(1080, 1210, 300, 82, "Reconciliation", icons["containerapps"], "teal", "Confirmations, fills and breaks"),
+            card(1470, 1210, 240, 82, "Regulatory validator", icons["purview"], "teal", "EMIR schemas and evidence"),
         ]
     )
 
@@ -167,8 +173,8 @@ def build_svg(icons):
         (1430, "Monitor + Sentinel", icons["sentinel"]),
     ]
     for x, label, icon in security:
-        s.append(f'<image href="{svg_href(icon)}" x="{x}" y="1270" width="38" height="38"/>')
-        s.append(text(x + 48, 1295, label, 14, 600))
+        s.append(f'<image href="{svg_href(icon)}" x="{x}" y="1380" width="38" height="38"/>')
+        s.append(text(x + 48, 1405, label, 14, 600))
 
     s.extend(
         [
@@ -182,28 +188,32 @@ def build_svg(icons):
             rect(12, 530, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
             text(92, 562, "Market data", 16, 600, "middle"),
             text(92, 589, "Policy · regulation", 14, 400, "middle"),
-            text(1820, 850, "Systems of\nrecord", 17, 700),
-            rect(1825, 920, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(1905, 952, "TMS", 17, 700, "middle"),
-            text(1905, 979, "Positions · trades", 14, 400, "middle"),
+            text(1820, 960, "Systems of\nrecord", 17, 700),
             rect(1825, 1030, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(1905, 1062, "Banks · SWIFT", 17, 700, "middle"),
-            text(1905, 1089, "RFQ · settlement", 14, 400, "middle"),
+            text(1905, 1062, "TMS", 17, 700, "middle"),
+            text(1905, 1089, "Positions · trades", 14, 400, "middle"),
             rect(1825, 1140, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(1905, 1172, "Trade repository", 16, 700, "middle"),
-            text(1905, 1199, "Regulatory receipt", 14, 400, "middle"),
+            text(1905, 1172, "Banks · SWIFT", 17, 700, "middle"),
+            text(1905, 1199, "RFQ · settlement", 14, 400, "middle"),
+            rect(1825, 1250, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
+            text(1905, 1282, "Trade repository", 16, 700, "middle"),
+            text(1905, 1309, "Regulatory receipt", 14, 400, "middle"),
             arrow(172, 458, 250, 916, label="governed ingestion", label_y=690),
+            arrow(172, 574, 250, 1036, color="#F7630C", label="streaming events", label_y=830),
+            arrow(510, 1036, 700, 1036, color="#F7630C"),
+            arrow(960, 1036, 1290, 1036, color="#F7630C"),
+            arrow(830, 1077, 840, 1210, color="#F7630C", label="live re-check", label_y=1150),
             arrow(380, 885, 480, 747),
             arrow(670, 885, 520, 542),
             arrow(1000, 885, 1500, 542),
             arrow(500, 542, 670, 665, label="typed proposal", label_y=600),
             arrow(1060, 542, 760, 665, dash="8 5"),
             arrow(450, 359, 760, 359, label="approve / review", label_y=345),
-            arrow(940, 747, 450, 1100, label="approved command", label_y=950),
-            arrow(1380, 1141, 1825, 1074, label="execute / report", label_y=1080),
-            arrow(1825, 990, 1240, 1100, dash="8 5", label="confirmations", label_y=1015),
-            arrow(1170, 1100, 1100, 967, color="#008575", label="reconcile", label_y=1035),
-            text(42, 1438, "Official Microsoft Azure and Fabric icons · Diagram source remains editable in Excalidraw", 13, 400, color="#605E5C"),
+            arrow(940, 747, 450, 1210, label="approved command", label_y=870),
+            arrow(1380, 1251, 1825, 1184, label="execute / report", label_y=1197),
+            arrow(1825, 1100, 1240, 1210, dash="8 5", label="confirmations", label_y=1125),
+            arrow(1170, 1210, 1100, 967, color="#008575", label="reconcile", label_y=1140),
+            text(42, 1548, "Official Microsoft Azure and Fabric icons · Diagram source remains editable in Excalidraw", 13, 400, color="#605E5C"),
             "</svg>",
         ]
     )
@@ -291,6 +301,9 @@ def main():
         "identity": find_icon(cache, r"Entra-Managed-Identities\.svg$"),
         "keyvault": find_icon(cache, r"Key-Vaults\.svg$"),
         "sentinel": find_icon(cache, r"Azure-Sentinel\.svg$"),
+        "eventstream": find_icon(cache, r"^eventstream_48_item\.svg$", True),
+        "eventhouse": find_icon(cache, r"^event_house_48_item\.svg$", True),
+        "rti": find_icon(cache, r"^real_time_intelligence_48_color\.svg$", True),
     }
     svg = build_svg(icons)
     OUT.mkdir(parents=True, exist_ok=True)

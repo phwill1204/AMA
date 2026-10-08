@@ -942,7 +942,10 @@ def main() -> None:
     for package_name in ("Group_Wide", "Europe", "MEA", "Asia"):
         package_dir = OUT / package_name
         if package_dir.exists():
-            shutil.rmtree(package_dir)
+            # Delete files, not folders: OneDrive can briefly lock a synced directory against rmdir.
+            for stale in package_dir.rglob("*"):
+                if stale.is_file():
+                    stale.unlink()
     all_tables = build()
     manifests = {}
     for region in (None, "Europe", "MEA", "Asia"):

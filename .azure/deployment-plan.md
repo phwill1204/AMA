@@ -398,6 +398,22 @@ The PoV is complete only when these synthetic journeys pass:
 
 Fabric-dependent tests remain blocked until the account is licensed.
 
+### End-to-end test runbook
+
+> **Step 0, always: resume the Fabric F2 capacity `fctreasurypovswc` first.** It auto-pauses at 23:00 UK. While it is paused, Gold queries fail and the pre-execution validator fails closed (`PX-GOLD-01` Block), and any Bronze trigger that fires does not run.
+>
+> `az resource invoke-action --action resume --ids /subscriptions/374a14f9-ffda-4eb9-a628-8ae60a2de9d0/resourceGroups/rg-treasury-data-pov-swc/providers/Microsoft.Fabric/capacities/fctreasurypovswc`
+>
+> Confirm `properties.state` is `Active` before continuing.
+
+1. Resume F2 (above) and confirm that Gold views answer: `python scripts/apply_gold_warehouse_views.py --verify-only`.
+2. If notebook or view code changed since the last run, redeploy (`scripts/deploy_fabric_medallion.py`), run `pl_gold_publish` (or the orchestrator if Bronze/Silver changed) and reapply the views.
+3. Check that all 7 Service Bus queues show 0 dead-lettered messages.
+4. Generate a proposal: run an agent from the portal, or inject a known-good test proposal through a temporary Container Apps job that uses the agent identity, then delete the job.
+5. Approve it as Anna, and check that Erik's approval is refused.
+6. Trace validator → execution adapter → bank simulator → reconciliation, and check the portal's Governance → Executions & reconciliation page.
+7. Afterwards, pause F2 again if no further demos are planned that day.
+
 ---
 
 ## 11. Cost and Operational Controls

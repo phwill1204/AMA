@@ -99,38 +99,5 @@
       "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
       "type": "DataPipeline"
     }
-  },
-  "semanticModels": {
-    "sm_treasury_gold": {
-      "id": "7f6d7809-617e-4e28-a708-f85d67e35342",
-      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
-      "type": "SemanticModel",
-      "mode": "DirectLake"
-    }
-  },
-  "reports": {
-    "rpt_treasury_control_tower": {
-      "id": "baaaff7d-07b9-4cd5-99aa-17dce264cb86",
-      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
-      "type": "Report",
-      "semanticModel": "sm_treasury_gold"
-    }
-  },
-  "reporting": {
-    "workspace": {
-      "name": "Treasury-Reporting-PoV",
-      "id": "ff6704c3-d916-4561-af87-ec406d82ad32"
-    },
-    "semanticModel": {
-      "name": "sm_treasury_reporting",
-      "id": "96fbdabb-698c-4ea7-af57-af98127dfcdc",
-      "mode": "Import"
-    },
-    "report": {
-      "name": "rpt_treasury_control_tower",
-      "id": "44476e6d-d134-45bb-81c0-6edacd3a794f"
-    },
-    "connection": "conn-treasury-gold-sql-reporting-pov",
-    "viewerGroup": "sg-treasury-report-viewers-pov"
   }
 }

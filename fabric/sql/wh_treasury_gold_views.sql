@@ -29,3 +29,5 @@ CREATE OR ALTER VIEW treasury.guarantee_expiry AS SELECT * FROM lh_treasury_gold
 GO
 CREATE OR ALTER VIEW treasury.emir_submission_status AS SELECT * FROM lh_treasury_gold.dbo.emir_submission_status;
 GO
+CREATE OR ALTER VIEW treasury.fx_rate_latest AS SELECT * FROM lh_treasury_gold.dbo.fx_rate_latest;
+GO

@@ -4,6 +4,9 @@
 
 This is a production-grade reference architecture for a Swedish industrial group operating 60 entities, 40 banks and 25 currencies across Europe, MEA and Asia. Sweden Central is the primary processing and consolidation region. Regional landing zones are created only where a signed country assessment prevents raw data from being processed centrally.
 
+![Agentic treasury platform architecture: data sources feed Fabric ingestion, OneLake and insight; Foundry agents send typed proposals to deterministic control services, which execute through TMS and banks](architecture/treasury-agent-platform-layered.svg)
+
+The diagram reads bottom-up. Solid green flows are the authoritative batch path. Dashed green flows are the provisional real-time path (Fabric RTI). Blue flows are agent, control and application traffic. The source is `scripts/generate_layered_architecture_diagram.py`.
 The most important design decision is the authority boundary:
 
 > **Agents analyse evidence and propose actions. Deterministic services validate policy, persist state, obtain approval, execute through the TMS/bank boundary, and reconcile.**

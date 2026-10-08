@@ -133,8 +133,15 @@ def ensure_group_member(client: Client, group: dict, object_id: str, label: str)
     if any(m["id"] == object_id for m in members):
         print(f"{label} already in {SQL_GROUP}")
         return
-    client.graph("POST", f"/groups/{group['id']}/members/$ref",
-                 {"@odata.id": f"{GRAPH}/directoryObjects/{object_id}"})
+    try:
+        client.graph("POST", f"/groups/{group['id']}/members/$ref",
+                     {"@odata.id": f"{GRAPH}/directoryObjects/{object_id}"})
+    except RuntimeError as error:
+        # The members list can lag behind writes; Graph then reports the reference already exists.
+        if "already exist" not in str(error):
+            raise
+        print(f"{label} already in {SQL_GROUP}")
+        return
     print(f"added {label} to {SQL_GROUP}")
 
 

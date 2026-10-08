@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed
+> **Status:** Validated
 
 Generated: 2026-09-30
 
@@ -160,7 +160,7 @@ Agents remain stateless per invocation. Durable business state is stored in SQL,
 | RFQ/execution simulator | Container App | Synthetic multi-bank quotes and synthetic fills only |
 | Reconciliation worker | Container App | Confirmation, partial-fill and break simulation |
 | Regulatory validator | Container App | Runs `src/control-plane/policy/regulatory-checks.json`: EMIR scope and entity-LEI checks, REFIT completeness, bank-report reconciliation, IFRS 9 designation-before-execution, arm's-length pricing, MAR routing and AI provenance (ADR 0005) |
-| Durable workflow | Logic Apps Standard | WS1, **zone-redundant plan** with at least 2 instances and a ZRS runtime storage account; approval, timeout and reconciliation workflows |
+| Durable workflow | Container App `ca-treasury-workflow-router` | Stateless, keyless queue router (approval → pre-execution check → execution; scheduled reconciliation re-checks) on the zone-redundant Container Apps environment with ≥ 2 replicas. State lives in the SQL ledger and Service Bus. It replaced Logic Apps Standard on 2026-10-08, because the Logic Apps host needs shared-key storage and the tenant enforces `allowSharedKeyAccess=false` |
 | Messaging | Service Bus Premium | One messaging unit (zone-redundant by default); queues/topics with dead-letter handling |
 | Workflow ledger | Azure SQL Database | General Purpose serverless, **zone-redundant** (`zoneRedundant: true`) with zone-redundant backup storage; Entra-only authentication. If `what-if` rejects zone redundancy for serverless, fall back to provisioned General Purpose 2 vCore. Auto-pause still applies. |
 
@@ -217,7 +217,7 @@ These production controls are designed but not deployed, or deployed at reduced 
 | Both APIM instances at **2 units**, zone-redundant. *Reason: demo budget.* | Survives a zone loss with capacity headroom | `apimCapacity=1`, still `zoneRedundant=true` (one unit spans two zones) | Less throughput headroom; still zone-tolerant. |
 | Container apps at **2+ replicas**, a 36-hour Gold freshness check and a distinct approver. *Reason: synthetic, static data and a single demo user.* | Zone-spread replicas; stale positions block proposals; segregation of duties | `minReplicas=1`, `maxDataAgeHours=0` (the freshness check is off because the synthetic Gold snapshot is dated 2026-09-18), `requireDistinctApprover=false` (one demo user plays proposer and Treasurer) | One replica per app (cold starts, no zone spread); no data-age gate; segregation of duties isn't enforced in the demo. The policy engine still records who approved. |
 | Real TMS / bank connectivity behind the execution APIM (SWIFT, bank APIs, TMS) | Approved instructions reach a real settlement system with real confirmations | `ca-treasury-bank-simulator` (VNet-only ingress) is the execution APIM backend. It accepts each instruction once per `Idempotency-Key`, confirms after `CONFIRM_DELAY_SECONDS`, fills FX forwards of SEK 50m or more only 80% and rolls value dates past holidays, so reconciliation has real breaks to find. State is in the runtime storage container `bank-simulator`. | No money moves and no external connectivity is tested. The adapter, gateway policy, idempotency and reconciliation contract are the production ones; only the APIM backend URL changes. |
-| Logic Apps Standard on a zone-redundant WS1 plan with **3 instances**, identity-based runtime storage. *Reason: demo budget and platform limit.* | Zone-tolerant orchestration; no shared keys | `infra/workflows.bicep` with `planCapacity=1 zoneRedundant=false` (defaults 3 and `true`). The runtime storage `sttrsywf<suffix>` uses a shared key because the Logic Apps content share (Azure Files) still needs one; it has public access disabled and private endpoints for blob, file, queue and table. The site is deployed with public access `Enabled` only to zip-deploy `src/workflows`, then redeployed `Disabled`. | One instance and no zone spread. A storage key exists (held only in the app settings). Service Bus triggers auto-complete, so durability relies on stateful runs and the send-action retry policy rather than peek-lock; each send uses a deterministic `MessageId` and Service Bus duplicate detection, and every downstream worker is idempotent. |
+| ~~Logic Apps Standard on a zone-redundant WS1 plan~~ **Retired 2026-10-08.** *Reason: the tenant's governance process enforces `allowSharedKeyAccess=false` on storage accounts (outside Azure Policy), and the Logic Apps Standard host cannot start without shared-key host storage, so zip deploy returned 504 and the runtime APIs timed out.* | Durable, keyless orchestration | Replaced by `ca-treasury-workflow-router` (`apps.bicep`, `SERVICE=workflow_router`), which is used in production as well. It runs on the workflow managed identity, with Service Bus peek-lock, dead-lettering for malformed messages, deterministic `MessageId`s with duplicate detection, and `scheduled_enqueue_time` instead of the Logic Apps "Wait". The Logic App, its WS1 plan, the runtime storage account and its four private endpoints were deleted. `snet-logic-apps` is kept but unused. | No visual run history in a designer. Each hand-off is logged to Application Insights instead, and the authoritative state is in the SQL ledger and WORM evidence. |
 | Images built by agents inside the network | No public path into the registry | `registryAllowTrustedTasks=true` on `infra/data-services.bicep` (default `false`): the ACR task `build-treasury-services` uses a system-assigned identity with AcrPush and the trusted-tasks bypass. The registry still has public access disabled. | ACR Tasks run on Microsoft-hosted agents. |
 
 The Bicep already contains the firewall (`infra/foundation.bicep`, `deployFirewall=true`), and the hub subnets, route table and `snet-appgw` are deployed, so production enables both controls without redesign.
@@ -442,6 +442,10 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] Azure Policy validation
 - [x] Record validation evidence
 - [x] Set plan status to `Validated`
+- [x] Task 5 (execution lane) validation, 2026-10-08: all validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if) for `infra/data-services.bicep`, `infra/apps.bicep` and `infra/workflows.bicep`
+  - [x] 2. Linting
+  - [x] 3. Azure Policy Validation
 
 ### Phase 4: Deployment
 
@@ -468,6 +472,13 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Subscription what-if | `az deployment sub what-if --location swedencentral --template-file infra\resource-groups.bicep --result-format ResourceIdOnly` | Pass: exactly eight resource-group creates, no modifications or deletions | 2026-09-30 |
 | Azure Policy review | `az policy assignment list --subscription 374a14f9-ffda-4eb9-a628-8ae60a2de9d0 --disable-scope-strict-match true` | Pass: three Defender/data-protection initiatives only; no deny, region, tag or resource-type conflict | 2026-09-30 |
 | Static RBAC review | Review `infra/resource-groups.bicep` | Pass: no role assignments are included or required for the approved empty-resource-group scope | 2026-09-30 |
+| Task 5 core validation | `validate-deployment.ps1 -Scope sub -Location swedencentral` for `data-services.bicep`, `apps.bicep` (imageTag `041e9e7`) and `workflows.bicep` (`planCapacity=1 zoneRedundant=false sitePublicNetworkAccess=Enabled`) | Pass for all three: CLI, auth, build, sub validate and what-if | 2026-10-08 |
+| Task 5 what-if detail | `az deployment sub what-if ... -o json`, grouped by changeType | No deletes. data-services: 1 create (`bank-simulator` blob container). apps: 5 creates (`ca-treasury-{bank-simulator,execution-adapter,reconciliation,regulatory-validator}`, `id-treasury-bank-simulator-pov-swc`). workflows: 17 creates. The helper's "Delete" count was unmodified (Ignore) resources | 2026-10-08 |
+| Task 5 lint | `az bicep lint` on the three templates | Pass. One warning, BCP334, on the length of a derived name in `modules/logic-app.bicep`; it is not an error | 2026-10-08 |
+| Task 5 policy review | `az policy assignment list --disable-scope-strict-match true` | Pass: the same three Defender/data-protection initiatives, with no deny conflicts | 2026-10-08 |
+| Task 5 build | `python -m pytest tests -q` and `python -m compileall -q src scripts` | Pass: 96 tests, 379 subtests; compiles cleanly | 2026-10-08 |
+| Task 5 static RBAC review | Review the role assignments in `infra/*.bicep` and `infra/modules/*.bicep` | Pass: least privilege. Service Bus Sender/Receiver per queue; blob Reader/Contributor at account or single-container scope; AcrPull; Search Index Reader/Contributor. No Owner or Contributor for any workload identity | 2026-10-08 |
+| Workflow router build | `python -m pytest tests -q`; `az bicep build --file infra\apps.bicep` | Pass: 99 tests (the Logic App definition tests are replaced by 6 router tests); the template compiles. The router reuses `id-treasury-workflow-pov-swc` and its existing queue roles, plus AcrPull | 2026-10-08 |
 
 ---
 

@@ -20,7 +20,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 from fastapi.testclient import TestClient  # noqa: E402
 
 from treasury_services import bank_simulator, execution, execution_adapter, policy, reconciliation  # noqa: E402
-from treasury_services import regulatory_validator, worker  # noqa: E402
+from treasury_services import regulatory_validator, worker, workflow_router  # noqa: E402
 from treasury_services.auth import Caller, authenticate  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tests"))
@@ -343,33 +343,68 @@ class ConsumerTests(unittest.TestCase):
         receiver.abandon_message.assert_called_once()
 
 
-class WorkflowDefinitionTests(unittest.TestCase):
-    WORKFLOWS = ROOT / "src" / "workflows"
+class WorkflowRouterTests(unittest.TestCase):
+    def setUp(self):
+        self.sent = []
+        patcher = mock.patch.object(workflow_router.bus, "send",
+                                    side_effect=lambda queue, body, **kw: self.sent.append((queue, body, kw)))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
-    def load(self, name):
-        return json.loads((self.WORKFLOWS / name / "workflow.json").read_text(encoding="utf-8"))
+    def test_approval_goes_to_pre_execution_check_never_to_execution(self):
+        workflow_router.route_approval(json.dumps({"proposalId": "P-1", "evidenceUri": "u"}))
+        (queue, body, kw), = self.sent
+        self.assertEqual(queue, "regulatory-checks")
+        self.assertEqual(body["stage"], "pre-execution")
+        self.assertEqual(body["evidenceUri"], "u")
+        self.assertEqual(kw["message_id"], "P-1-pre-execution")
+        self.assertEqual(kw["properties"]["correlationId"], "P-1")
 
-    def test_each_workflow_listens_on_the_right_queue(self):
-        expected = {"wf-approval": "approval-requests", "wf-validation-result": "regulatory-results",
-                    "wf-reconciliation": "reconciliation-events"}
-        for name, queue in expected.items():
-            definition = self.load(name)
-            self.assertEqual(definition["kind"], "Stateful")
-            trigger = definition["definition"]["triggers"]["When_message_arrives"]
-            self.assertEqual(trigger["inputs"]["parameters"]["queueName"], queue)
+    def test_only_pass_with_hash_reaches_execution(self):
+        for outcome, sha in (("Block", "a" * 64), ("NoExecution", None), ("Pass", None)):
+            workflow_router.route_validation_result(json.dumps(
+                {"proposalId": "P-1", "outcome": outcome, "instructionSha256": sha}))
+        self.assertEqual(self.sent, [])
+        workflow_router.route_validation_result(json.dumps(
+            {"proposalId": "P-1", "outcome": "Pass", "executionId": "E-1", "instructionSha256": "a" * 64,
+             "evidenceUri": "ev"}))
+        (queue, body, kw), = self.sent
+        self.assertEqual(queue, "execution-requests")
+        self.assertEqual(body, {"proposalId": "P-1", "executionId": "E-1", "instructionSha256": "a" * 64,
+                                "validationEvidenceUri": "ev"})
+        self.assertEqual(kw["message_id"], "P-1-execute")
 
-    def test_only_pass_reaches_execution(self):
-        branch = self.load("wf-validation-result")["definition"]["actions"]["Only_on_Pass"]
-        self.assertIn("Pass", json.dumps(branch["expression"]))
-        self.assertEqual(branch["else"]["actions"], {})
-        text = json.dumps(self.load("wf-approval"))
-        self.assertNotIn("execution-requests", text)
+    def test_awaiting_confirmation_schedules_next_attempt(self):
+        with mock.patch.dict(os.environ, {"RECHECK_DELAY_SECONDS": "30"}):
+            workflow_router.route_reconciliation_event(json.dumps(
+                {"executionId": "E-1", "proposalId": "P-1", "attempt": 2, "status": "AwaitingConfirmation"}))
+        (queue, body, kw), = self.sent
+        self.assertEqual(queue, "execution-results")
+        self.assertEqual(body, {"executionId": "E-1", "proposalId": "P-1", "attempt": 3})
+        self.assertEqual(kw["message_id"], "E-1-recheck-3")
+        self.assertEqual(kw["delay_seconds"], 30.0)
 
-    def test_connection_uses_managed_identity(self):
-        connections = json.loads((self.WORKFLOWS / "connections.json").read_text(encoding="utf-8"))
-        service_bus = connections["serviceProviderConnections"]["serviceBus"]
-        self.assertEqual(service_bus["parameterValues"]["authProvider"]["type"], "ManagedServiceIdentity")
-        self.assertNotIn("connectionString", json.dumps(connections))
+    def test_final_statuses_end_the_loop(self):
+        for status in ("Matched", "Break"):
+            workflow_router.route_reconciliation_event(json.dumps(
+                {"executionId": "E-1", "proposalId": "P-1", "attempt": 1, "status": status}))
+        self.assertEqual(self.sent, [])
+
+    def test_malformed_messages_are_poison(self):
+        cases = [(workflow_router.route_approval, "not json"), (workflow_router.route_approval, "{}"),
+                 (workflow_router.route_validation_result, "[]"),
+                 (workflow_router.route_reconciliation_event, json.dumps({"executionId": "E-1"})),
+                 (workflow_router.route_reconciliation_event, json.dumps(
+                     {"executionId": "E-1", "proposalId": "P-1", "attempt": "x", "status": "AwaitingConfirmation"}))]
+        for route, body in cases:
+            with self.assertRaises(worker.Poison):
+                route(body)
+        self.assertEqual(self.sent, [])
+
+    def test_router_listens_on_the_three_lane_queues(self):
+        self.assertEqual([c.queue for c in workflow_router.consumers],
+                         ["approval-requests", "regulatory-results", "reconciliation-events"])
+        self.assertEqual(TestClient(workflow_router.app).get("/health").json()["service"], "workflow-router")
 
 
 if __name__ == "__main__":

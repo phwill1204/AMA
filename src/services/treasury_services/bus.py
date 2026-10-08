@@ -1,7 +1,8 @@
-"""Service Bus messaging between agents, policy engine and the approval workflow (Entra auth, private endpoint)."""
+"""Service Bus messaging between agents, policy engine and the workflow router (Entra auth, private endpoint)."""
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from functools import lru_cache
 
@@ -24,7 +25,8 @@ def client() -> ServiceBusClient:
     return ServiceBusClient(settings().servicebus_fqdn, credential())
 
 
-def send(queue: str, body: dict, message_id: str, properties: dict | None = None, subject: str = "") -> None:
+def send(queue: str, body: dict, message_id: str, properties: dict | None = None, subject: str = "",
+         delay_seconds: float = 0) -> None:
     message = ServiceBusMessage(
         json.dumps(body),
         content_type="application/json",
@@ -32,5 +34,7 @@ def send(queue: str, body: dict, message_id: str, properties: dict | None = None
         subject=subject or None,
         application_properties={k: v for k, v in (properties or {}).items() if v is not None},
     )
+    if delay_seconds > 0:
+        message.scheduled_enqueue_time_utc = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=delay_seconds)
     with client().get_queue_sender(queue) as sender:
         sender.send_messages(message)

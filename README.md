@@ -60,7 +60,7 @@ flowchart LR
 |---|---|---|---|
 | Data and insight | Ingest, reconcile, standardise, forecast and publish liquidity views | Microsoft Fabric (Data Factory, OneLake lakehouses, Warehouse, Data Science, Power BI) | `rg-treasury-data-*` |
 | Agent intelligence | Interpret evidence, retrieve policy, draft proposals and reports | Microsoft Foundry, Azure AI Search | `rg-treasury-ai-*` |
-| Deterministic control | Validate proposals, enforce policy, manage approvals, idempotency and state | Container Apps, Logic Apps Standard, Azure SQL, Service Bus | `rg-treasury-control-*` |
+| Deterministic control | Validate proposals, enforce policy, manage approvals, idempotency and state | Container Apps (workflow router), Azure SQL, Service Bus | `rg-treasury-control-*` |
 | Integration and execution | Narrow, allowlisted interfaces to the TMS, banks, SWIFT and trade repositories | Separate agent-tool and execution API Management gateways | `rg-treasury-integration-*` |
 | Security | Secrets, certificates, identities and images | Key Vault, managed identities, Container Registry | `rg-treasury-security-*` |
 | Network | Private connectivity and controlled egress | Hub and spoke VNets, Azure Firewall, Application Gateway WAF, Private Link | `rg-treasury-network-*` |
@@ -76,7 +76,7 @@ flowchart LR
 | FX Hedging | Hedge proposal (instrument, notional, tenor, rationale) | Under policy thresholds | Policy engine recomputes exposure and coverage; the execution adapter enforces an allowlist and idempotency |
 | Covenant and Fee | Covenant, fee and guarantee alerts with evidence | Alerts | Covenant formulas and contract comparisons are deterministic and versioned |
 | Regulatory Reporting | Validated EMIR drafts and exceptions | Drafts | Schema validation and reconciliation must pass before submission |
-| Treasury Supervisor | Coordinates the treasury cycle and escalates | No execution | Logic Apps owns the durable cycle and state transitions |
+| Treasury Supervisor | Coordinates the treasury cycle and escalates | No execution | The workflow router and the SQL ledger own the durable cycle and state transitions |
 
 ### Data platform
 

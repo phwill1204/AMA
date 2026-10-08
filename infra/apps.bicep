@@ -6,11 +6,11 @@
 //   control-api --> ca-treasury-agent-runner (internal) --> Foundry agents; tools call back through agent APIM /treasury
 //   agent-runner --> Service Bus agent-proposals --> ca-treasury-policy-engine --> ledger + approval-requests
 //   Execution lane (task 5), started only by a human approval:
-//     approval-requests --> Logic App wf-approval --> regulatory-checks --> ca-treasury-regulatory-validator (Gold re-check)
-//     regulatory-results --> wf-validation-result (Pass only) --> execution-requests --> ca-treasury-execution-adapter
+//     approval-requests --> ca-treasury-workflow-router --> regulatory-checks --> ca-treasury-regulatory-validator
+//     regulatory-results --> workflow-router (Pass only) --> execution-requests --> ca-treasury-execution-adapter
 //     adapter --> execution APIM /execution (Treasury.Execute) --> ca-treasury-bank-simulator (stands in for the bank/TMS)
 //     execution-results --> ca-treasury-reconciliation --> execution APIM (Confirmations.Read) --> reconciliation-events
-//     reconciliation-events --> wf-reconciliation (re-check until confirmed or broken). Agents never reach this lane.
+//     reconciliation-events --> workflow-router (scheduled re-check until confirmed or broken). Agents never reach this lane.
 //
 // The APIMs live in Sweden Central; the Container Apps environment region follows data-services.bicep.
 targetScope = 'subscription'
@@ -214,6 +214,7 @@ module registryPull 'modules/app-role-assignments.bicep' = {
       idPortal.principalId
       idMigrator.principalId
       idBankSimulator.principalId
+      idWorkflow.properties.principalId
     ]
   }
 }
@@ -455,6 +456,33 @@ module reconciliation 'modules/container-app.bicep' = {
   }
 }
 
+// The three queue hand-offs of the execution lane (approval -> validation -> execution, and confirmation re-checks).
+// Keyless: Service Bus through the workflow identity only; no storage account, no HTTP ingress, no money movement.
+module workflowRouter 'modules/container-app.bicep' = {
+  name: 'treasury-ca-workflow-router'
+  scope: rgControl
+  dependsOn: [registryPull, telemetryPublishers]
+  params: {
+    name: 'ca-treasury-workflow-router'
+    location: containerAppsLocation
+    tags: union(tags, { workload: 'workflow-router' })
+    environmentId: containerAppsEnv.id
+    identityId: idWorkflow.id
+    registryLoginServer: registryLoginServer
+    image: image
+    ingressMode: 'none'
+    minReplicas: minReplicas
+    cpu: '0.25'
+    memory: '0.5Gi'
+    env: concat(commonEnv, [
+      { name: 'SERVICE', value: 'workflow_router' }
+      { name: 'AZURE_CLIENT_ID', value: idWorkflow.properties.clientId }
+      { name: 'SERVICEBUS_FQDN', value: serviceBusFqdn }
+      { name: 'RECHECK_DELAY_SECONDS', value: '60' }
+    ])
+  }
+}
+
 // Stands in for the bank/TMS. Reached only through the execution APIM (vnet ingress, no public endpoint); it validates
 // tokens for the execution API itself, so API_CLIENT_ID is the execution app registration.
 module bankSimulator 'modules/container-app.bicep' = {
@@ -622,6 +650,7 @@ output treasuryApiUrl string = '${agentGatewayUrl}/treasury'
 output executionGatewayUrl string = executionGatewayUrl
 output bankSimulatorFqdn string = bankSimulator.outputs.fqdn
 output workflowIdentityClientId string = idWorkflow.properties.clientId
+output workflowRouterName string = 'ca-treasury-workflow-router'
 output controlApiFqdn string = controlApi.outputs.fqdn
 output agentRunnerFqdn string = agentRunner.outputs.fqdn
 output portalFqdn string = portal.outputs.fqdn

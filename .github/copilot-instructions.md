@@ -9,6 +9,13 @@ queries fail and the pre-execution validator fails closed.
 Then follow the runbook in `.azure/deployment-plan.md` (Section 10, "End-to-end test runbook"). Offer to pause the
 capacity again when testing is finished.
 
+## Keeping Gold current
+
+New Bronze data rebuilds Gold automatically through the Activator `act_treasury_bronze_landing`
+(`fabric/activator/README.md`), but only while F2 is running; events that arrive while it is paused are lost. Before an
+end-to-end test, if data may have landed while F2 was paused, run `python scripts\refresh_gold.py --resume`. It resumes
+the capacity, runs (or joins) the medallion orchestrator and verifies the `treasury.*` Gold views.
+
 ## Other conventions
 
 - Ask before destructive Azure actions (deletes, network rule changes, teardown).

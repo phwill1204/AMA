@@ -62,9 +62,9 @@ Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
 
 ## Running it
 
-1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count.
-2. Run `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV. Regions are processed sequentially to suit F2.
-3. `python scripts\apply_gold_warehouse_views.py` applies `sql/wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks the row counts.
+1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count. After verifying every file, it writes one `Files/landing/_control/upload_complete_<UTC>.json`, which fires the Activator `act_treasury_bronze_landing` ([activator/README.md](activator/README.md)).
+2. `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV then runs automatically from the Activator. Regions are processed sequentially to suit F2. To run it by hand, or to catch up after data landed while F2 was paused, use `python scripts\refresh_gold.py [--resume]`: it runs or joins the orchestrator, then verifies the Gold views. `upload_raw_landing.py --refresh` chains both steps.
+3. `python scripts\apply_gold_warehouse_views.py` applies `sql/wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks the row counts. Only needed when the view SQL changes (`refresh_gold.py --views`). New Gold rows appear in the existing views without it.
 4. `python scripts\deploy_fabric_semantic_layer.py` deploys the Direct Lake semantic model `sm_treasury_gold` and the report `rpt_treasury_control_tower` (pages: Liquidity, FX and counterparty, Controls, Forecast accuracy).
 5. `python scripts\deploy_fabric_reporting.py --viewer <upn> ...` publishes the report-only workspace that the portal embeds (see below).
 6. Pause `fctreasurypovswc` when you are not demoing.

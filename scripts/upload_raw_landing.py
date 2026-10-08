@@ -1,20 +1,27 @@
 """Upload the degraded raw landing extracts (and Governance control files) to OneLake.
 
-Only copies files. It never runs, schedules or enables notebooks or pipelines.
-
   Bronze      Files/landing/{Region}/{load_date}/*.csv + manifest.json   <- data/raw_landing/{Region}/{load_date}/
   Governance  Files/reference/group_wide/manifest.json + amount CSVs     <- data/synthetic_treasury/Group_Wide/
   Governance  Files/reference/raw_landing_defects/*.csv                  <- data/raw_landing/defect_*.csv
   Bronze      Files/landing/Compliance_Evidence/{as_of}/                 <- data/synthetic_treasury/Compliance_Evidence/
 
+When every file is verified, one control file is written last:
+  Bronze      Files/landing/_control/upload_complete_{UTC timestamp}.json
+Its creation is the OneLake event that the Activator `act_treasury_bronze_landing` listens for, so one upload
+starts exactly one pl_treasury_medallion_orchestrator run (not one per file). `--no-trigger` skips it.
+`--refresh` then runs scripts/refresh_gold.py, which joins the trigger-started run (or starts one if the trigger
+is absent or the capacity dropped the event) and verifies the Gold views.
+
 Usage:
-  python scripts/upload_raw_landing.py [--dry-run] [--compliance-only]
+  python scripts/upload_raw_landing.py [--dry-run] [--compliance-only] [--no-trigger] [--refresh]
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import pathlib
+import subprocess
 import sys
 
 import requests
@@ -27,6 +34,7 @@ RAW = ROOT / "data" / "raw_landing"
 GROUP_WIDE = ROOT / "data" / "synthetic_treasury" / "Group_Wide"
 COMPLIANCE = ROOT / "data" / "synthetic_treasury" / "Compliance_Evidence"
 MANIFEST = ROOT / "fabric" / "deployment-manifest.json"
+CONTROL_DIR = "Files/landing/_control"
 AMOUNT_CHECK_TABLES = ["bank_balances", "ar_open_items", "ap_open_items", "fx_exposures", "fx_trades", "guarantees"]
 
 
@@ -80,6 +88,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="List what would be uploaded.")
     parser.add_argument("--compliance-only", action="store_true", help="Upload only the Compliance_Evidence package.")
+    parser.add_argument("--no-trigger", action="store_true", help="Do not write the upload-complete control file.")
+    parser.add_argument("--refresh", action="store_true",
+                        help="After upload, run scripts/refresh_gold.py (joins the trigger-started run).")
     args = parser.parse_args()
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -116,6 +127,22 @@ def main() -> None:
     print("All files present with matching sizes." if ok else "Verification failed.")
     if not ok:
         sys.exit(1)
+
+    if not args.no_trigger:
+        bronze = manifest["lakehouses"]["lh_treasury_bronze"]
+        now = dt.datetime.now(dt.timezone.utc)
+        marker = {"uploadedAtUtc": now.isoformat(timespec="seconds"), "files": len(items), "bytes": total,
+                  "complianceOnly": args.compliance_only,
+                  "batches": sorted({p.rsplit("/", 1)[0] for _, _, p, _ in items if p.startswith("Files/landing/")})}
+        path = f"{CONTROL_DIR}/upload_complete_{now:%Y%m%dT%H%M%SZ}.json"
+        upload(session, bronze["workspaceId"], bronze["id"], path, json.dumps(marker, indent=2).encode())
+        print(f"Wrote control file {path} (starts the Bronze landing trigger).")
+
+    if args.refresh:
+        cmd = [sys.executable, str(ROOT / "scripts" / "refresh_gold.py")]
+        if not args.no_trigger:
+            cmd += ["--join-window", "180"]
+        sys.exit(subprocess.run(cmd).returncode)
 
 
 if __name__ == "__main__":

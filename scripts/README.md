@@ -9,7 +9,9 @@ Run all scripts from the repository root.
 | `generate_regulatory_classification.py` | Builds the regulatory data classification workbook |
 | `generate_layered_architecture_diagram.py` | Generates the layered architecture diagram in `docs\architecture\` |
 | `generate_pov_deployment_architecture.py` | Generates the single-subscription PoV deployment diagram |
-| `upload_raw_landing.py` | Uploads the raw landing extracts and control files to OneLake; `--compliance-only` uploads just the Compliance_Evidence package to Bronze. Never runs pipelines |
+| `upload_raw_landing.py` | Uploads the raw landing extracts and control files to OneLake; `--compliance-only` uploads just the Compliance_Evidence package to Bronze. After verification it writes one `Files/landing/_control/upload_complete_<UTC>.json`, which fires the Bronze landing Activator (`--no-trigger` skips it). `--refresh` then runs `refresh_gold.py` and joins the triggered run |
+| `refresh_gold.py` | One-command Gold rebuild: checks F2 is Active (`--resume` resumes it), optionally redeploys code (`--redeploy`), runs or joins `pl_treasury_medallion_orchestrator`, and verifies the `treasury.*` views (`--views` reapplies them). Use it to catch up when data landed while F2 was paused |
+| `export_activator.py` | Exports the UI-created Activator `act_treasury_bronze_landing` to `fabric\activator\` and records its ID in the deployment manifest |
 | `deploy_fabric_medallion.py` | Idempotently deploys the Fabric workspaces, lakehouses, warehouse, notebooks and pipelines. Uses `--verify-only` to check without changing anything. Never moves data |
 | `apply_gold_warehouse_views.py` | Refreshes the Gold SQL endpoint metadata, applies `fabric\sql\wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks each view's row count against its Gold table. Use `--verify-only` to check without changing anything. Requires `mssql-python` |
 | `deploy_fabric_semantic_layer.py` | Idempotently deploys the Direct Lake semantic model `sm_treasury_gold` and the four-page report `rpt_treasury_control_tower`, refreshes the model and checks that every measure returns a value |

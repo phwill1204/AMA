@@ -406,8 +406,8 @@ Fabric-dependent tests remain blocked until the account is licensed.
 >
 > Confirm `properties.state` is `Active` before continuing.
 
-1. Resume F2 (above) and confirm that Gold views answer: `python scripts/apply_gold_warehouse_views.py --verify-only`.
-2. If notebook or view code changed since the last run, redeploy (`scripts/deploy_fabric_medallion.py`), run `pl_gold_publish` (or the orchestrator if Bronze/Silver changed) and reapply the views.
+1. Resume F2 (above). If data may have landed while F2 was paused, or code changed, run `python scripts\refresh_gold.py` (add `--redeploy` after notebook/pipeline changes). It runs or joins the orchestrator and verifies the Gold views. Otherwise, `python scripts\apply_gold_warehouse_views.py --verify-only` is enough.
+2. New uploads (`scripts/upload_raw_landing.py`) rebuild Gold automatically through the Activator `act_treasury_bronze_landing` while F2 is Active (`fabric/activator/README.md`).
 3. Check that all 7 Service Bus queues show 0 dead-lettered messages.
 4. Generate a proposal: run an agent from the portal, or inject a known-good test proposal through a temporary Container Apps job that uses the agent identity, then delete the job.
 5. Approve it as Anna, and check that Erik's approval is refused.
@@ -419,6 +419,7 @@ Fabric-dependent tests remain blocked until the account is licensed.
 ## 11. Cost and Operational Controls
 
 - Fabric F2 will be pausable and should be suspended outside demonstrations.
+- Gold refresh is event-driven. The Bronze landing Activator starts one full orchestrator run (about 30 minutes on F2) per upload. With a few test uploads a week, the cost is negligible, and the flat F2 hourly charge is unchanged. Activator itself consumes a little CU only while F2 is Active. Events while F2 is paused are dropped, and `scripts/refresh_gold.py --resume` is the catch-up path, so no idle schedule is needed.
 - Container Apps use consumption compute and may scale to zero where safe.
 - SQL uses serverless compute with auto-pause for the PoV.
 - Azure Firewall, Application Gateway, two APIM Standard v2 services, Service Bus Premium and Purview incur continuing cost while deployed.
@@ -514,6 +515,10 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Workflow router image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=c93f0af -c src` | Succeeded (run `dt7`); image `treasury-services:c93f0af` | 2026-10-08 |
 | Workflow router deploy | `az deployment sub create` for `infra\apps.bicep` (imageTag `c93f0af`; what-if: 1 create, 0 deletes) | Succeeded; correlation ID `ac87b72e-8856-4876-9c6d-f7b105e1fac3`. `ca-treasury-workflow-router` is Running, `/health` returns 200 with all three consumers up, and every queue has 0 active and 0 dead-lettered messages | 2026-10-08 |
 | Logic App retirement | `az resource delete` (user-approved) | Deleted `logic-treasury-workflow-pov-icxcj5t6`, `asp-treasury-workflow-pov-swc`, storage `sttrsywficxcj5t6` and `pe-sttrsywficxcj5t6-{blob,file,queue,table}`; `az resource list` confirms none remain | 2026-10-08 |
+| E2E attempt 1 (fail-closed) | Injected test proposal → policy → approval → validator | Blocked by `PX-GOLD-01`: the Gold view `treasury.fx_rate_latest` did not exist. Fixed by adding the view, redeploying the notebooks, running `pl_gold_publish` and reapplying the views (13 views verified). This shows the validator fails closed on missing Gold data | 2026-10-08 |
+| E2E segregation of duties | Erik (viewer) attempts to approve `HEDGE-E2E113217-01` in the portal | Refused; only the approver role can decide | 2026-10-08 |
+| E2E execution lane | Anna approves `HEDGE-E2E113217-01`; trace from `ca-treasury-*` logs (`--tail 300`) | 11:47:17 control API Approved (USR-D77CCBF264) → 11:47:23 regulatory validator Pass → 11:47:30 bank simulator accepted `EXE-HEDGE-E2E113217-01` (201) → 11:47:31 execution adapter Submitted, bank ref `BNK-7A9874D31EBF` → 11:47:36 reconciliation AwaitingConfirmation → 11:48:39 **Matched**. Every hop runs through the keyless workflow router | 2026-10-08 |
+| Gold refresh command | `python scripts\refresh_gold.py` | Capacity Active → started orchestrator run `9a16fe21-67e2-47eb-81d4-aad2b5cd4e7a` → Completed in 29 min (Bronze 2×2 min, Silver 12.5 min, reconciliation 1.5 min, Gold about 5 min) → SQL endpoint metadata refreshed → all 13 `treasury.*` views match their Gold tables | 2026-10-08 |
 
 ---
 
@@ -527,7 +532,9 @@ Compliance evidence upload (2026-09-30): the 23 `Compliance_Evidence` tables plu
 
 Medallion runs (2026-10-05): `pl_treasury_medallion_orchestrator` ran manually twice (`48f0c2a3`, then `d005fdef` after the AP duplicate currency fix). The second run passed 25/25 reconciliation checks and quarantined 21 rows, including all three planted `AP_POTENTIAL_DUPLICATE` payables. No schedule or trigger is enabled. `python scripts\apply_gold_warehouse_views.py` applied the 12 `treasury.*` views to `wh_treasury_gold`, and each view's row count matches its Gold table. `python scripts\deploy_fabric_semantic_layer.py` published the Direct Lake semantic model `sm_treasury_gold` and the four-page report `rpt_treasury_control_tower`; every measure returns a value. The capacity is paused after each session. All other Azure platform components remain deferred pending explicit approval.
 
-Workflow router (2026-10-08, user decision): the Logic Apps Standard host could not start, because the tenant enforces `allowSharedKeyAccess=false` on storage. It was replaced by the keyless Container App `ca-treasury-workflow-router` (ADR 0009; 6.5.1), which is deployed, healthy and consuming all three queues. The Logic App, its plan, its runtime storage and its private endpoints were deleted. All architecture diagrams (`docs/architecture/*`), the architecture document, `.azure/infrastructure-plan.json` and this plan now show the router. Next: an end-to-end run (approve → validate → execute → reconcile) through the portal.
+Workflow router (2026-10-08, user decision): the Logic Apps Standard host could not start, because the tenant enforces `allowSharedKeyAccess=false` on storage. It was replaced by the keyless Container App `ca-treasury-workflow-router` (ADR 0009; 6.5.1), which is deployed, healthy and consuming all three queues. The Logic App, its plan, its runtime storage and its private endpoints were deleted. All architecture diagrams (`docs/architecture/*`), the architecture document, `.azure/infrastructure-plan.json` and this plan now show the router. The end-to-end run (approve → validate → execute → reconcile) passed on 2026-10-08; see Section 14.
+
+Gold auto-refresh (2026-10-08, user decision): this is a PoV with a few tests a week, so Gold rebuilds on events rather than on a schedule. `scripts/upload_raw_landing.py` writes one `_control/upload_complete_<UTC>.json` per upload. The Fabric Activator `act_treasury_bronze_landing` (created once in the UI, then exported with `scripts/export_activator.py`; see `fabric/activator/README.md`) runs the orchestrator on that event. `scripts/refresh_gold.py` is the manual and catch-up path, because events while F2 is paused are dropped. Rule baked into `.github/copilot-instructions.md`: resume F2 first for any end-to-end test.
 
 Report-only workspace (2026-10-08): `python scripts\deploy_fabric_reporting.py` created `Treasury-Reporting-PoV` with the Import model `sm_treasury_reporting` and the report `rpt_treasury_control_tower` (`44476e6d-d134-45bb-81c0-6edacd3a794f`). The model refreshes through the cloud connection `conn-treasury-gold-sql-reporting-pov`, which authenticates as the workspace identity; that identity has Viewer on Gold. The refresh completed and every measure returns a value. `sg-treasury-report-viewers-pov` (Anna, Erik) is Viewer on the reporting workspace only and has no Gold role. Both users have E5 with only Power BI Pro enabled.
 

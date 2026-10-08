@@ -6,6 +6,11 @@ Whenever an end-to-end test, demo or agent run against Gold data is requested, t
 Fabric F2 capacity `fctreasurypovswc` and confirm it is `Active`. It auto-pauses at 23:00 UK. While it is paused, Gold
 queries fail and the pre-execution validator fails closed.
 
+Then land a fresh daily batch so the test exercises the whole medallion with current data:
+`python scripts\land_daily_batch.py` (about 30 minutes). It generates the day's synthetic data, degrades it into raw
+regional extracts, uploads them to Bronze and runs Bronze → Silver → Gold, and it verifies the views. Use the
+`--dry-run` flag first if in doubt. The as-of date must be later than the last batch; weekends roll back to Friday.
+
 Then follow the runbook in `.azure/deployment-plan.md` (Section 10, "End-to-end test runbook"). Offer to pause the
 capacity again when testing is finished.
 

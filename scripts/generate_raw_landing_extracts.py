@@ -18,6 +18,7 @@ Output (deterministic, seed-based):
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import random
@@ -29,8 +30,11 @@ from pathlib import Path
 import treasury_cleansing as tc
 
 SEED = 410926
-LOAD_DATE = "2026-09-18"
-EXTRACTED_AT = "2026-09-18T04:45:00Z"
+DEFAULT_LOAD_DATE = "2026-09-18"
+# Reassigned by main() for --as-of / --source / --out (daily batches written by scripts/land_daily_batch.py).
+LOAD_DATE = DEFAULT_LOAD_DATE
+EXTRACTED_AT = f"{LOAD_DATE}T04:45:00Z"
+SOURCE = tc.SYNTHETIC
 OUT = tc.ROOT / "data" / "raw_landing"
 
 FORMATS = {
@@ -201,7 +205,7 @@ def write_csv(path: Path, header: list[str], rows: list[dict], fmt: dict) -> Non
 def build_region(region: str, schema: dict, payload: dict, entity_country: dict, register: list, profile: Counter,
                  examples: dict) -> dict:
     fmt = FORMATS[region]
-    src = tc.SYNTHETIC / region / "csv"
+    src = SOURCE / region / "csv"
     dest = OUT / region / LOAD_DATE
     dest.mkdir(parents=True, exist_ok=True)
     degrader = Degrader(region, schema, payload, entity_country)
@@ -209,7 +213,8 @@ def build_region(region: str, schema: dict, payload: dict, entity_country: dict,
     counts: dict[str, int] = {}
 
     for table in sorted(schema):
-        rng = random.Random(f"{SEED}-{region}-{table}")
+        rng = random.Random(f"{SEED}-{region}-{table}" if LOAD_DATE == DEFAULT_LOAD_DATE
+                            else f"{SEED}-{LOAD_DATE}-{region}-{table}")
         clean_rows = tc.read_csv(src / f"{table}.csv")
         header = list(clean_rows[0].keys()) if clean_rows else [f for f, _ in schema[table]]
         keys = tc.business_key(table, schema)
@@ -280,13 +285,26 @@ def build_region(region: str, schema: dict, payload: dict, entity_country: dict,
 
 
 def main() -> None:
+    global LOAD_DATE, EXTRACTED_AT, SOURCE, OUT
+    parser = argparse.ArgumentParser(description="Degrade the clean regional packages into Bronze landing extracts.")
+    parser.add_argument("--source", type=Path, default=SOURCE,
+                        help="Clean package root to degrade (default data/synthetic_treasury).")
+    parser.add_argument("--out", type=Path, default=OUT, help="Landing root to write (default data/raw_landing).")
+    parser.add_argument("--keep-existing", action="store_true",
+                        help="Keep other load-date batches already under --out (only this batch is rewritten).")
+    args = parser.parse_args()
+    SOURCE, OUT = args.source.resolve(), args.out.resolve()
+    LOAD_DATE = json.loads((SOURCE / "Group_Wide" / "manifest.json").read_text(encoding="utf-8"))["as_of_date"]
+    EXTRACTED_AT = f"{LOAD_DATE}T04:45:00Z"
+
     schema = tc.load_schema()
     payload = tc.notebook_payload(schema)
-    entity_country = {e["entity_id"]: e["country"] for e in tc.read_csv(tc.SYNTHETIC / "Group_Wide" / "csv" / "entities.csv")}
+    entity_country = {e["entity_id"]: e["country"] for e in tc.read_csv(SOURCE / "Group_Wide" / "csv" / "entities.csv")}
     if OUT.exists():
         # Delete files only; OneDrive-synced folders can refuse directory removal.
         for stale in OUT.rglob("*"):
-            if stale.is_file() and stale.name != "README.md":
+            in_batch = len(stale.relative_to(OUT).parts) > 2 and stale.relative_to(OUT).parts[1] == LOAD_DATE
+            if stale.is_file() and stale.name != "README.md" and (not args.keep_existing or in_batch):
                 stale.unlink()
     OUT.mkdir(parents=True, exist_ok=True)
 

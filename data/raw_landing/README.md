@@ -58,8 +58,12 @@ implementation of the Silver rules. [`tests/test_raw_landing.py`](../../tests/te
 python scripts\generate_raw_landing_extracts.py
 python -m unittest discover -s tests
 python scripts\upload_raw_landing.py --dry-run
-python scripts\upload_raw_landing.py          # copies files only; never runs pipelines
+python scripts\upload_raw_landing.py          # copies files, then writes the _control marker that fires the Gold rebuild
 ```
+
+For end-to-end tests, use `python scripts\land_daily_batch.py` instead: it generates a fresh day's batch (new as-of date,
+same planted scenarios) into git-ignored `data/daily_batches/{as_of}/` and uploads it, so Gold moves to that date. The
+committed 2026-09-18 baseline here stays unchanged.
 
 The upload script also copies the Group_Wide control files to `lh_treasury_governance/Files/reference/group_wide/`
 and the defect register and profile to `Files/reference/raw_landing_defects/`.

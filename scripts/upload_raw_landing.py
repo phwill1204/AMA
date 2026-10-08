@@ -12,8 +12,13 @@ starts exactly one pl_treasury_medallion_orchestrator run (not one per file). `-
 `--refresh` then runs scripts/refresh_gold.py, which joins the trigger-started run (or starts one if the trigger
 is absent or the capacity dropped the event) and verifies the Gold views.
 
+`--batch-root data/daily_batches/{as_of}` uploads a daily batch written by scripts/land_daily_batch.py instead of
+the committed baseline: its raw_landing/{Region}/{as_of}/ folders, and its Group_Wide control totals and defect
+files (so the reconciliation gate checks Silver against the same snapshot).
+
 Usage:
   python scripts/upload_raw_landing.py [--dry-run] [--compliance-only] [--no-trigger] [--refresh]
+                                       [--batch-root data/daily_batches/2026-10-08]
 """
 from __future__ import annotations
 
@@ -84,14 +89,26 @@ def list_paths(session: requests.Session, ws: str, lh: str, directory: str) -> d
             for p in resp.json().get("paths", []) if p.get("isDirectory") != "true"}
 
 
+def use_batch_root(root: pathlib.Path) -> None:
+    global RAW, GROUP_WIDE
+    root = root.resolve()
+    RAW, GROUP_WIDE = root / "raw_landing", root / "synthetic_treasury" / "Group_Wide"
+    if not (GROUP_WIDE / "manifest.json").exists() or not RAW.exists():
+        sys.exit(f"{root} is not a daily batch (expected raw_landing/ and synthetic_treasury/Group_Wide/).")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="List what would be uploaded.")
     parser.add_argument("--compliance-only", action="store_true", help="Upload only the Compliance_Evidence package.")
+    parser.add_argument("--batch-root", type=pathlib.Path,
+                        help="Upload a daily batch folder (data/daily_batches/{as_of}) instead of the baseline.")
     parser.add_argument("--no-trigger", action="store_true", help="Do not write the upload-complete control file.")
     parser.add_argument("--refresh", action="store_true",
                         help="After upload, run scripts/refresh_gold.py (joins the trigger-started run).")
     args = parser.parse_args()
+    if args.batch_root:
+        use_batch_root(args.batch_root)
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     items = compliance_plan(manifest) if args.compliance_only else plan(manifest)

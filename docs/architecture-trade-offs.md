@@ -74,9 +74,9 @@ These decisions shape the whole architecture, rather than a single component.
 
 | Option | Assessment |
 |---|---|
-| **Code for policy and execution (Container Apps); Logic Apps for durable workflow and connectors** (chosen) | Policy logic is unit-testable, versioned and reviewable. Logic Apps provides approvals, timers and connectors quickly. |
+| **Code for policy, workflow and execution in independently identified Container Apps** (chosen) | Policy logic and state transitions are unit-testable, versioned and reviewable. Service Bus provides durable hand-offs and scheduled re-checks; Azure SQL remains the authoritative state machine. |
 | Low-code everywhere (Logic Apps or Power Automate holds policy rules) | Faster initially. Rejected because limit arithmetic, hedge ratios and concurrent reservations are hard to test exhaustively in a designer and hard to evidence to model-risk and audit. |
-| Code everywhere (no Logic Apps) | Maximum control. Rejected for the PoV and initial production because approvals, timeouts and connectors would all be custom. Durable Functions is retained as the documented fallback (see section 5.2). |
+| Logic Apps Standard for orchestration | Initially selected for approvals, timers and visual run history. Retired because the tenant enforces `allowSharedKeyAccess=false` on storage accounts and the runtime could not start without shared-key host storage. |
 
 ### 2.5 Security posture versus cost and complexity
 
@@ -246,28 +246,29 @@ Sweden Central meets the residency requirement and supports all the services use
 |---|---|---|
 | **Azure Kubernetes Service** | Full control over networking, scheduling and service mesh. Discounted because five to ten services do not justify the cluster operations, upgrades and security hardening. | If the group already runs a hardened AKS platform, or needs features Container Apps does not offer. |
 | **App Service** | Simple and mature. Less suitable for event-driven workers that scale on queue depth, and each app needs a plan. | For the approval portal alone, it would be acceptable. |
-| **Azure Functions** | Good for small event handlers. The policy engine is a cohesive, versioned service with its own tests; containers make its dependencies and versioning explicit. | Functions remain the fallback for durable workflow (section 5.2). |
+| **Azure Functions** | Good for small event handlers. The policy engine and workflow router are cohesive, versioned services with their own tests; containers make dependencies and versioning explicit. | If a future workflow needs native Durable Functions replay and timers beyond the current Service Bus pattern. |
 | **Logic Apps for all business logic** | See section 2.4: limit arithmetic is better expressed and tested in code. | Not recommended. |
 
-### 5.2 Durable workflow: Logic Apps Standard
+### 5.2 Durable workflow: Container Apps workflow router
 
-**Chosen:** Logic Apps Standard (WS1 for the PoV; zone-redundant WS2 with at least two instances in production) for the treasury cycle, approvals, timeouts, expiry and reconciliation workflows.
+**Chosen:** a stateless workflow-router service on Container Apps. Service Bus Premium holds durable hand-offs and scheduled re-checks; Azure SQL owns proposal, approval, validation and execution state.
 
-**Why it fits:** durable long-running state (approvals can wait hours), built-in connectors (Teams, Outlook, SFTP, SAP), clear run history for operations, and VNet integration.
+**Why it fits:** it works with keyless private infrastructure, keeps transitions explicit and testable, and uses the same managed-identity, deployment and observability model as the rest of the deterministic control plane. Deterministic `MessageId`s and Service Bus duplicate detection make redelivery idempotent.
 
 **Trade-offs accepted:**
 
-- Run history can contain payloads; it must be governed and must not be treated as the audit record. SQL is the ledger.
-- Logic Apps Standard requires host storage. Running it with private endpoints and shared-key access disabled must be validated (open decision 14).
+- There is no low-code visual designer or built-in visual run history. Application Insights supplies operational traces, while SQL and immutable Storage remain the audit evidence.
+- Connectors and approval UX are explicit services rather than built-in workflow actions.
 
 **Alternatives discounted:**
 
 | Alternative | Why discounted |
 |---|---|
-| **Durable Functions** | Code-first, very testable and fully private. Discounted as the default because approval UX, timers and connectors would be hand-built. Retained as the documented fallback if the Logic Apps storage validation fails. |
+| **Logic Apps Standard** | Its host storage could not start under the tenant requirement `allowSharedKeyAccess=false`; retaining it would require weakening a security control. |
+| **Durable Functions** | Code-first and testable, but adds another runtime while the current three-lane router only needs queue hand-offs, scheduled enqueue and idempotent consumers. |
 | **Power Automate** | Citizen-developer tool with environment-level governance outside the Azure landing zone. Not suitable for a financial execution path. |
-| **Agent-owned orchestration (the Supervisor agent drives the cycle)** | Violates ADR 0001. A probabilistic component would own state transitions. The Supervisor coordinates and escalates; Logic Apps owns the state machine. |
-| **Dapr workflow in Container Apps** | Code-first and portable. A valid future option, but less mature operational tooling than Logic Apps or Durable Functions today. |
+| **Agent-owned orchestration (the Supervisor agent drives the cycle)** | Violates ADR 0001. A probabilistic component would own state transitions. The Supervisor coordinates and escalates; SQL and the workflow router own the state machine. |
+| **Dapr workflow in Container Apps** | Code-first and portable. Valid if workflow complexity grows, but unnecessary for the current explicit queue transitions. |
 
 ### 5.3 Messaging: Service Bus Premium
 
@@ -369,7 +370,7 @@ Instead of relying on a single service to be exactly-once, the design combines s
 
 | Decision | Trade-off |
 |---|---|
-| Zone-redundant SKUs for SQL, Service Bus, APIM, Container Apps, Logic Apps and Storage in production | Higher cost; necessary for 99.9% within the region. |
+| Zone-redundant SKUs for SQL, Service Bus, APIM, Container Apps and Storage in production | Higher cost; necessary for 99.9% within the region. |
 | Approved EU recovery region with SQL failover group and Service Bus geo-secondary | Data leaves Sweden for another EU region, which requires approval (open decision 4). |
 | Fabric recovered by tested rebuild and reload, not native failover | Accepts the Sweden Central BCDR limitation (GAP-09); RTO for analytics is not claimed until tested. |
 | AI Search rebuilt from the governed source in a second service | Search is never authoritative, so loss is recoverable. |
@@ -418,7 +419,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 | R1 Many sources, one model | Fabric Data Factory, OneLake Silver canonical model, Purview | One platform; regional exceptions handled separately |
 | R2 Same-day liquidity | Micro-batch pipelines, reconciliation gate, Direct Lake | A failed reconciliation delays rather than publishes |
 | R3 +30-point forecast | Fabric Data Science, MLflow, frozen baseline | No separate Azure ML initially |
-| R4 Idle cash | Funding agent, policy engine, SQL reservations, Logic Apps, execution gateway | More components than an agent-only design |
+| R4 Idle cash | Funding agent, policy engine, SQL reservations, workflow router, execution gateway | More components than an agent-only design |
 | R5 Hedging cost | FX agent, deterministic RFQ service, quote evidence, Gold hedge coverage | Agents cannot select or alter dealer quotes |
 | R6 Execute within policy | ADR 0001, policy engine, Service Bus, idempotent adapters | Autonomy limited by policy, not confidence |
 | R7 Treasurer approval | Portal, Entra PIM and MFA, version-bound approvals, dual approval above a second threshold | Custom portal instead of Teams-only approvals |
@@ -438,7 +439,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 | Model-risk management requires independent MLOps or online forecast serving | Add Azure Machine Learning |
 | Banks provide real-time payment events and intraday decisions need them | Add Event Hubs or Fabric Real-Time Intelligence |
 | Signed country assessment restricts export | Create a regional landing zone (DEC-04); possibly Azure operated by 21Vianet for China |
-| Logic Apps Standard cannot run with shared-key access disabled | Switch durable workflow to Durable Functions |
+| Workflow complexity grows beyond explicit queue transitions and scheduled enqueue | Reconsider Dapr Workflow or Durable Functions |
 | APIM Premium v2 meets isolation and zone requirements in Sweden Central | Replace Premium classic gateways |
 | Production token volume is stable and high | Provisioned throughput for agents |
 | Bank mandates require dedicated HSM-backed keys | Managed HSM and a separate execution Key Vault |

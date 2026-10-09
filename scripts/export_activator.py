@@ -43,7 +43,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for part in parts:
         raw = base64.b64decode(part["payload"])
-        target = OUT / f"{args.name}.{part['path'].replace('/', '_')}"
+        part_name = part["path"].replace("/", "_").lstrip(".")
+        target = OUT / f"{args.name}.{part_name}"
         try:
             target.write_text(json.dumps(json.loads(raw), indent=2) + "\n", encoding="utf-8")
         except (json.JSONDecodeError, UnicodeDecodeError):

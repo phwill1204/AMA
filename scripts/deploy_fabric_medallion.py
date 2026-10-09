@@ -90,10 +90,16 @@ class Fabric:
         self.session.headers["Authorization"] = f"Bearer {az_token('https://api.fabric.microsoft.com')}"
         self.storage_token = az_token("https://storage.azure.com")
 
+    def _refresh_fabric_token(self) -> None:
+        self.session.headers["Authorization"] = f"Bearer {az_token('https://api.fabric.microsoft.com')}"
+
     def request(self, method: str, path: str, body: dict | None = None, ok=(200, 201, 202)) -> requests.Response:
         url = path if path.startswith("http") else f"{API}{path}"
         for attempt in range(8):
             resp = self.session.request(method, url, json=body, timeout=120)
+            if resp.status_code == 401 and "TokenExpired" in resp.text:
+                self._refresh_fabric_token()
+                continue
             if resp.status_code == 429 or resp.status_code >= 500:
                 time.sleep(int(resp.headers.get("Retry-After", 5 * (attempt + 1))))
                 continue

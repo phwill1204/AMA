@@ -99,5 +99,12 @@
       "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
       "type": "DataPipeline"
     }
+  },
+  "activators": {
+    "act_treasury_bronze_landing": {
+      "id": "4bfe6596-f345-4e52-a05a-d4e6b926ade0",
+      "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
+      "type": "Reflex"
+    }
   }
 }

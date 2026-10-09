@@ -11,6 +11,8 @@ The most important design decision is the authority boundary:
 
 > **Agents analyse evidence and propose actions. Deterministic services validate policy, persist state, obtain approval, execute through the TMS/bank boundary, and reconcile.**
 
+The trade-offs behind these choices, and the Azure alternatives that were discounted, are in [architecture-trade-offs.md](architecture-trade-offs.md).
+
 Microsoft Fabric is the analytical system of insight. Azure SQL Database is the transaction and approval ledger. The existing treasury management system (TMS), bank APIs and SWIFT channels remain the systems of record for execution and settlement.
 
 ```mermaid
@@ -299,6 +301,20 @@ Each agent emits a typed proposal validated against [`proposal.schema.json`](../
 The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true`. It recalculates policy independently and rejects stale `dataAsOf` watermarks. It treats `regulatoryContext` as claims to verify against the [regulatory checks](../src/control-plane/policy/regulatory-checks.json); a disagreement is logged as an agent-quality signal. Agent confidence is displayed as context but is never an execution or approval gate. An agent version is promoted only after it passes its evaluation gate (RC-AI-01).
 
 Agents are stateless per invocation. Foundry thread state and uploaded evidence are not used for durable business context. Azure SQL, OneLake and the immutable archive are the only durable context stores.
+
+### 6.1 Production policy governance
+
+The PoV deliberately keeps the agent catalogue, regulatory-check metadata and deterministic checks in the signed application image. That is reviewable and testable, but production separates **policy authorship**, **policy distribution** and **policy execution**:
+
+- Treasury Risk and Compliance own declarative policy-as-code rules and the agent catalogue; Engineering owns the evaluator and deployment pipeline. A change requires both approvals through protected branches and `CODEOWNERS`.
+- CI tests every rule against fixed positive, negative and boundary cases, then signs a versioned policy bundle. The bundle is published to an immutable, private Blob container. Container Apps use managed identity to read it and reject an unsigned bundle, an unexpected digest or a rollback to an unapproved version.
+- A dedicated policy evaluator (for example Open Policy Agent beside the policy-engine service) evaluates the signed bundle. The service still performs treasury calculations that need transactional data; policy-as-code decides the permitted outcome from those calculated facts.
+- The evaluator, policy engine and approval API use separate managed identities. Only the policy engine can call the ledger procedure that records a policy decision; neither an agent nor the agent runner can change proposal status.
+- Azure SQL stored procedures enforce the permitted state transitions. A proposal cannot enter `PendingApproval` without a successful, version-bound policy evaluation, even if application code is bypassed.
+- Every decision records the rule IDs, bundle version, bundle digest, evaluator version, input-evidence hashes and result in Azure SQL and the immutable evidence archive.
+- Missing, unavailable, invalid or expired policy fails closed. The previous bundle is used only while it remains explicitly approved and within its validity window.
+
+The application image is also deployed by immutable digest, signed in CI and admitted only when its signature is valid. This matters because protecting an external policy bundle alone is insufficient if an attacker can replace the code that interprets it.
 
 ## 7. Funding and FX execution
 

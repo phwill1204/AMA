@@ -1,8 +1,33 @@
 # Azure Deployment Plan
 
-> **Status:** Validated
+> **Status:** Deployed — temporary GSA allow-list
 
 Generated: 2026-09-30
+
+---
+
+## 0. Current change — restrict public portal access (2026-10-13)
+
+The Container Apps portal is healthy but intentionally private. The supported browser path is the public Agent APIM route:
+
+`https://apim-treasury-agent-pov-swc.azure-api.net/portal/`
+
+Apply the existing service-level APIM `ip-filter` with this allow-list:
+
+- private Azure callers: `10.0.0.0`–`10.255.255.255`;
+- approved direct public IPv4 address: `5.80.211.152`;
+- temporarily observed Global Secure Access egress addresses: `20.107.5.167`, `20.107.46.209`, `108.142.230.59`, and `172.201.77.43`.
+
+The change applies to both `/portal/` and `/treasury`, so the browser can load the static portal and call the Control API from the same approved address. Existing Entra JWT validation, app-role enforcement and rate limiting on `/treasury` remain unchanged. The execution APIM remains private and is not modified.
+
+Deployment scope: update only the policy on `apim-treasury-agent-pov-swc`, using the policy already defined by `infra/apps.bicep` (`agentApimPublicNetworkAccess=Enabled`, `agentApimIpFilterEnabled=true`). The temporary public allow-list is `['5.80.211.152', '20.107.5.167', '20.107.46.209', '108.142.230.59', '172.201.77.43']`. No resources are created or deleted. The GSA addresses can rotate, so this is a temporary PoV workaround rather than a durable identity or network boundary.
+
+Verification:
+
+1. Through the currently observed GSA path, `GET /portal/` returns `200`.
+2. The live Agent APIM service policy contains only the private `10.0.0.0/8` range and the five approved public addresses above.
+3. `/treasury` without a valid Entra token continues to return `401`.
+4. The execution APIM remains `publicNetworkAccess=Disabled`.
 
 ---
 
@@ -213,7 +238,7 @@ These production controls are designed but not deployed, or deployed at reduced 
 | Private operator access to Log Analytics and Application Insights queries (AMPLS query mode PrivateOnly, public query disabled) | Telemetry can contain operational detail about payments and controls; production operators query over ExpressRoute/VPN | Ingestion is private only through AMPLS; queries stay public but require Entra ID, and local auth is disabled (`monitorPublicQuery=true` in `infra/foundation.bicep`, default `false`) | Queries are reachable from the internet with an Entra token. The PoV has no ExpressRoute, VPN or Bastion because public IPs are blocked. |
 | Fabric workspace inbound private link with public internet access blocked | Keeps the treasury Lakehouse and semantic model off the internet | Entra ID sign-in, workspace roles and tenant settings; synthetic data only | The Fabric workspace is reachable from the internet with Entra ID. Blocking public access would lock out operators, because the PoV has no private network path. |
 | Fabric Real-Time Intelligence hot path (Eventstream → Eventhouse → Activator) for intraday balances, FX quotes and feed freshness; live re-check at dequeue (architecture section 4.4, ADR 0010) | Intraday decisions need data that is seconds old; the batch medallion takes minutes | Not deployed. One daily batch (`land_daily_batch.py`) flows Bronze → Silver → Gold in about 30 minutes. The FX agent abstains on stale data, and `PX-GOLD-01` blocks proposals on stale Gold. | There is no intraday or streaming data, no live quote or balance check at dequeue, and no Activator freshness alerts. The F2 capacity would also be too small for RTI alongside batch. |
-| Agent APIM `apim-treasury-agent-pov-swc` reachable only through its private endpoint (`agentApimPublicNetworkAccess=Disabled`) and fronted by Application Gateway WAF | Treasury API and portal are not on the internet | `agentApimPublicNetworkAccess=Enabled` with `agentApimIpFilterEnabled=false`. The operator reaches Azure through Global Secure Access, whose egress IPs rotate (we saw three in 15 minutes), so an `apimAllowedClientIps` allow-list was not viable. `/treasury` keeps Entra JWT validation and rate limiting. The portal is served through the same APIM at `/portal/` (production: Application Gateway). | The static portal files (no secrets) are public. Every `/treasury` call without a valid token for the treasury API gets 401, and the control API re-checks app roles. Agents still cannot reach the execution APIM. |
+| Agent APIM `apim-treasury-agent-pov-swc` reachable only through its private endpoint (`agentApimPublicNetworkAccess=Disabled`) and fronted by Application Gateway WAF | Treasury API and portal are not on the internet | `agentApimPublicNetworkAccess=Enabled` with `agentApimIpFilterEnabled=true`. The allow-list contains the user's direct IPv4 address plus four GSA egress addresses observed on 2026-10-13; the service policy also retains the private `10.0.0.0/8` range for Azure workloads. `/treasury` keeps Entra JWT validation and rate limiting. The portal is served through the same APIM at `/portal/` (production: Application Gateway). | GSA egress addresses rotate, so access may fail again or be shared by other managed Microsoft traffic. This is temporary. Every `/treasury` call also requires a valid token, and the control API re-checks app roles. Agents still cannot reach the execution APIM. |
 | Execution APIM private from creation | Agents and the internet can never reach the money-movement boundary | Standard v2 can't disable public access at creation, so `apps.bicep` runs twice: first with `executionApimPublicNetworkAccess=Enabled` (with a private-range-only `ip-filter`), then `Disabled` once the private endpoint exists. Production does the same two passes. | Between the two passes, the gateway answers only private source IPs and requires the `Treasury.Execute` role. |
 | Both APIM instances at **2 units**, zone-redundant. *Reason: demo budget.* | Survives a zone loss with capacity headroom | `apimCapacity=1`, still `zoneRedundant=true` (one unit spans two zones) | Less throughput headroom; still zone-tolerant. |
 | Container apps at **2+ replicas**, a 36-hour Gold freshness check and a distinct approver. *Reason: synthetic, static data and a single demo user.* | Zone-spread replicas; stale positions block proposals; segregation of duties | `minReplicas=1`, `maxDataAgeHours=0` (the freshness check is off because the synthetic Gold snapshot is dated 2026-09-18), `requireDistinctApprover=false` (one demo user plays proposer and Treasurer) | One replica per app (cold starts, no zone spread); no data-age gate; segregation of duties isn't enforced in the demo. The policy engine still records who approved. |
@@ -462,6 +487,16 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] Azure Policy validation
 - [x] Record validation evidence
 - [x] Set plan status to `Validated`
+- [x] Agent APIM IP restriction validation (2026-10-13)
+  - [x] 1. Core validation: authenticate, compile `infra/apps.bicep`, validate the deployment and preview the policy update
+  - [x] 2. Bicep lint
+  - [x] 3. Azure Policy validation
+  - [x] Record validation evidence
+- [x] Temporary GSA allow-list validation (2026-10-13)
+  - [x] 1. Core validation: validate and preview the five-address Agent APIM policy
+  - [x] 2. Bicep lint
+  - [x] 3. Azure Policy validation
+  - [x] Record validation evidence
 - [x] Task 5 (execution lane) validation, 2026-10-08: all validation checks pass
   - [x] 1. Core Validation (CLI, auth, build, validate, what-if) for `infra/data-services.bicep`, `infra/apps.bicep` and `infra/workflows.bicep`
   - [x] 2. Linting
@@ -499,6 +534,15 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Task 5 build | `python -m pytest tests -q` and `python -m compileall -q src scripts` | Pass: 96 tests, 379 subtests; compiles cleanly | 2026-10-08 |
 | Task 5 static RBAC review | Review the role assignments in `infra/*.bicep` and `infra/modules/*.bicep` | Pass: least privilege. Service Bus Sender/Receiver per queue; blob Reader/Contributor at account or single-container scope; AcrPull; Search Index Reader/Contributor. No Owner or Contributor for any workload identity | 2026-10-08 |
 | Workflow router build | `python -m pytest tests -q`; `az bicep build --file infra\apps.bicep` | Pass: 99 tests (the Logic App definition tests are replaced by 6 router tests); the template compiles. The router reuses `id-treasury-workflow-pov-swc` and its existing queue roles, plus AcrPull | 2026-10-08 |
+| Agent APIM access core validation | `az account show`; `az bicep build --file infra\apps.bicep --stdout`; `az deployment sub validate ... agentApimIpFilterEnabled=true apimAllowedClientIps=['5.80.211.152']` | Pass: correct enabled subscription, Bicep compiled and deployment validation returned `Succeeded` | 2026-10-13 14:02 BST |
+| Agent APIM access what-if | `az deployment sub what-if ... --result-format ResourceIdOnly` with the previous successful `treasury-apps` parameters plus the new allow-list | Pass: no Delete changes; the Agent APIM and its service policy are included in the deployment | 2026-10-13 14:02 BST |
+| Agent APIM access lint | `az bicep lint --file infra\apps.bicep` | Pass: no diagnostics | 2026-10-13 14:03 BST |
+| Agent APIM access policy review | `az policy assignment list --subscription 374a14f9-ffda-4eb9-a628-8ae60a2de9d0 --disable-scope-strict-match true` | Pass: three Defender/data-protection initiatives only; no deny conflict with the APIM policy update | 2026-10-13 14:02 BST |
+| Agent APIM access build | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest discover -s tests` | Pass: JavaScript syntax valid; 106 tests passed | 2026-10-13 14:03 BST |
+| Agent APIM access static RBAC review | Review `infra/apps.bicep` | Pass: the change updates an APIM inbound policy only and adds no role assignments or identities | 2026-10-13 14:04 BST |
+| Temporary GSA allow-list validation | `az deployment sub validate` and `az deployment sub what-if` using the successful deployment parameters with `apimAllowedClientIps=['5.80.211.152','20.107.5.167','20.107.46.209','108.142.230.59','172.201.77.43']` | Pass: deployment validation returned `Succeeded`; what-if includes the Agent APIM service policy and no Delete changes | 2026-10-13 14:13 BST |
+| Temporary GSA allow-list lint and policy review | `az bicep lint --file infra\apps.bicep`; `az policy assignment list --disable-scope-strict-match true` | Pass: no Bicep diagnostics; the same three non-conflicting Defender/data-protection assignments | 2026-10-13 14:13 BST |
+| Temporary GSA allow-list build and RBAC review | `node --check src\services\treasury_services\portal\app.js`; review `infra/apps.bicep` role assignments | Pass: JavaScript valid; no RBAC or identity changes | 2026-10-13 14:14 BST |
 
 ---
 
@@ -522,6 +566,7 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | E2E segregation of duties | Erik (viewer) attempts to approve `HEDGE-E2E113217-01` in the portal | Refused; only the approver role can decide | 2026-10-08 |
 | E2E execution lane | Anna approves `HEDGE-E2E113217-01`; trace from `ca-treasury-*` logs (`--tail 300`) | 11:47:17 control API Approved (USR-D77CCBF264) → 11:47:23 regulatory validator Pass → 11:47:30 bank simulator accepted `EXE-HEDGE-E2E113217-01` (201) → 11:47:31 execution adapter Submitted, bank ref `BNK-7A9874D31EBF` → 11:47:36 reconciliation AwaitingConfirmation → 11:48:39 **Matched**. Every hop runs through the keyless workflow router | 2026-10-08 |
 | Gold refresh command | `python scripts\refresh_gold.py` | Capacity Active → started orchestrator run `9a16fe21-67e2-47eb-81d4-aad2b5cd4e7a` → Completed in 29 min (Bronze 2×2 min, Silver 12.5 min, reconciliation 1.5 min, Gold about 5 min) → SQL endpoint metadata refreshed → all 13 `treasury.*` views match their Gold tables | 2026-10-08 |
+| Temporary Agent APIM GSA allow-list | `az deployment sub create --name treasury-apps-gsa-allowlist-20261013 ...` | Succeeded; correlation ID `92966db9-49d5-4432-a8f1-edc583b1d5f2`. Live policy permits private `10.0.0.0/8`, direct IP `5.80.211.152` and four observed GSA egress addresses. Five repeated portal requests and `config.json` returned 200; unauthenticated `/treasury/me` returned 401; execution APIM remains public-network disabled; portal identity retains AcrPull. | 2026-10-13 14:17 BST |
 
 ---
 

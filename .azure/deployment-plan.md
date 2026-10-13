@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — temporary GSA allow-list
+> **Status:** Deployed — guided walkthrough image
 
 Generated: 2026-09-30
 
@@ -28,6 +28,21 @@ Verification:
 2. The live Agent APIM service policy contains only the private `10.0.0.0/8` range and the five approved public addresses above.
 3. `/treasury` without a valid Entra token continues to return `401`.
 4. The execution APIM remains `publicNetworkAccess=Disabled`.
+
+---
+
+### Guided walkthrough image deployment (2026-10-13)
+
+Diagnosis: the guided walkthrough is merged in source, but the live portal still serves `treasury-services:c93f0af`, which predates the feature. Live `/portal/` HTML does not contain `id="guided-tour"` and live `app.js` does not contain `TOUR_STEPS`.
+
+Plan:
+
+1. Build the current `src` tree through the existing trusted ACR task as image `treasury-services:a923384`.
+2. Validate `infra/apps.bicep` with the successful temporary-GSA deployment parameters and `imageTag=a923384`.
+3. Deploy the apps template without changing the current Agent APIM allow-list or execution boundary.
+4. Verify the portal revision uses `a923384`, `/portal/` contains the guided-tour control, `/portal/app.js` contains the route-aware agent tour, and portal/config requests return 200.
+
+No resource deletion, data migration, database migration or Fabric operation is required.
 
 ---
 
@@ -497,6 +512,12 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 2. Bicep lint
   - [x] 3. Azure Policy validation
   - [x] Record validation evidence
+- [x] Guided walkthrough image validation (2026-10-13)
+  - [x] 1. Core validation: validate and preview `imageTag=a923384` with the deployed GSA allow-list retained
+  - [x] 2. Bicep lint
+  - [x] 3. Azure Policy validation
+  - [x] Build and static RBAC verification
+  - [x] Record validation evidence
 - [x] Task 5 (execution lane) validation, 2026-10-08: all validation checks pass
   - [x] 1. Core Validation (CLI, auth, build, validate, what-if) for `infra/data-services.bicep`, `infra/apps.bicep` and `infra/workflows.bicep`
   - [x] 2. Linting
@@ -543,6 +564,9 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Temporary GSA allow-list validation | `az deployment sub validate` and `az deployment sub what-if` using the successful deployment parameters with `apimAllowedClientIps=['5.80.211.152','20.107.5.167','20.107.46.209','108.142.230.59','172.201.77.43']` | Pass: deployment validation returned `Succeeded`; what-if includes the Agent APIM service policy and no Delete changes | 2026-10-13 14:13 BST |
 | Temporary GSA allow-list lint and policy review | `az bicep lint --file infra\apps.bicep`; `az policy assignment list --disable-scope-strict-match true` | Pass: no Bicep diagnostics; the same three non-conflicting Defender/data-protection assignments | 2026-10-13 14:13 BST |
 | Temporary GSA allow-list build and RBAC review | `node --check src\services\treasury_services\portal\app.js`; review `infra/apps.bicep` role assignments | Pass: JavaScript valid; no RBAC or identity changes | 2026-10-13 14:14 BST |
+| Guided walkthrough image core validation | `az deployment sub validate` and `az deployment sub what-if` using the deployed GSA allow-list parameters with `imageTag=a923384` | Pass: validation returned `Succeeded`; what-if includes the portal Container App and no Delete changes | 2026-10-13 14:41 BST |
+| Guided walkthrough lint and policy review | `az bicep lint --file infra\apps.bicep`; `az policy assignment list --disable-scope-strict-match true` | Pass: no Bicep diagnostics; the same three non-conflicting Defender/data-protection assignments | 2026-10-13 14:41 BST |
+| Guided walkthrough build and RBAC review | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest tests.test_services.PortalTests`; review `infra/apps.bicep` | Pass: JavaScript valid, both portal tests passed, and the image-only update adds no roles or identities | 2026-10-13 14:41 BST |
 
 ---
 
@@ -567,6 +591,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | E2E execution lane | Anna approves `HEDGE-E2E113217-01`; trace from `ca-treasury-*` logs (`--tail 300`) | 11:47:17 control API Approved (USR-D77CCBF264) → 11:47:23 regulatory validator Pass → 11:47:30 bank simulator accepted `EXE-HEDGE-E2E113217-01` (201) → 11:47:31 execution adapter Submitted, bank ref `BNK-7A9874D31EBF` → 11:47:36 reconciliation AwaitingConfirmation → 11:48:39 **Matched**. Every hop runs through the keyless workflow router | 2026-10-08 |
 | Gold refresh command | `python scripts\refresh_gold.py` | Capacity Active → started orchestrator run `9a16fe21-67e2-47eb-81d4-aad2b5cd4e7a` → Completed in 29 min (Bronze 2×2 min, Silver 12.5 min, reconciliation 1.5 min, Gold about 5 min) → SQL endpoint metadata refreshed → all 13 `treasury.*` views match their Gold tables | 2026-10-08 |
 | Temporary Agent APIM GSA allow-list | `az deployment sub create --name treasury-apps-gsa-allowlist-20261013 ...` | Succeeded; correlation ID `92966db9-49d5-4432-a8f1-edc583b1d5f2`. Live policy permits private `10.0.0.0/8`, direct IP `5.80.211.152` and four observed GSA egress addresses. Five repeated portal requests and `config.json` returned 200; unauthenticated `/treasury/me` returned 401; execution APIM remains public-network disabled; portal identity retains AcrPull. | 2026-10-13 14:17 BST |
+| Guided walkthrough image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=a923384 -c src` | ACR task run `dt8` succeeded; image digest `sha256:615c22468c54ab9cd1984657028f32c5d3f38734d0978913df6ea6d9b3ab50de` | 2026-10-13 14:44 BST |
+| Guided walkthrough deployment | `az deployment sub create --name treasury-apps-guided-tour-20261013 ... imageTag=a923384` | Succeeded; correlation ID `b5eebe18-512f-45b9-94f1-89a711a41069`. Portal revision `ca-treasury-portal--0000007` is Running on `treasury-services:a923384`; live HTML contains `guided-tour` and `tour-card`; live JavaScript contains `TOUR_STEPS` and all agent walkthrough targets; repeated portal requests return 200; AcrPull remains assigned. | 2026-10-13 14:47 BST |
 
 ---
 

@@ -332,8 +332,25 @@ class PortalTests(unittest.TestCase):
         self.assertIn("reportId=r", config["powerBiReportUrl"])
         self.assertEqual(page.status_code, 200)
         self.assertIn("Treasury", page.text)
+        self.assertIn('id="guided-tour"', page.text)
+        self.assertIn('id="tour-card"', page.text)
+        self.assertIn('role="dialog"', page.text)
         self.assertIn("https://apim.example", page.headers["content-security-policy"])
         self.assertIn("frame-ancestors 'none'", page.headers["content-security-policy"])
+
+    def test_guided_tour_covers_every_agent(self):
+        script = (ROOT / "src" / "services" / "treasury_services" / "portal" / "app.js").read_text(encoding="utf-8")
+        for agent in (
+            "cash-forecast",
+            "intercompany-funding",
+            "fx-hedging",
+            "covenant-fee",
+            "regulatory-reporting",
+            "treasury-supervisor",
+        ):
+            self.assertIn(f"data-tour-agent='{agent}'", script)
+        for requirement in ("R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R12"):
+            self.assertIn(requirement, script)
 
 
 if __name__ == "__main__":

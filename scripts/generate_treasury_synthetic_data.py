@@ -50,6 +50,45 @@ COUNTRIES = [
     ("Vietnam", "Asia", "VND"), ("Hong Kong", "Asia", "USD"),
 ]
 
+ENTITY_CITIES = {
+    "Sweden": ("Stockholm", "Gothenburg"),
+    "Germany": ("Stuttgart", "Berlin"),
+    "France": ("Paris", "Lyon"),
+    "United Kingdom": ("London", "Manchester"),
+    "Norway": ("Oslo", "Bergen"),
+    "Denmark": ("Copenhagen", "Aarhus"),
+    "Finland": ("Helsinki", "Tampere"),
+    "Netherlands": ("Amsterdam", "Rotterdam"),
+    "Belgium": ("Brussels", "Antwerp"),
+    "Switzerland": ("Zurich", "Geneva"),
+    "Poland": ("Warsaw", "Krakow"),
+    "Czechia": ("Prague", "Brno"),
+    "Hungary": ("Budapest", "Debrecen"),
+    "Romania": ("Bucharest", "Cluj-Napoca"),
+    "Spain": ("Madrid", "Barcelona"),
+    "Italy": ("Milan", "Rome"),
+    "Austria": ("Vienna", "Graz"),
+    "Ireland": ("Dublin", "Cork"),
+    "Portugal": ("Lisbon", "Porto"),
+    "Türkiye": ("Istanbul", "Ankara"),
+    "United Arab Emirates": ("Dubai", "Abu Dhabi"),
+    "Saudi Arabia": ("Riyadh", "Jeddah"),
+    "South Africa": ("Johannesburg", "Cape Town"),
+    "Israel": ("Tel Aviv", "Haifa"),
+    "Morocco": ("Casablanca",),
+    "Egypt": ("Cairo",),
+    "China": ("Shanghai",),
+    "Japan": ("Tokyo",),
+    "South Korea": ("Seoul",),
+    "Singapore": ("Singapore",),
+    "India": ("Mumbai",),
+    "Thailand": ("Bangkok",),
+    "Malaysia": ("Kuala Lumpur",),
+    "Indonesia": ("Jakarta",),
+    "Vietnam": ("Ho Chi Minh City",),
+    "Hong Kong": ("Hong Kong",),
+}
+
 BANK_NAMES = [
     "Nordic Commerce Bank", "Baltic Trade Bank", "Scandia Corporate Bank",
     "Northern Capital Bank", "Svea Transaction Bank", "Continental Industry Bank",
@@ -118,11 +157,15 @@ def build() -> dict[str, list[dict]]:
     tables: dict[str, list[dict]] = {}
 
     entities = []
+    country_occurrences: dict[str, int] = {}
     for i in range(60):
         country, region, currency = COUNTRIES[i % len(COUNTRIES)]
+        occurrence = country_occurrences.get(country, 0)
+        city = ENTITY_CITIES[country][occurrence]
+        country_occurrences[country] = occurrence + 1
         entities.append({
             "entity_id": f"ENT{i + 1:03d}",
-            "legal_name": f"{GROUP_NAME} Group AB" if i == 0 else f"{GROUP_NAME} {country} {i + 1:02d} Ltd",
+            "legal_name": f"{GROUP_NAME} Group {city} AB" if i == 0 else f"{GROUP_NAME} {country} {city} Ltd",
             "country": country,
             "region": region,
             "functional_currency": currency,

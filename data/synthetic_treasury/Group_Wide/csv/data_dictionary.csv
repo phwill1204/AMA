@@ -1,6 +1,6 @@
 ﻿table_name,table_description,field_name,data_type,example_value,record_count
 entities,Legal-entity master for the 60 subsidiaries.,entity_id,str,ENT001,60
-entities,Legal-entity master for the 60 subsidiaries.,legal_name,str,Valeron Group AB,60
+entities,Legal-entity master for the 60 subsidiaries.,legal_name,str,Valeron Group Stockholm AB,60
 entities,Legal-entity master for the 60 subsidiaries.,country,str,Sweden,60
 entities,Legal-entity master for the 60 subsidiaries.,region,str,Europe,60
 entities,Legal-entity master for the 60 subsidiaries.,functional_currency,str,SEK,60

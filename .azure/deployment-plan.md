@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — guided walkthrough image
+> **Status:** Deployed — city-based entity names and portal labels
 
 Generated: 2026-09-30
 
@@ -43,6 +43,22 @@ Plan:
 4. Verify the portal revision uses `a923384`, `/portal/` contains the guided-tour control, `/portal/app.js` contains the route-aware agent tour, and portal/config requests return 200.
 
 No resource deletion, data migration, database migration or Fabric operation is required.
+
+---
+
+### City-based entity names and portal labels (2026-10-13)
+
+Replace generated numeric legal names such as `Valeron Germany 02 Ltd` and `Valeron Germany 38 Ltd` with unique country-and-city names such as `Valeron Germany Stuttgart Ltd` and `Valeron Germany Berlin Ltd`. Keep the stable `ENT###` keys in the data model for joins, evidence and deterministic execution, but resolve those keys to legal names in all normal portal labels, tables, alerts, proposal summaries and displayed audit text.
+
+Deployment plan:
+
+1. Regenerate the committed clean packages, regional workbooks, compliance evidence and degraded landing extracts.
+2. Land the next dated synthetic batch through Bronze, Silver, Governance and Gold, then verify the city names in `treasury.dim_entity`.
+3. Build the current `src` tree as `treasury-services:bdb3286`.
+4. Deploy `infra/apps.bicep` with the existing APIM, identity, networking and GSA allow-list parameters unchanged.
+5. Verify the portal revision uses `bdb3286`, the live JavaScript resolves `dim_entity`, portal requests return 200, and the execution APIM remains private.
+
+No resource deletion, RBAC change, database migration or change to the stable entity identifiers is required.
 
 ---
 
@@ -567,6 +583,10 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Guided walkthrough image core validation | `az deployment sub validate` and `az deployment sub what-if` using the deployed GSA allow-list parameters with `imageTag=a923384` | Pass: validation returned `Succeeded`; what-if includes the portal Container App and no Delete changes | 2026-10-13 14:41 BST |
 | Guided walkthrough lint and policy review | `az bicep lint --file infra\apps.bicep`; `az policy assignment list --disable-scope-strict-match true` | Pass: no Bicep diagnostics; the same three non-conflicting Defender/data-protection assignments | 2026-10-13 14:41 BST |
 | Guided walkthrough build and RBAC review | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest tests.test_services.PortalTests`; review `infra/apps.bicep` | Pass: JavaScript valid, both portal tests passed, and the image-only update adds no roles or identities | 2026-10-13 14:41 BST |
+| City entity names core validation | `az bicep lint --file infra\apps.bicep`; `az bicep build --file infra\apps.bicep --stdout`; `az deployment sub validate ... imageTag=bdb3286` with the deployed GSA allow-list parameters | Pass: no lint diagnostics, Bicep compiled and deployment validation returned `Succeeded` | 2026-10-13 16:22 BST |
+| City entity names what-if | `az deployment sub what-if ... imageTag=bdb3286 --result-format ResourceIdOnly` | Pass: 39 Deploy, 28 Ignore and 15 Unsupported changes; zero Delete changes | 2026-10-13 16:23 BST |
+| City entity names build | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest discover -s tests -v` | Pass: JavaScript syntax valid and 108 tests passed | 2026-10-13 16:20 BST |
+| City entity names policy and RBAC review | `az policy assignment list --disable-scope-strict-match true`; compare changed paths with `origin/main` | Pass: the same three non-conflicting Defender/data-protection assignments; no infrastructure or role-assignment source changed | 2026-10-13 16:24 BST |
 
 ---
 
@@ -593,6 +613,9 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Temporary Agent APIM GSA allow-list | `az deployment sub create --name treasury-apps-gsa-allowlist-20261013 ...` | Succeeded; correlation ID `92966db9-49d5-4432-a8f1-edc583b1d5f2`. Live policy permits private `10.0.0.0/8`, direct IP `5.80.211.152` and four observed GSA egress addresses. Five repeated portal requests and `config.json` returned 200; unauthenticated `/treasury/me` returned 401; execution APIM remains public-network disabled; portal identity retains AcrPull. | 2026-10-13 14:17 BST |
 | Guided walkthrough image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=a923384 -c src` | ACR task run `dt8` succeeded; image digest `sha256:615c22468c54ab9cd1984657028f32c5d3f38734d0978913df6ea6d9b3ab50de` | 2026-10-13 14:44 BST |
 | Guided walkthrough deployment | `az deployment sub create --name treasury-apps-guided-tour-20261013 ... imageTag=a923384` | Succeeded; correlation ID `b5eebe18-512f-45b9-94f1-89a711a41069`. Portal revision `ca-treasury-portal--0000007` is Running on `treasury-services:a923384`; live HTML contains `guided-tour` and `tour-card`; live JavaScript contains `TOUR_STEPS` and all agent walkthrough targets; repeated portal requests return 200; AcrPull remains assigned. | 2026-10-13 14:47 BST |
+| City entity names image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=bdb3286 -c src` | ACR task run `dt9` succeeded; image `treasury-services:bdb3286` | 2026-10-13 16:40 BST |
+| City entity names deployment | `az deployment sub create --name treasury-apps-city-entities-20261013 ... imageTag=bdb3286` | Succeeded; correlation ID `f674890a-a0d1-4d97-99cb-1b85acca49e0`. Portal revision `ca-treasury-portal--0000008` is Running on `treasury-services:bdb3286`; repeated portal requests return 200; live JavaScript loads `dim_entity`, resolves displayed `ENT###` values through `friendlyEntityText`, and no longer suggests `ENT007`; execution APIM remains public-network disabled and portal AcrPull remains assigned. | 2026-10-13 16:44 BST |
+| City entity names Gold batch | `python scripts\land_daily_batch.py --as-of 2026-10-14` | 99 files uploaded; orchestrator run `82d952c1-785f-4cb4-acaf-b90573558357` completed in 33 minutes; all 13 `treasury.*` views match Gold tables. `treasury.dim_entity` has 60 unique city-based names, zero numeric-suffix legal names, `ENT002` = `Valeron Germany Stuttgart Ltd` and `ENT038` = `Valeron Germany Berlin Ltd`. | 2026-10-13 16:58 BST |
 
 ---
 
@@ -610,7 +633,7 @@ Workflow router (2026-10-08, user decision): the Logic Apps Standard host could 
 
 Gold auto-refresh (2026-10-08 design; deployed and verified 2026-10-09): this is a PoV with a few tests a week, so Gold rebuilds on events rather than on a schedule. `scripts/upload_raw_landing.py` writes one `_control/upload_complete_<UTC>.json` per upload. Fabric Activator `act_treasury_bronze_landing` (`4bfe6596-f345-4e52-a05a-d4e6b926ade0`) is Started in `Treasury-Governance-PoV`; it watches `Microsoft.Fabric.OneLake.FileCreated` under `lh_treasury_bronze/Files/landing/_control` and invokes `pl_treasury_medallion_orchestrator`. Its exported definition is committed under `fabric/activator/`, and the item is recorded in `fabric/deployment-manifest.json`. Verification landed the 2026-10-09 batch: the control file was written at 14:09:45Z and the pipeline started at 14:09:52Z, then completed successfully; all 13 `treasury.*` views match their Gold tables and Gold `as_of_date` is 2026-10-09. `scripts/refresh_gold.py` is the manual and catch-up path because events while F2 is paused are dropped. Fabric API clients refresh an expired Entra token during long F2 runs. Rule baked into `.github/copilot-instructions.md`: resume F2 first for any end-to-end test.
 
-Daily batch (2026-10-08, user decision): so that each end-to-end test exercises the full medallion with current data instead of re-reading the 2026-09-18 baseline, both generators are now date-relative (`--as-of`), and `scripts/land_daily_batch.py` lands a fresh dated batch in Bronze and rebuilds Silver and Gold. Verified: the default date reproduces all 160 committed files byte-for-byte; a 2026-10-08 dry run keeps all 12 demo scenarios and reconciles (`tests/test_daily_batch.py`). On 2026-10-13, a fresh 99-file batch completed Bronze → Silver → Governance → Gold through orchestrator run `a2f790f4-71a0-4bc4-93b3-60d9d113c4e3`; all 13 `treasury.*` views matched their Gold tables, and `treasury.dim_entity` contained 60 Valeron entities with zero `Nordverk` legal names.
+Daily batch (2026-10-08, user decision): so that each end-to-end test exercises the full medallion with current data instead of re-reading the 2026-09-18 baseline, both generators are now date-relative (`--as-of`), and `scripts/land_daily_batch.py` lands a fresh dated batch in Bronze and rebuilds Silver and Gold. Verified: the default date reproduces all 160 committed files byte-for-byte; a 2026-10-08 dry run keeps all 12 demo scenarios and reconciles (`tests/test_daily_batch.py`). On 2026-10-13, a fresh 99-file batch completed Bronze → Silver → Governance → Gold through orchestrator run `a2f790f4-71a0-4bc4-93b3-60d9d113c4e3`; all 13 `treasury.*` views matched their Gold tables, and `treasury.dim_entity` contained 60 Valeron entities with zero `Nordverk` legal names. Later that day, the next dated batch (`as_of_date=2026-10-14`) completed through run `82d952c1-785f-4cb4-acaf-b90573558357`; it published 60 unique country-and-city entity names and removed all numeric legal-name suffixes from Gold.
 
 Report-only workspace (2026-10-08): `python scripts\deploy_fabric_reporting.py` created `Treasury-Reporting-PoV` with the Import model `sm_treasury_reporting` and the report `rpt_treasury_control_tower` (`44476e6d-d134-45bb-81c0-6edacd3a794f`). The model refreshes through the cloud connection `conn-treasury-gold-sql-reporting-pov`, which authenticates as the workspace identity; that identity has Viewer on Gold. The refresh completed and every measure returns a value. `sg-treasury-report-viewers-pov` (Anna, Erik) is Viewer on the reporting workspace only and has no Gold role. Both users have E5 with only Power BI Pro enabled.
 

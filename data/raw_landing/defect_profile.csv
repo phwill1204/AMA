@@ -248,7 +248,7 @@ Asia,entities,annual_revenue_sek_m,NUMBER_LOCALE_FORMAT,1,"1,701.6",1701.6
 Asia,entities,country,WHITESPACE_PADDING,1,Japan  ,Japan
 Asia,entities,erp_system,WHITESPACE_PADDING,1,Oracle ERP\t,Oracle ERP
 Asia,entities,functional_currency,WHITESPACE_PADDING,1,USD\t,USD
-Asia,entities,legal_name,WHITESPACE_PADDING,1, Nordverk South Korea 29 Ltd,Nordverk South Korea 29 Ltd
+Asia,entities,legal_name,WHITESPACE_PADDING,1, Valeron South Korea 29 Ltd,Valeron South Korea 29 Ltd
 Asia,entities,region,WHITESPACE_PADDING,1,Asia ,Asia
 Asia,entities,risk_tier,DOMAIN_CASE_VARIANT,1,MEDIUM,Medium
 Asia,funding_proposals,*,COLUMN_ORDER_SHUFFLED,1,,
@@ -986,7 +986,7 @@ MEA,entities,country,WHITESPACE_PADDING,1, South Africa,South Africa
 MEA,entities,entity_id,WHITESPACE_PADDING,1,ENT056  ,ENT056
 MEA,entities,erp_system,DOMAIN_CASE_VARIANT,1,dYNAMICS 365 fINANCE,Dynamics 365 Finance
 MEA,entities,erp_system,WHITESPACE_PADDING,1,  Oracle ERP,Oracle ERP
-MEA,entities,legal_name,WHITESPACE_PADDING,1,Nordverk Türkiye 56 Ltd\t,Nordverk Türkiye 56 Ltd
+MEA,entities,legal_name,WHITESPACE_PADDING,1,Valeron Türkiye 56 Ltd\t,Valeron Türkiye 56 Ltd
 MEA,entities,risk_tier,DOMAIN_CASE_VARIANT,1,lOW,Low
 MEA,entities,risk_tier,WHITESPACE_PADDING,1,Low ,Low
 MEA,funding_proposals,amount,NUMBER_LOCALE_FORMAT,5,"66,016,430.48",66016430.48

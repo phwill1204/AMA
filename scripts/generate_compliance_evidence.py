@@ -647,7 +647,7 @@ def _ropa():
         "processors": "Microsoft (DPA), TMS vendor, SWIFT bureau",
         "third_country_transfers": "None for EU data; non-EU subsidiaries per jurisdiction_register",
         "dpia_required": "Screening complete; full DPIA if payroll lines reach Gold" if aid == "ROPA-03" else "Screening",
-        "controller": "Nordverk Group AB",
+        "controller": "Valeron Group AB",
     } for aid, purpose, subjects, cats, basis, pseudo, retention in rows]
 
 

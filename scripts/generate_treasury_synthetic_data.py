@@ -13,6 +13,7 @@ from pathlib import Path
 
 SEED = 410926
 DEFAULT_AS_OF = date(2026, 9, 18)
+GROUP_NAME = "Valeron"
 # Reassigned by main() for --as-of; every scenario date below is relative to it so the planted exceptions persist.
 AS_OF = DEFAULT_AS_OF
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,7 +122,7 @@ def build() -> dict[str, list[dict]]:
         country, region, currency = COUNTRIES[i % len(COUNTRIES)]
         entities.append({
             "entity_id": f"ENT{i + 1:03d}",
-            "legal_name": "Nordverk Group AB" if i == 0 else f"Nordverk {country} {i + 1:02d} Ltd",
+            "legal_name": f"{GROUP_NAME} Group AB" if i == 0 else f"{GROUP_NAME} {country} {i + 1:02d} Ltd",
             "country": country,
             "region": region,
             "functional_currency": currency,

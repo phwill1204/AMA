@@ -174,6 +174,179 @@ const TITLES = {
   "covenants-fees": "Covenant & Fee Agent", regulatory: "Regulatory Reporting Agent",
 };
 
+// ---------- guided walkthrough ----------
+
+const TOUR_KEY = "valeron-treasury-guided-tour-v2";
+const TOUR_STEPS = [
+  {
+    route: "cockpit", selector: "#nav-cockpit", title: "Start with the Liquidity Cockpit",
+    copy: "This is the daily treasury overview. It brings together liquidity, forecasts, FX, controls and exceptions from governed Gold data.",
+  },
+  {
+    route: "cockpit", selector: "#main .topbar", title: "Check the data before acting",
+    copy: "The page shows the data date and Gold run. Use these freshness indicators before relying on a balance, forecast or recommendation.",
+  },
+  {
+    route: "approvals", selector: "#nav-approvals", title: "People remain in control",
+    copy: "Agent proposals that pass deterministic policy checks arrive in Approvals. A named treasurer reviews the evidence and decides whether they may continue.",
+  },
+  {
+    route: "approvals", selector: "#main .topbar", title: "Review the complete decision",
+    copy: "Open a proposal to see its rationale, evidence, policy results and execution trail. The agent cannot approve or move money.",
+  },
+  {
+    route: "agents", selector: "#nav-agents", title: "Run specialist treasury agents",
+    copy: "The Agent Console shows each agent's autonomy level and purpose. Agents can read only allowlisted data and can submit proposals, not execute transactions.",
+  },
+  {
+    route: "agents", selector: "[data-tour-agent='cash-forecast']", title: "Cash Forecast Agent · R2 and R3",
+    copy: "Explains forecast variance, tracks model accuracy and flags weak evidence. This supports the same-day liquidity view and the case-study target to improve forecast accuracy by 30 points, while preventing unreliable forecasts from supporting hedge accounting.",
+  },
+  {
+    route: "agents", selector: "[data-tour-agent='intercompany-funding']", title: "Intercompany Funding Agent · R4, R6 and R7",
+    copy: "Finds entities below their minimum cash buffer and proposes an intercompany loan or sweep from an entity with surplus cash. It helps reduce idle cash, but every proposal is independently policy-checked and requires the configured human approval before deterministic execution.",
+  },
+  {
+    route: "agents", selector: "[data-tour-agent='fx-hedging']", title: "FX Hedging Agent · R5, R6, R7 and R9",
+    copy: "Finds uncovered currency exposures and proposes exposure-linked hedges within coverage and counterparty limits. This targets the 15% hedging-cost reduction while preserving approval, IFRS 9 evidence and EMIR controls.",
+  },
+  {
+    route: "agents", selector: "[data-tour-agent='covenant-fee']", title: "Covenant & Fee Agent · R8 and R9",
+    copy: "Monitors covenant headroom, unexpected bank fees and expiring guarantees, then raises evidence-backed alerts. Deterministic calculations remain authoritative, and possible covenant breaches are escalated for disclosure and regulatory assessment.",
+  },
+  {
+    route: "agents", selector: "[data-tour-agent='regulatory-reporting']", title: "Regulatory Reporting Agent · R9",
+    copy: "Reconciles bank EMIR reports, identifies missing or inconsistent submissions and drafts reports only from confirmed records. A person remains responsible for review and submission; the agent never files directly with a regulator.",
+  },
+  {
+    route: "agents", selector: "[data-tour-agent='treasury-supervisor']", title: "Treasury Supervisor · R2, R7 and R12",
+    copy: "Summarises the daily cycle across the specialist agents and escalates exceptions, deadlines and approvals. It gives the treasurer one auditable control point without gaining permission to approve or execute another agent's proposal.",
+  },
+  {
+    route: "agents", selector: "#main .topbar", title: "Run any agent with bounded autonomy",
+    copy: "Use Run with an optional focus to demonstrate the agent. Every response is labelled AI-generated, grounded in allowlisted Gold products and passed through schema validation and deterministic policy checks.",
+  },
+  {
+    route: "governance", selector: "#nav-governance", title: "See how the platform is controlled",
+    copy: "Governance & Audit shows policy decisions, autonomy boundaries and the trace from proposal through approval, validation, execution and reconciliation.",
+  },
+  {
+    route: "governance", selector: "#guided-tour", title: "You are ready",
+    copy: "Use Guided tour at any time to replay this walkthrough. Start in the Cockpit, investigate exceptions, and approve only when the evidence and policy results are clear.",
+  },
+];
+let tourIndex = -1;
+let tourTarget;
+
+const tourStorageKey = () => `${TOUR_KEY}:${account?.homeAccountId || account?.username || "anonymous"}`;
+const tourSeen = () => {
+  try { return localStorage.getItem(tourStorageKey()) === "complete"; } catch { return false; }
+};
+const markTourSeen = () => {
+  try { localStorage.setItem(tourStorageKey(), "complete"); } catch { /* preferences are best-effort */ }
+};
+
+function waitForElement(selector, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const find = () => {
+      const el = document.querySelector(selector);
+      if (el) resolve(el);
+      else if (Date.now() - started >= timeout) reject(new Error(`Tour target not found: ${selector}`));
+      else setTimeout(find, 100);
+    };
+    find();
+  });
+}
+
+function waitForPage(routeName, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const find = () => {
+      if ($("#main").dataset.route === routeName) resolve();
+      else if (Date.now() - started >= timeout) reject(new Error(`Tour page did not load: ${routeName}`));
+      else setTimeout(find, 100);
+    };
+    find();
+  });
+}
+
+function placeTour(target) {
+  const spotlight = $("#tour-spotlight");
+  const card = $("#tour-card");
+  target.scrollIntoView({ block: "center", behavior: "smooth" });
+  setTimeout(() => {
+    const r = target.getBoundingClientRect();
+    const gap = 12;
+    spotlight.style.left = `${Math.max(6, r.left - 6)}px`;
+    spotlight.style.top = `${Math.max(6, r.top - 6)}px`;
+    spotlight.style.width = `${Math.min(innerWidth - 12, r.width + 12)}px`;
+    spotlight.style.height = `${Math.min(innerHeight - 12, r.height + 12)}px`;
+    const cardWidth = Math.min(390, innerWidth - 24);
+    let left = r.right + 18;
+    if (left + cardWidth > innerWidth - 12) left = Math.max(12, r.left - cardWidth - 18);
+    let top = Math.max(12, Math.min(r.top, innerHeight - card.offsetHeight - 12));
+    if (innerWidth < 760) {
+      left = 12;
+      top = Math.max(12, innerHeight - card.offsetHeight - 12);
+    }
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+  }, 180);
+}
+
+async function showTourStep(index) {
+  tourIndex = index;
+  const step = TOUR_STEPS[index];
+  const hash = `#/${step.route}`;
+  if (location.hash !== hash) location.hash = hash;
+  await waitForPage(step.route);
+  const target = await waitForElement(step.selector);
+  tourTarget = target;
+  $("#tour-progress").textContent = `Step ${index + 1} of ${TOUR_STEPS.length}`;
+  $("#tour-title").textContent = step.title;
+  $("#tour-copy").textContent = step.copy;
+  $("#tour-back").disabled = index === 0;
+  $("#tour-next").textContent = index === TOUR_STEPS.length - 1 ? "Finish" : "Next";
+  placeTour(target);
+}
+
+function endTour(completed = true) {
+  $("#tour-layer").hidden = true;
+  tourIndex = -1;
+  tourTarget = null;
+  if (completed) markTourSeen();
+  $("#guided-tour").focus();
+}
+
+async function startTour() {
+  $("#tour-layer").hidden = false;
+  try { await showTourStep(0); } catch (e) {
+    endTour(false);
+    console.error(e);
+  }
+}
+
+function wireTour() {
+  $("#guided-tour").addEventListener("click", startTour);
+  $("#tour-skip").addEventListener("click", () => endTour(true));
+  $("#tour-back").addEventListener("click", () => showTourStep(Math.max(0, tourIndex - 1)));
+  $("#tour-next").addEventListener("click", () => {
+    if (tourIndex === TOUR_STEPS.length - 1) endTour(true);
+    else showTourStep(tourIndex + 1);
+  });
+  window.addEventListener("resize", () => { if (tourTarget) placeTour(tourTarget); });
+  window.addEventListener("keydown", (event) => {
+    if ($("#tour-layer").hidden) return;
+    if (event.key === "Escape") endTour(true);
+    if (event.key === "ArrowLeft" && tourIndex > 0) showTourStep(tourIndex - 1);
+    if (event.key === "ArrowRight") {
+      if (tourIndex === TOUR_STEPS.length - 1) endTour(true);
+      else showTourStep(tourIndex + 1);
+    }
+  });
+}
+
 // ---------- auth & API ----------
 
 async function token() {
@@ -613,6 +786,9 @@ const pages = {
           <dt>Reads</dt><dd>${a.products.map(esc).join(", ")}</dd><dt>Proposes</dt><dd>${a.proposalTypes.map(esc).join(", ")}</dd><dt>Moves money</dt><dd>${badge("Never", "ok")}</dd></dl>
           ${runPanel(a.name)}`, `<a href="#/${esc(meta.route)}">Open →</a>`);
       }).join("")}</div>`;
+    main.querySelectorAll(".grid.g2 > .card").forEach((element, index) => {
+      if (agents[index]) element.dataset.tourAgent = agents[index].name;
+    });
     wireRuns(main);
   },
 
@@ -755,10 +931,12 @@ async function route() {
   $("#search").value = "";
   if (!account) return;
   const main = $("#main");
+  main.dataset.route = "";
   main.innerHTML = `<p class="muted">Loading&hellip;</p>`;
   try { await pages[key](main); } catch (e) {
     main.innerHTML = `${topbar(esc(TITLES[key]), "")}<div class="note bad"><b>Could not load data.</b> ${esc(e.message)}</div>${/503|unavailable/i.test(e.message) ? `<p class="muted">Gold is served from Fabric; the PoV capacity is paused outside demo windows.</p>` : ""}`;
   }
+  main.dataset.route = key;
 }
 
 function filterRows() {
@@ -769,6 +947,7 @@ function filterRows() {
 async function start() {
   new MutationObserver(() => applyWidths($("#main"))).observe($("#main"), { childList: true, subtree: true });
   $("#search").addEventListener("input", filterRows);
+  wireTour();
   config = await (await fetch("config.json")).json();
   $("#env").textContent = `● ${config.environment || "PoV"}`;
   pca = new msal.PublicClientApplication({
@@ -786,10 +965,12 @@ async function start() {
     const role = isApprover() ? "Treasurer · Approver" : "Treasury · Viewer";
     $("#user").innerHTML = `<div class="avatar">${esc(initials)}</div><div>${esc(account.name || account.username)}<br><small>${esc(role)} · ${esc(me.pseudonym)}</small></div><button class="btn sm" id="signout">Sign out</button>`;
     $("#signout").addEventListener("click", () => pca.logoutRedirect({ account }));
+    $("#guided-tour").hidden = false;
     refreshBadge();
   }
   window.addEventListener("hashchange", route);
-  route();
+  await route();
+  if (account && !tourSeen()) startTour();
 }
 
 start().catch((e) => { $("#main").innerHTML = `<div class="note bad">${esc(e.message)}</div>`; });

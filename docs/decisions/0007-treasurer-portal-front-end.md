@@ -45,6 +45,7 @@ The production Treasurer portal is a **custom web front end built from the wiref
 4. **Analytics.** Trend and exploration visuals, such as forecast accuracy and hedge-cost history, are **Power BI reports embedded with user-owns-data**. Fabric row-level security and sensitivity labels follow the signed-in user. Approval actions are never placed in a Power BI visual.
 5. **Notifications.** Teams or Outlook adaptive cards can alert approvers, but they only deep-link to the portal. A card is never the record of an approval.
 6. **Interchangeable front end.** All business logic and state sit behind the Control API. A future front end, including a Fabric App, can therefore replace or sit beside the portal with no change to the control plane.
+7. **Guided onboarding.** After a user's first successful sign-in, the portal presents a route-aware walkthrough of the Cockpit, approval boundary, six specialist agents and Governance & Audit. Each agent step explains its bounded role and the case-study requirements it supports. Completion is a non-business browser preference scoped to the signed-in account; a permanent header control replays the tour. No approval or treasury state is stored in the browser.
 
 ## Alternatives considered
 

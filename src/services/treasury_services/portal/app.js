@@ -7,6 +7,7 @@ let config;
 let pca;
 let account;
 let me = { roles: [] };
+let entityDirectory = {};
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -376,11 +377,19 @@ const isApprover = () => me.roles.includes("Treasury.Approver");
 const view = (name) => api(`/views/${encodeURIComponent(name)}`);
 const proposals = (params = {}) => api(`/proposals?${new URLSearchParams({ limit: 500, ...params })}`);
 const amounts = (p) => ofList(p.amounts).map((a) => `${esc(a.currency)} ${num(a.amount)}`).join(", ");
-const entities = (p) => ofList(p.entity_ids).map(esc).join(", ");
+const entityName = (id) => entityDirectory[id] || "Unknown entity";
+const friendlyEntityText = (value) => String(value ?? "").replace(/\bENT\d{3}\b/g, (id) => entityName(id));
+const entities = (p) => ofList(p.entity_ids).map((id) => esc(entityName(id))).join(", ");
+
+async function ensureEntityDirectory() {
+  if (Object.keys(entityDirectory).length) return;
+  const directory = await gold("dim_entity");
+  entityDirectory = Object.fromEntries(directory.rows.map((row) => [row.entity_id, row.legal_name]));
+}
 
 // ---------- shared agent widgets ----------
 
-function runPanel(name, placeholder = "Optional instruction, e.g. focus on ENT007") {
+function runPanel(name, placeholder = "Optional instruction, e.g. focus on Valeron Germany Berlin") {
   return `<p class="muted">Each run reads only this agent's allowlisted Gold products and can only submit proposals; nothing executes until a treasurer approves. Runs take up to three minutes.</p>
     <div class="runbox"><input id="task-${esc(name)}" placeholder="${esc(placeholder)}"><button class="btn primary" data-run="${esc(name)}">Run the agent</button></div>
     <div id="out-${esc(name)}"></div>`;
@@ -394,7 +403,7 @@ function wireRuns(root) {
     out.innerHTML = `<p class="muted">Running ${esc(agentTitle(name))}&hellip;</p>`;
     try {
       const r = await api(`/agents/${encodeURIComponent(name)}/runs`, { method: "POST", body: JSON.stringify({ task: root.querySelector(`#task-${CSS.escape(name)}`).value }) });
-      out.innerHTML = `<div class="note"><b>${aiTag("AI-generated")} ${esc(r.agent)} v${esc(r.agentVersion)}</b> · data as of ${esc(day(r.dataAsOf))} · read ${r.tablesRead.map(esc).join(", ")}<p>${esc(r.summary)}</p></div>
+      out.innerHTML = `<div class="note"><b>${aiTag("AI-generated")} ${esc(r.agent)} v${esc(r.agentVersion)}</b> · data as of ${esc(day(r.dataAsOf))} · read ${r.tablesRead.map(esc).join(", ")}<p>${esc(friendlyEntityText(r.summary))}</p></div>
         ${table(r.proposals, [{ key: "proposalId", label: "Proposal" }, { key: "proposalType", label: "Type" }, { key: "abstained", label: "Abstained", fmt: (v) => (v ? badge("Abstained", "") : badge("Submitted", "info")) }], { noScroll: true, empty: "No proposals submitted." })}
         <p class="muted">Policy results appear in Approvals and Governance &amp; Audit within a few seconds.</p>`;
       refreshBadge();
@@ -509,13 +518,13 @@ const pages = {
     }).join("");
 
     const alerts = [
-      ...shortfall.map((r) => ({ s: "high", area: "Liquidity", text: `${r.legal_name} (${r.entity_id}) projected ${sek(r.headroom_to_buffer_sek)} below minimum buffer`, href: "#/intercompany" })),
-      ...covBreach.map((r) => ({ s: "high", area: "Covenant", text: `${r.covenant_type} breach on ${r.facility_id} (${r.entity_id}) · actual ${num(r.actual, 2)} vs ${num(r.threshold, 2)}`, href: "#/covenants-fees" })),
+      ...shortfall.map((r) => ({ s: "high", area: "Liquidity", text: `${r.legal_name} projected ${sek(r.headroom_to_buffer_sek)} below minimum buffer`, href: "#/intercompany" })),
+      ...covBreach.map((r) => ({ s: "high", area: "Covenant", text: `${r.covenant_type} breach on ${r.facility_id} (${entityName(r.entity_id)}) · actual ${num(r.actual, 2)} vs ${num(r.threshold, 2)}`, href: "#/covenants-fees" })),
       ...cpBreach.map((r) => ({ s: "high", area: "Counterparty", text: `${r.bank_name} at ${pct(r.utilisation)} of limit`, href: "#/fx" })),
       ...(emirOver.length ? [{ s: "high", area: "EMIR", text: `${emirOver.length} trade reports overdue T+1`, href: "#/regulatory" }] : []),
       ...(guaExp.length ? [{ s: "high", area: "Guarantees", text: `${guaExp.length} guarantees expired`, href: "#/covenants-fees" }] : []),
       ...covWarn.map((r) => ({ s: "med", area: "Covenant", text: `${r.covenant_type} early warning on ${r.facility_id} · ${pct(r.headroom_pct)} headroom, next test in ${num(r.days_to_next_test)} days`, href: "#/covenants-fees" })),
-      ...watch.map((r) => ({ s: "med", area: "Liquidity", text: `${r.legal_name} (${r.entity_id}) on watch · headroom ${sek(r.headroom_to_buffer_sek)}`, href: "#/intercompany" })),
+      ...watch.map((r) => ({ s: "med", area: "Liquidity", text: `${r.legal_name} on watch · headroom ${sek(r.headroom_to_buffer_sek)}`, href: "#/intercompany" })),
       ...cpAbove.map((r) => ({ s: "med", area: "Counterparty", text: `${r.bank_name} above policy utilisation (${pct(r.utilisation)})`, href: "#/fx" })),
       ...(outside.length ? [{ s: "med", area: "FX", text: `${outside.length} exposures outside hedge policy (${outside.filter((r) => /under/i.test(r.policy_status)).length} under-hedged)`, href: "#/fx" }] : []),
       ...(guaNow.length ? [{ s: "med", area: "Guarantees", text: `${guaNow.length} guarantees to renew now`, href: "#/covenants-fees" }] : []),
@@ -645,7 +654,7 @@ const pages = {
         ${card("Accuracy by model and category", table(acc.rows.slice().sort((a, b) => a.wape - b.wape), [{ key: "model_version", label: "Model" }, { key: "category" }, { key: "wape", label: "WAPE", num: 1, fmt: (v) => pct(v) }, { key: "bias", num: 1, fmt: (v) => pct(v) }]))}
       </div>
       ${card("Entity projection and data confidence", table(liq.rows.slice().sort((a, b) => a.headroom_to_buffer_sek - b.headroom_to_buffer_sek), [
-        { key: "entity_id", label: "Entity" }, { key: "legal_name", label: "Name" }, { key: "region" },
+        { key: "legal_name", label: "Entity" }, { key: "region" },
         { key: "cash_sek", label: "Cash", num: 1, fmt: short }, { key: "ar_expected_sek", label: "AR expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "AR disputed", num: 1, fmt: short },
         { key: "ap_due_sek", label: "AP due", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected", num: 1, fmt: short },
         { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Confidence", fmt: (v) => badge(v) },
@@ -669,11 +678,11 @@ const pages = {
         ${kpi("Watch list", String(L.filter((r) => is(r.liquidity_status, /watch/i)).length), "headroom thin within horizon", "warn")}
       </div>
       <div class="grid g21">
-        ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: `${r.legal_name} (${r.entity_id})`.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
+        ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
         ${card("Funding policy rules", table(rules, [{ key: "ruleId", label: "Rule" }, { key: "check", label: "Check", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }, { key: "failAction", label: "On fail", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
       </div>
       ${card("Entity liquidity", table(L, [
-        { key: "entity_id", label: "Entity" }, { key: "legal_name", label: "Name" }, { key: "region" }, { key: "functional_currency", label: "Ccy" },
+        { key: "legal_name", label: "Entity" }, { key: "region" }, { key: "functional_currency", label: "Ccy" },
         { key: "projected_cash_sek", label: "Projected", num: 1, fmt: short }, { key: "minimum_buffer_sek", label: "Buffer", num: 1, fmt: short },
         { key: "headroom_to_buffer_sek", label: "Headroom", num: 1, fmt: (v) => `<span class="${v < 0 ? "error" : ""}">${short(v)}</span>` },
         { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Confidence", fmt: (v) => badge(v) },
@@ -706,7 +715,7 @@ const pages = {
         ]))}
       </div>
       ${card("Hedge coverage by entity and currency", table(R.slice().sort((a, b) => order(a) - order(b) || b.gross_exposure_sek - a.gross_exposure_sek), [
-        { key: "entity_id", label: "Entity" }, { key: "currency", label: "Ccy" }, { key: "direction" },
+        { key: "entity_id", label: "Entity", fmt: (v) => esc(entityName(v)) }, { key: "currency", label: "Ccy" }, { key: "direction" },
         { key: "gross_exposure_sek", label: "Exposure", num: 1, fmt: short }, { key: "hedged_sek", label: "Hedged", num: 1, fmt: short }, { key: "pending_hedge_sek", label: "Pending", num: 1, fmt: short },
         { key: "hedge_ratio", label: "Ratio", num: 1, fmt: (v) => pct(v, 0) }, { key: "policy_min", label: "Policy", fmt: (v, r) => `${pct(r.policy_min, 0)}–${pct(r.policy_max, 0)}` },
         { key: "next_maturity", label: "Next maturity", fmt: (v) => esc(day(v)) }, { key: "policy_status", label: "Status", fmt: (v) => badge(v) },
@@ -728,19 +737,19 @@ const pages = {
         ${kpi("Guarantees to act on", String(buckets[0].value + buckets[1].value), `${buckets[0].value} expired · ${buckets[1].value} renew now`, buckets[0].value ? "bad" : buckets[1].value ? "warn" : "")}
       </div>
       ${card("Covenant headroom", table(C, [
-        { key: "covenant_id", label: "Covenant" }, { key: "facility_id", label: "Facility" }, { key: "entity_id", label: "Entity" }, { key: "bank_id", label: "Bank" },
+        { key: "covenant_id", label: "Covenant" }, { key: "facility_id", label: "Facility" }, { key: "entity_id", label: "Entity", fmt: (v) => esc(entityName(v)) }, { key: "bank_id", label: "Bank" },
         { key: "covenant_type", label: "Type" }, { key: "threshold", num: 1, fmt: (v) => num(v, 2) }, { key: "actual", num: 1, fmt: (v) => num(v, 2) },
         { key: "headroom_pct", label: "Headroom", fmt: (v) => `${bar(Math.max(0, v) / 0.5, v < 0 ? "bad" : v < 0.1 ? "warn" : "")}<small>${pct(v)}</small>` },
         { key: "days_to_next_test", label: "Next test (days)", num: 1 }, { key: "derived_status", label: "Status", fmt: (v) => badge(v) },
       ]), aiTag(), "spaced")}
       <div class="grid g21">
         ${card("Bank fee exceptions", table(fees.rows.slice().sort((a, b) => b.variance_pct - a.variance_pct), [
-          { key: "fee_id", label: "Fee" }, { key: "entity_id", label: "Entity" }, { key: "bank_id", label: "Bank" }, { key: "fee_type", label: "Type" }, { key: "currency", label: "Ccy" },
+          { key: "fee_id", label: "Fee" }, { key: "entity_id", label: "Entity", fmt: (v) => esc(entityName(v)) }, { key: "bank_id", label: "Bank" }, { key: "fee_type", label: "Type" }, { key: "currency", label: "Ccy" },
           { key: "expected_fee", label: "Expected", num: 1, fmt: (v) => num(v, 2) }, { key: "charged_fee", label: "Charged", num: 1, fmt: (v) => num(v, 2) },
           { key: "variance_pct", label: "Variance", num: 1, fmt: (v) => pct(v) }, { key: "review_status", label: "Review", fmt: (v) => badge(v) },
         ]))}
         ${card("Guarantee expiry", donut(buckets, String(gua.rows.length)) + table(gua.rows.filter((r) => r.expiry_bucket !== "No action").sort((a, b) => a.days_to_expiry - b.days_to_expiry), [
-          { key: "guarantee_id", label: "Guarantee" }, { key: "entity_id", label: "Entity" }, { key: "amount_sek", label: "Amount", num: 1, fmt: short },
+          { key: "guarantee_id", label: "Guarantee" }, { key: "entity_id", label: "Entity", fmt: (v) => esc(entityName(v)) }, { key: "amount_sek", label: "Amount", num: 1, fmt: short },
           { key: "days_to_expiry", label: "Days", num: 1 }, { key: "expiry_bucket", label: "Bucket", fmt: (v) => badge(v) },
         ]))}
       </div>
@@ -858,7 +867,7 @@ function executionTrail(p) {
   if (!v) return approvedish(p) ? `<h4>Execution</h4><p class="muted">Awaiting the deterministic pre-execution checks.</p>` : "";
   const i = p.execution?.instruction || v.instruction || {};
   const parts = [`<h4>Pre-execution checks ${badge(v.outcome)}</h4>
-    ${table(v.decisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (x) => badge(x) }, { key: "detail", fmt: (x) => `<span class="wrap">${esc(x)}</span>` }], { noScroll: true })}
+    ${table(v.decisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (x) => badge(x) }, { key: "detail", fmt: (x) => `<span class="wrap">${esc(friendlyEntityText(x))}</span>` }], { noScroll: true })}
     <p class="muted">Checked ${ts(v.checked_at)} · evidence ${esc(v.evidence_uri)}</p>`];
   if (v.instruction) {
     parts.push(`<h4>Instruction (built by code, not the agent)</h4><dl class="kv"><dt>Execution</dt><dd>${esc(i.executionId)}</dd><dt>Instrument</dt><dd>${esc(i.instrumentType)}</dd>
@@ -881,17 +890,17 @@ async function showProposal(id, target, asCard = false) {
     const prov = p.payload?.provenance || {};
     const canDecide = isApprover() && p.status === "PendingApproval";
     const html = `<h3><span>${esc(p.proposal_id)}</span>${badge(p.status)}</h3>
-      <div class="note">${aiTag("AI-generated")} <b>${esc(agentTitle(p.agent_name))}</b> v${esc(prov.agentVersion)} (${esc(prov.modelDeployment)})<p>${esc(p.rationale)}</p></div>
+      <div class="note">${aiTag("AI-generated")} <b>${esc(agentTitle(p.agent_name))}</b> v${esc(prov.agentVersion)} (${esc(prov.modelDeployment)})<p>${esc(friendlyEntityText(p.rationale))}</p></div>
       <dl class="kv"><dt>Type</dt><dd>${esc(p.proposal_type)}</dd><dt>Entities</dt><dd>${entities(p) || "–"}</dd><dt>Amounts</dt><dd>${amounts(p) || "–"}</dd>
         <dt>Confidence</dt><dd>${num(p.confidence, 2)}</dd><dt>Data as of</dt><dd>${esc(day(p.data_as_of))}</dd><dt>Received</dt><dd>${esc(String(p.received_at).slice(0, 19).replace("T", " "))}</dd></dl>
-      <h4>Policy decisions</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
-      <h4>Evidence cited</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table" }, { key: "recordId", label: "Record" }, { key: "watermark", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
+      <h4>Policy decisions</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", fmt: (v) => `<span class="wrap">${esc(friendlyEntityText(v))}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
+      <h4>Evidence cited</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table" }, { key: "recordId", label: "Record", fmt: (v) => esc(friendlyEntityText(v)) }, { key: "watermark", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
       ${p.approval ? `<h4>Decision</h4><p>${badge(p.approval.decision)} by ${esc(p.approval.approver_pseudonym)} at ${esc(String(p.approval.decided_at).slice(0, 19).replace("T", " "))}</p><p class="muted">Evidence: ${esc(p.approval.evidence_uri)}</p>` : ""}
       ${executionTrail(p)}
       ${canDecide ? `<h4>Your decision</h4><textarea id="comment" placeholder="Comment (required to reject)"></textarea>
         <div class="actions"><button class="btn primary" id="approve">Approve</button><button class="btn danger" id="reject">Reject</button><span id="msg"></span></div>
         <p class="muted">Approving records your decision and evidence; a deterministic workflow then executes. The agent cannot move money.</p>` : ""}
-      <details><summary>Full proposal JSON</summary><pre>${esc(JSON.stringify(p.payload, null, 2))}</pre></details>`;
+      <details><summary>Full proposal JSON</summary><pre>${esc(friendlyEntityText(JSON.stringify(p.payload, null, 2)))}</pre></details>`;
     target.innerHTML = asCard ? `<div class="card spaced">${html}</div>` : html;
     if (canDecide) {
       const decide = async (decision) => {
@@ -933,7 +942,10 @@ async function route() {
   const main = $("#main");
   main.dataset.route = "";
   main.innerHTML = `<p class="muted">Loading&hellip;</p>`;
-  try { await pages[key](main); } catch (e) {
+  try {
+    await ensureEntityDirectory();
+    await pages[key](main);
+  } catch (e) {
     main.innerHTML = `${topbar(esc(TITLES[key]), "")}<div class="note bad"><b>Could not load data.</b> ${esc(e.message)}</div>${/503|unavailable/i.test(e.message) ? `<p class="muted">Gold is served from Fabric; the PoV capacity is paused outside demo windows.</p>` : ""}`;
   }
   main.dataset.route = key;

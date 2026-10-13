@@ -352,6 +352,13 @@ class PortalTests(unittest.TestCase):
         for requirement in ("R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R12"):
             self.assertIn(requirement, script)
 
+    def test_portal_uses_entity_names_instead_of_internal_ids(self):
+        script = (ROOT / "src" / "services" / "treasury_services" / "portal" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('gold("dim_entity")', script)
+        self.assertIn("friendlyEntityText", script)
+        self.assertNotIn("focus on ENT007", script)
+        self.assertNotIn("(${r.entity_id})", script)
+
 
 if __name__ == "__main__":
     unittest.main()

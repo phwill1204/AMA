@@ -43,6 +43,14 @@ class SyntheticDataTests(unittest.TestCase):
             with self.subTest(package=package):
                 self.assertTrue(manifest(package)["synthetic"])
 
+    def test_entity_names_are_unique_city_names(self):
+        rows = read_csv(DATA / "Group_Wide" / "csv" / "entities.csv")
+        names = [row["legal_name"] for row in rows]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertIn("Valeron Germany Stuttgart Ltd", names)
+        self.assertIn("Valeron Germany Berlin Ltd", names)
+        self.assertFalse(any(re.search(r"\b\d{2}\b", name) for name in names))
+
 
 class FabricArtefactTests(unittest.TestCase):
     def test_notebooks_compile(self):

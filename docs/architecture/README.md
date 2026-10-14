@@ -1,0 +1,56 @@
+# Valeron treasury architecture
+
+This folder contains the visual architecture for the Valeron agentic treasury proof of value (PoV) and its production-oriented reference design.
+
+## Recommended reading order
+
+1. **[Layered platform architecture](#layered-platform-architecture)** — understand the business capabilities, trust boundaries and end-to-end flow.
+2. **[Single-subscription PoV deployment](#single-subscription-pov-deployment)** — see how those capabilities are implemented in the current Azure PoV.
+3. **[Original reference architecture](#original-reference-architecture)** — use the editable source when comparing earlier design decisions.
+
+## Layered platform architecture
+
+[Open the full-size SVG](treasury-agent-platform-layered.svg) · [Edit the Excalidraw source](treasury-agent-platform-layered.excalidraw)
+
+![Layered Valeron agentic treasury platform architecture](treasury-agent-platform-layered.svg)
+
+This is the best starting point for business and architecture discussions. It separates the solution into:
+
+- treasury source systems and execution channels;
+- the Microsoft Fabric data and insight layer;
+- specialist treasury agents and their grounding;
+- deterministic policy, approval and execution controls;
+- security, observability, governance and audit evidence.
+
+Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits and only human-approved instructions can enter the execution path.
+
+## Single-subscription PoV deployment
+
+[Open the full-size SVG](treasury-pov-single-subscription.svg) · [Edit the Excalidraw source](treasury-pov-single-subscription.excalidraw)
+
+![Valeron treasury PoV single-subscription Azure deployment](treasury-pov-single-subscription.svg)
+
+This diagram shows the deployable Azure topology used for demonstrations, including resource groups, regional placement, private networking, managed identities, Container Apps, Microsoft Fabric, Foundry, Service Bus, SQL, Storage and the two API Management trust boundaries.
+
+Use it when discussing:
+
+- how a browser request reaches the Treasurer portal;
+- how agent recommendations remain separated from execution;
+- which services are private or publicly reachable;
+- where data, workflow state and immutable evidence are stored;
+- which production controls are simplified for PoV cost and operability.
+
+The repository's current Bicep templates are authoritative if a diagram and live deployment differ. PoV deviations and deployment evidence are recorded in [the Azure deployment plan](../../.azure/deployment-plan.md).
+
+## Original reference architecture
+
+[Edit the Excalidraw source](treasury-agent-platform.excalidraw)
+
+This is the earlier logical reference architecture. It remains useful for tracing design evolution, but the layered diagram above is the preferred presentation view and the single-subscription diagram is the preferred current-deployment view.
+
+## Viewing and editing
+
+- SVG files render directly in GitHub and most browsers.
+- `.excalidraw` files can be opened in [Excalidraw](https://excalidraw.com/) or a compatible editor.
+- When changing a diagram, update both its `.excalidraw` source and exported `.svg` so GitHub readers see the latest version.
+- Keep production recommendations visually distinct from PoV deviations; document material decisions under [`docs/decisions`](../decisions/README.md).

@@ -1,8 +1,59 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — treasurer-first agent experience
+> **Status:** Deployed — PoV cost optimisation and Developer APIM cutover completed 2026-10-14
 
 Generated: 2026-09-30
+
+## 0. PoV cost-optimisation change (2026-10-14)
+
+### Confirmed scope
+
+- Preserve Service Bus Premium, its private endpoint and queue-scoped managed-identity roles.
+- Change the Fabric F2 daily pause from 23:00 to 18:00 UK time, as approved on 2026-10-14; keep its timezone handling, capacity-only identity scope and conditional suspend behavior unchanged.
+- Preserve `minReplicas=1` for every Container App to avoid cold starts or event-scaling risk during demonstrations.
+- Keep the portal, agent runs, approvals, deterministic policy checks, execution simulation, reconciliation and governance views demonstrable end to end.
+
+### Planned changes
+
+1. **Stage replacement APIM gateways on the Developer tier.**
+   - Create separate Developer-tier agent/control and execution gateways so the logical and identity boundaries remain visible in the demo.
+   - Use classic VNet injection to reach the internal Container Apps environment; create dedicated APIM subnets because the existing Standard v2 integration subnet is delegated to `Microsoft.Web/serverFarms`.
+   - Reapply the current APIs, policies, Entra audiences, managed identities and diagnostics.
+   - Use External VNet mode for the browser-facing agent gateway. Serve only the static `/portal` files publicly because Global Secure Access egress addresses rotate; keep `/treasury` available only to valid Entra tokens so the managed agent identity can call it.
+   - Use Internal VNet mode for the execution gateway. Resolve its default hostname to the private VIP through a linked `azure-api.net` private DNS zone; add the agent gateway's public address to the same zone because it shadows public Azure DNS inside linked VNets. Azure rejected Private Link on VNet-injected classic APIM with `PrivateEndpointNotSupportedForVnetInjectedService`.
+   - Add the replacement portal URL to the SPA registration before cutover.
+   - Verify portal sign-in, agent Gold reads, approval, execution and reconciliation on the replacement gateways before removing either Standard v2 instance.
+   - The final APIM hostname will change because Standard v2 cannot be converted in place to the classic Developer tier; update portal links and documentation accordingly.
+2. **Make the unused Foundry capability-host data services optional and disable them for the PoV.**
+   - Stop deploying Azure AI Search, Cosmos DB and their private endpoints when `agentNetworkInjection=false`.
+   - Remove the associated Search and Cosmos role assignments and Foundry connections in that mode.
+   - Preserve the current Container Apps agent runner, Foundry project and model deployments.
+   - Delete Search and Cosmos only after Bicep what-if shows those resources and their private endpoints as the intentional delete set and live metrics still show zero application use.
+3. **Reduce observability retention and ingestion.**
+   - Change Log Analytics retention from 90 to 30 days.
+   - Retain Container Apps, APIM, Service Bus, SQL and application failure/error diagnostics required for the demo.
+   - Disable low-value verbose diagnostic categories only where the portal's Governance & Audit evidence does not depend on them.
+4. **Validate and deploy in stages.**
+   - Run repository tests, Bicep lint/build/validate and what-if.
+   - Deploy non-destructive prerequisites and replacement gateways first.
+   - Run the end-to-end demo path against the replacement gateways.
+   - Obtain a final destructive-action confirmation immediately before deleting the two Standard v2 APIM instances, Search, Cosmos and their private endpoints.
+
+### Expected result
+
+- Estimated steady-state saving: approximately **$44–45/day** from APIM tier reduction and removal of unused Search/Cosmos, plus a smaller Log Analytics reduction.
+- Service Bus networking, Fabric scheduling and always-warm Container Apps remain unchanged.
+- Recorded PoV deviations: Developer APIM has no SLA or availability zones; Search/Cosmos capability-host storage is omitted while the PoV uses the Container Apps runner.
+
+### Approval and implementation
+
+- User approved the staged plan on 2026-10-14.
+- Bicep now supports side-by-side Developer gateways on dedicated non-delegated subnets while retaining Standard v2 as the production default.
+- Search deployment and all dependent roles/connections are conditional; the PoV uses `deploySearch=false`.
+- The live Foundry account retains its creation-time `agentNetworkInjection=true` setting. Cosmos, agent Storage, capability-host connections and roles are separately conditional on `deployAgentCapabilityHost`; the PoV sets that false.
+- Log Analytics retention is parameterised to 30 days for the PoV. Runtime Storage and ACR keep metrics but stop verbose resource-log ingestion; diagnostics needed for the demo remain enabled.
+- Service Bus, Fabric scheduling and Container App replica settings are unchanged.
+- Initial Developer APIM deployment created both VNet-injected services but failed only on the unsupported private endpoints. The approved recovery removes those endpoint modules for Developer, adds private DNS for the services' private VIPs and retains Standard v2 private endpoints as the production-default path.
 
 ---
 
@@ -283,7 +334,7 @@ These production controls are designed but not deployed, or deployed at reduced 
 | Private operator access to Log Analytics and Application Insights queries (AMPLS query mode PrivateOnly, public query disabled) | Telemetry can contain operational detail about payments and controls; production operators query over ExpressRoute/VPN | Ingestion is private only through AMPLS; queries stay public but require Entra ID, and local auth is disabled (`monitorPublicQuery=true` in `infra/foundation.bicep`, default `false`) | Queries are reachable from the internet with an Entra token. The PoV has no ExpressRoute, VPN or Bastion because public IPs are blocked. |
 | Fabric workspace inbound private link with public internet access blocked | Keeps the treasury Lakehouse and semantic model off the internet | Entra ID sign-in, workspace roles and tenant settings; synthetic data only | The Fabric workspace is reachable from the internet with Entra ID. Blocking public access would lock out operators, because the PoV has no private network path. |
 | Fabric Real-Time Intelligence hot path (Eventstream → Eventhouse → Activator) for intraday balances, FX quotes and feed freshness; live re-check at dequeue (architecture section 4.4, ADR 0010) | Intraday decisions need data that is seconds old; the batch medallion takes minutes | Not deployed. One daily batch (`land_daily_batch.py`) flows Bronze → Silver → Gold in about 30 minutes. The FX agent abstains on stale data, and `PX-GOLD-01` blocks proposals on stale Gold. | There is no intraday or streaming data, no live quote or balance check at dequeue, and no Activator freshness alerts. The F2 capacity would also be too small for RTI alongside batch. |
-| Agent APIM `apim-treasury-agent-pov-swc` reachable only through its private endpoint (`agentApimPublicNetworkAccess=Disabled`) and fronted by Application Gateway WAF | Treasury API and portal are not on the internet | `agentApimPublicNetworkAccess=Enabled` with `agentApimIpFilterEnabled=true`. The allow-list contains the user's direct IPv4 address plus four GSA egress addresses observed on 2026-10-13; the service policy also retains the private `10.0.0.0/8` range for Azure workloads. `/treasury` keeps Entra JWT validation and rate limiting. The portal is served through the same APIM at `/portal/` (production: Application Gateway). | GSA egress addresses rotate, so access may fail again or be shared by other managed Microsoft traffic. This is temporary. Every `/treasury` call also requires a valid token, and the control API re-checks app roles. Agents still cannot reach the execution APIM. |
+| Agent APIM `apim-treasury-agent-pov-swc` reachable only through its private endpoint (`agentApimPublicNetworkAccess=Disabled`) and fronted by Application Gateway WAF | Treasury API and portal are not on the internet | Developer APIM uses External VNet mode with `agentApimPublicNetworkAccess=Enabled` and `agentApimIpFilterEnabled=false`. Global Secure Access egress addresses rotate, so only the static `/portal` files are public. `/treasury` requires Entra JWT validation and rate limiting, and the control API re-checks app roles. | No WAF or network restriction protects the static SPA files. They contain no secrets or treasury data. Every data request requires a valid token, and agents still cannot reach the Internal execution APIM. |
 | Execution APIM private from creation | Agents and the internet can never reach the money-movement boundary | Standard v2 can't disable public access at creation, so `apps.bicep` runs twice: first with `executionApimPublicNetworkAccess=Enabled` (with a private-range-only `ip-filter`), then `Disabled` once the private endpoint exists. Production does the same two passes. | Between the two passes, the gateway answers only private source IPs and requires the `Treasury.Execute` role. |
 | Both APIM instances at **2 units**, zone-redundant. *Reason: demo budget.* | Survives a zone loss with capacity headroom | `apimCapacity=1`, still `zoneRedundant=true` (one unit spans two zones) | Less throughput headroom; still zone-tolerant. |
 | Container apps at **2+ replicas**, a 36-hour Gold freshness check and a distinct approver. *Reason: synthetic, static data and a single demo user.* | Zone-spread replicas; stale positions block proposals; segregation of duties | `minReplicas=1`, `maxDataAgeHours=0` (the freshness check is off because the synthetic Gold snapshot is dated 2026-09-18), `requireDistinctApprover=false` (one demo user plays proposer and Treasurer) | One replica per app (cold starts, no zone spread); no data-age gate; segregation of duties isn't enforced in the demo. The policy engine still records who approved. |
@@ -473,7 +524,7 @@ Fabric-dependent tests remain blocked until the account is licensed.
 
 ### End-to-end test runbook
 
-> **Step 0, always: resume the Fabric F2 capacity `fctreasurypovswc` first.** It auto-pauses at 23:00 UK. While it is paused, Gold queries fail and the pre-execution validator fails closed (`PX-GOLD-01` Block), and any Bronze trigger that fires does not run.
+> **Step 0, always: resume the Fabric F2 capacity `fctreasurypovswc` first.** It auto-pauses at 18:00 UK. While it is paused, Gold queries fail and the pre-execution validator fails closed (`PX-GOLD-01` Block), and any Bronze trigger that fires does not run.
 >
 > `az resource invoke-action --action resume --ids /subscriptions/374a14f9-ffda-4eb9-a628-8ae60a2de9d0/resourceGroups/rg-treasury-data-pov-swc/providers/Microsoft.Fabric/capacities/fctreasurypovswc`
 >
@@ -530,6 +581,12 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] Core validation: Azure CLI, authentication, Bicep build, subscription validation and what-if
   - [x] Bicep lint
   - [x] Azure Policy validation
+  - [x] PoV cost optimisation: core validation (CLI, authentication, Bicep build, subscription validation and what-if)
+  - [x] PoV cost optimisation: Bicep lint
+  - [x] PoV cost optimisation: Azure Policy validation
+  - [x] Developer APIM recovery: core validation (CLI, authentication, Bicep build, subscription validation and what-if)
+  - [x] Developer APIM recovery: Bicep lint
+  - [x] Developer APIM recovery: Azure Policy validation
 - [x] Record validation evidence
 - [x] Set plan status to `Validated`
 - [x] Agent APIM IP restriction validation (2026-10-13)
@@ -572,6 +629,16 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command | Result | Timestamp |
 |-------|---------|--------|-----------|
+| Developer APIM recovery core validation | `validate-deployment.ps1` for `foundation.bicep` and `apps.bicep` with the planned PoV parameters | Pass for both: Azure CLI, authentication, Bicep compilation, subscription validation and what-if | 2026-10-14 12:40 BST |
+| Developer APIM recovery resource preview | `az deployment sub what-if ... --result-format ResourceIdOnly --no-pretty-print` for `foundation.bicep` and `apps.bicep` | Pass: foundation 99 Deploy, 17 Ignore, 2 Unsupported; apps 21 Create, 19 Deploy, 112 Ignore, 15 Unsupported; zero Delete changes in both | 2026-10-14 12:40 BST |
+| Developer APIM recovery lint and tests | `az bicep lint` on `foundation.bicep` and `apps.bicep`; `python -m compileall -q src scripts`; `python -m unittest discover -s tests` | Pass: both Bicep entrypoints lint clean, Python compiles, and all 109 tests pass | 2026-10-14 12:40 BST |
+| Developer APIM recovery policy and RBAC review | `az policy assignment list --disable-scope-strict-match`; `az policy state summarize`; review changed Bicep for role assignments | Pass: the same three non-conflicting Defender/data-protection assignments, no reported non-compliant policies/resources, and no RBAC changes | 2026-10-14 12:40 BST |
+| PoV cost optimisation core validation | `validate-deployment.ps1` for `foundation.bicep`, `data-services.bicep`, `ai-services.bicep` and `apps.bicep` with the planned PoV parameters | Pass for all four: Azure CLI, authentication, Bicep compilation, subscription validation and what-if | 2026-10-14 11:42 BST |
+| PoV cost optimisation resource preview | `az deployment sub what-if ... --result-format ResourceIdOnly --no-pretty-print` for all four templates | Pass: incremental previews contain no Delete changes. Foundation adds two Developer APIM NSGs/subnets; apps creates the two replacement gateways, APIs, policies, diagnostics and private endpoints. Existing Standard v2 APIM, Search and Cosmos are Ignore until the separately confirmed removal step. | 2026-10-14 11:46 BST |
+| PoV cost optimisation lint and tests | `az bicep lint` on all four entrypoints; `python -m unittest discover -s tests` | Pass: all Bicep entrypoints lint clean; 109 tests passed | 2026-10-14 11:46 BST |
+| PoV cost optimisation policy and naming review | `az policy assignment list --disable-scope-strict-match`; `az policy state summarize`; `az apim check-name` for both replacement names | Pass: only three non-conflicting Defender/data-protection assignments, no reported non-compliant policies/resources, and both APIM names are available | 2026-10-14 11:47 BST |
+| PoV cost optimisation static RBAC review | Review conditional role assignments in `data-services.bicep` and `modules/foundry.bicep`, plus unchanged workload roles in `apps.bicep` | Pass: only unused Search and capability-host roles are omitted. Runtime blob, audit blob, Service Bus queue, SQL, ACR, Foundry inference and monitoring roles remain least-privilege and unchanged. Replacement APIM gateways use system identities but require no Azure data-plane roles. | 2026-10-14 11:48 BST |
+| Fabric 18:00 pause validation | `az bicep lint --file infra\fabric-capacity-pause-schedule.bicep`; `az deployment group validate/what-if -g rg-treasury-data-pov-swc ... pauseHour=18` | Pending | 2026-10-14 |
 | Standard validation helper | `validate-deployment.ps1 -Scope sub -Location swedencentral -Template .\infra\resource-groups.bicep -Subscription 374a14f9-ffda-4eb9-a628-8ae60a2de9d0` | Pass: Azure CLI, authentication, Bicep compilation, subscription-scope template validation and what-if | 2026-09-30 |
 | Bicep lint | `az bicep lint --file infra\resource-groups.bicep` | Pass: no diagnostics | 2026-09-30 |
 | Bicep compile | `az bicep build --file infra\resource-groups.bicep --stdout` | Pass | 2026-09-30 |
@@ -616,6 +683,13 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Cost-retirement cleanup | User-approved targeted `az resource delete` and Foundry REST deletes, followed by live inventory, DNS, RBAC, APIM, Container Apps, Service Bus and endpoint checks | Deleted both old Standard v2 APIM gateways and private endpoints; Search, Cosmos, agent-state Storage and their private endpoints; the Storage Event Grid system topic; all three Foundry state connections; and the temporary E2E job. The platform-managed account capability host is deleting and has no Storage, thread Storage, vector Store or AI Services connections. No stale scoped roles, private-endpoint NICs or retired-service DNS records remain. Replacement portal returns 200, unauthenticated `/treasury` returns 401, both Developer gateways are Succeeded in the approved External/Internal modes, all nine treasury Container Apps are Running at `minReplicas=1`, and all seven queues have zero active and dead-lettered messages. | 2026-10-14 |
+| Developer APIM network prerequisites | `az deployment sub create --name treasury-recovery-foundation-20261014 ...` | Succeeded; External-agent and Internal-execution Developer NSG rules deployed. Correlation ID `171bb500-2b83-40e6-a868-0efed1632eb3` | 2026-10-14 |
+| Developer APIM recovery | `az deployment sub create --name treasury-recovery-apps-final-20261014 ...` | Succeeded after APIM completed its network reconfiguration. Agent gateway is Developer/External; execution gateway is Developer/Internal at `10.41.7.37`; linked private DNS records and APIs are deployed. Correlation ID `b53e81ab-7748-423e-be4d-3b50e22ac306` | 2026-10-14 |
+| Replacement portal access policy | `az deployment sub create --name treasury-recovery-public-static-20261014 ...` | Succeeded. Static `/portal` returns 200; `/treasury` returns 401 without Entra; the SPA registration contains both old and replacement redirect URIs. Correlation ID `4e38779f-7315-491b-880c-39e1288cc1be` | 2026-10-14 |
+| Fresh daily medallion batch | `python scripts\land_daily_batch.py` | Succeeded for `2026-10-14`: 99 files uploaded; orchestrator run `1846175a-f274-475b-be8b-6fd7bb84bec9` completed in 25 minutes; all 13 `treasury.*` views match Gold tables | 2026-10-14 |
+| Replacement-gateway end-to-end journey | Inject `HEDGE-E2E130756-01`, human approval in replacement portal, then trace application and APIM telemetry | Pass: PendingApproval → Approved → pre-execution Pass → Internal execution APIM from `10.42.1.x` → bank accepted → AwaitingConfirmation → Matched. All seven queues returned to zero active and zero dead-lettered messages | 2026-10-14 |
+| Replacement live RBAC verification | `az role assignment list --assignee-object-id ... --all` for agent, execution-adapter and reconciliation identities | Pass: required AcrPull, Foundry, Service Bus, monitoring, Key Vault and Storage data-plane roles are present at their existing scopes | 2026-10-14 |
 | Subscription deployment | `az deployment sub create --name treasury-resource-groups-pov-20260930 --location swedencentral --template-file infra\resource-groups.bicep` | Succeeded; correlation ID `5004d677-b7cd-4f76-bbb3-93b69d4a7a11` | 2026-09-30 |
 | Resource-group verification | `az group show` for each of the eight approved names | All exist in `swedencentral`, provisioning state `Succeeded`, with all five expected tags | 2026-09-30 |
 | Empty-scope verification | `az resource list --resource-group <name>` for each group | Zero child resources in every group | 2026-09-30 |
@@ -624,7 +698,7 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Fabric medallion structure | `python scripts\deploy_fabric_medallion.py --capacity-id 6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6` | Created 4 workspaces, 4 lakehouses, `wh_treasury_gold`, 4 notebooks, 4 pipelines and empty landing/reference folders; IDs in `fabric/deployment-manifest.json` | 2026-09-30 |
 | Fabric capacity binding | Fabric `GET /v1/workspaces/{id}` | All four workspaces report capacityId `6cd78c58-bde0-4c24-a2a9-7aeeb98ea6e6` | 2026-09-30 |
 | No data movement | Fabric job instances and schedules for all pipelines | 0 runs, 0 schedules; no files uploaded | 2026-09-30 |
-| Fabric nightly auto-pause | `az deployment group create -g rg-treasury-data-pov-swc --template-file infra\fabric-capacity-pause-schedule.bicep` (lint clean; what-if: 2 creates) | Succeeded; correlation ID `918f3ebc-1ca0-49ef-a048-9f22adf07667`. Logic App `logic-treasury-fabricpause-pov-swc` is Enabled, runs daily at 23:00 GMT Standard Time, and its identity has Contributor on the capacity only. Manual test run: Get_capacity OK, suspend skipped because the capacity was already Paused. | 2026-10-01 |
+| Fabric nightly auto-pause | `az deployment group create -g rg-treasury-data-pov-swc --template-file infra\fabric-capacity-pause-schedule.bicep` (lint clean; what-if: 2 creates) | Succeeded; originally deployed at 23:00 and updated on 2026-10-14 to 18:00 `GMT Standard Time`. Logic App `logic-treasury-fabricpause-pov-swc` is Enabled and its identity has Contributor on the capacity only. | 2026-10-01 / 2026-10-14 |
 | Workflow router image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=c93f0af -c src` | Succeeded (run `dt7`); image `treasury-services:c93f0af` | 2026-10-08 |
 | Workflow router deploy | `az deployment sub create` for `infra\apps.bicep` (imageTag `c93f0af`; what-if: 1 create, 0 deletes) | Succeeded; correlation ID `ac87b72e-8856-4876-9c6d-f7b105e1fac3`. `ca-treasury-workflow-router` is Running, `/health` returns 200 with all three consumers up, and every queue has 0 active and 0 dead-lettered messages | 2026-10-08 |
 | Logic App retirement | `az resource delete` (user-approved) | Deleted `logic-treasury-workflow-pov-icxcj5t6`, `asp-treasury-workflow-pov-swc`, storage `sttrsywficxcj5t6` and `pe-sttrsywficxcj5t6-{blob,file,queue,table}`; `az resource list` confirms none remain | 2026-10-08 |

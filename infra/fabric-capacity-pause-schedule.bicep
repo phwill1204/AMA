@@ -7,7 +7,7 @@ param capacityName string = 'fctreasurypovswc'
 param logicAppName string = 'logic-treasury-fabricpause-pov-swc'
 @description('Windows time zone ID for the schedule.')
 param timeZone string = 'GMT Standard Time'
-param pauseHour int = 23
+param pauseHour int = 18
 
 param tags object = {
   solution: 'treasury-agent'

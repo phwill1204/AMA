@@ -3,7 +3,7 @@
 ## End-to-end tests: resume Fabric first
 
 Whenever an end-to-end test, demo or agent run against Gold data is requested, the **first action** is to resume the
-Fabric F2 capacity `fctreasurypovswc` and confirm it is `Active`. It auto-pauses at 23:00 UK. While it is paused, Gold
+Fabric F2 capacity `fctreasurypovswc` and confirm it is `Active`. It auto-pauses at 18:00 UK. While it is paused, Gold
 queries fail and the pre-execution validator fails closed.
 
 Then land a fresh daily batch so the test exercises the whole medallion with current data:

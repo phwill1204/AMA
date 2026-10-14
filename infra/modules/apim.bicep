@@ -1,7 +1,6 @@
-// API Management Standard v2 gateway: outbound VNet integration into a delegated spoke subnet (to reach the internal
-// Container Apps environment) and an inbound private endpoint (groupId Gateway). Zone redundancy is creation-time only.
-// Public network access must be Enabled when the instance is first created; disable it on a second pass once the
-// private endpoint exists (deployment plan 6.5.1).
+// API Management gateway. Production uses Standard v2 with outbound VNet integration and an inbound private endpoint.
+// The PoV uses classic Developer: External mode for the browser-facing agent gateway and Internal mode for execution.
+// Azure does not allow a private endpoint on a VNet-injected classic service.
 targetScope = 'resourceGroup'
 
 param name string
@@ -11,11 +10,24 @@ param tags object
 @minValue(1)
 param capacity int = 2
 
+@allowed([
+  'StandardV2'
+  'Developer'
+])
+param skuName string = 'StandardV2'
+
 @description('Zone redundancy (Standard v2, creation-time only). Production: true.')
 param zoneRedundant bool = true
 
-@description('Delegated (Microsoft.Web/serverFarms) subnet for outbound VNet integration.')
+@description('Standard v2: delegated Microsoft.Web/serverFarms subnet. Developer: dedicated, non-delegated APIM subnet.')
 param integrationSubnetId string
+
+@description('Developer gateway exposure. External is browser-facing; Internal exposes the gateway only on its VNet private VIP.')
+@allowed([
+  'External'
+  'Internal'
+])
+param virtualNetworkType string = 'External'
 
 @allowed([
   'Enabled'
@@ -37,7 +49,7 @@ resource apim 'Microsoft.ApiManagement/service@2025-03-01-preview' = {
   location: location
   tags: tags
   sku: {
-    name: 'StandardV2'
+    name: skuName
     capacity: capacity
   }
   identity: {
@@ -47,11 +59,11 @@ resource apim 'Microsoft.ApiManagement/service@2025-03-01-preview' = {
     publisherEmail: publisherEmail
     publisherName: publisherName
     publicNetworkAccess: publicNetworkAccess
-    virtualNetworkType: 'External'
+    virtualNetworkType: virtualNetworkType
     virtualNetworkConfiguration: {
       subnetResourceId: integrationSubnetId
     }
-    zoneRedundant: zoneRedundant
+    zoneRedundant: skuName == 'StandardV2' ? zoneRedundant : null
     customProperties: {
       'Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Protocols.Tls10': 'False'
       'Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Protocols.Tls11': 'False'
@@ -71,7 +83,7 @@ resource servicePolicy 'Microsoft.ApiManagement/service/policies@2024-05-01' = {
   }
 }
 
-module gatewayEndpoint 'private-endpoint.bicep' = {
+module gatewayEndpoint 'private-endpoint.bicep' = if (skuName == 'StandardV2') {
   name: 'pe-${name}'
   params: {
     name: 'pe-${name}'
@@ -107,3 +119,8 @@ resource diagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' 
 
 output name string = apim.name
 output gatewayUrl string = apim.properties.gatewayUrl
+output gatewayIpAddress string = skuName != 'Developer'
+  ? ''
+  : virtualNetworkType == 'Internal'
+    ? apim.properties.privateIPAddresses[0]
+    : apim.properties.publicIPAddresses[0]

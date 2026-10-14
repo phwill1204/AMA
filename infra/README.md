@@ -6,11 +6,11 @@ Bicep infrastructure as code for the PoV. Everything targets a single subscripti
 |---|---|---|
 | `resource-groups.bicep` | Subscription | Creates the eight `rg-treasury-*-pov-swc` resource groups with governance tags |
 | `resource-groups.json` | Subscription | Compiled ARM template of the above |
-| `foundation.bicep` | Subscription | Foundation layer, deployed: observability with an Azure Monitor Private Link Scope (private ingestion; `monitorPublicQuery` defaults to `false`, PoV sets `true`), hub-and-spoke network with private DNS, seven workload identities and Key Vault (`modules\observability`, `monitor-private-link`, `network`, `identities`, `keyvault`). `deployFirewall` defaults to `false` because the PoV subscription blocks public IPs; production sets it to `true` (Firewall Premium) |
-| `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, AI Search, Container Registry Premium (public access disabled; `registryAllowedIpRanges` defaults to empty) and an internal zone-redundant Container Apps environment. All use private endpoints and need no public IP. Defaults are production; `searchReplicaCount` defaults to 3 |
-| `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and the Agent Service Standard setup with network injection into `snet-foundry-agents`, a zone-redundant Cosmos DB thread store, ZRS agent storage, AI Search connections and the capability host (ADR 0008; `modules\foundry`, `cosmos`, `storage`). `agentNetworkInjection` defaults to `true`; `false` is a recorded PoV fallback only |
-| `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 23:00 UK time nightly; managed identity with Contributor on the capacity only |
-| `apps.bicep` | Subscription | Task 4 apps. Deploys the `control-api`, `agent-runner` (internal), `policy-engine` (no ingress) and `portal` Container Apps, plus the manual job `caj-treasury-sql-migrator`, all from one `treasury-services` image. Also deploys two zone-redundant APIM Standard v2 gateways, each with a private endpoint and outbound VNet integration: the agent gateway (`/treasury` with Entra JWT validation; `/portal`) and the execution gateway (`/execution`: `POST /instructions` needs `Treasury.Execute`, `GET /instructions/{id}` needs `Treasury.Execute` or `Treasury.Confirmations.Read`; agent identities are denied). Task 5 adds the execution lane: `regulatory-validator`, `execution-adapter` and `reconciliation` (no ingress, Service Bus workers) and `bank-simulator` (VNet-only ingress, the execution gateway's backend in the PoV). Plus the portal, migrator and bank-simulator identities, AcrPull, Monitoring Metrics Publisher and container-scoped blob access. Defaults are production: 2 APIM units, public access disabled, 2 replicas |
+| `foundation.bicep` | Subscription | Foundation layer, deployed: observability with an Azure Monitor Private Link Scope (private ingestion; `monitorPublicQuery` defaults to `false`, PoV sets `true`), hub-and-spoke network with private DNS, seven workload identities and Key Vault (`modules\observability`, `monitor-private-link`, `network`, `identities`, `keyvault`). Production keeps 90-day interactive logs; the PoV passes `observabilityRetentionInDays=30`. `deployFirewall` defaults to `false` because the PoV subscription blocks public IPs; production sets it to `true` (Firewall Premium) |
+| `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, optional AI Search, Container Registry Premium and an internal zone-redundant Container Apps environment. Production defaults to Search enabled; the Container Apps runner PoV passes `deploySearch=false`. Runtime Storage and ACR retain metrics but omit verbose resource logs; immutable audit Storage keeps full logs. |
+| `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and an optional Agent Service Standard capability-host setup with Cosmos DB, ZRS agent storage and AI Search (ADR 0008). Production enables all components. The current PoV preserves `agentNetworkInjection=true`, which is fixed on the live account, but passes `deployAgentCapabilityHost=false deploySearch=false` and uses the Container Apps runner. |
+| `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 18:00 UK time daily; managed identity with Contributor on the capacity only |
+| `apps.bicep` | Subscription | Deploys the portal and treasury services plus two isolated APIM gateways. Production defaults to zone-redundant Standard v2 with private endpoints. The PoV passes `apimSkuName=Developer` and replacement names; dedicated non-delegated subnets provide classic VNet injection, and a linked private `azure-api.net` zone resolves each gateway hostname to its private VIP because Azure does not allow Private Link on VNet-injected classic APIM. Entra policies, rate limits and the agent/execution trust boundary remain. |
 | `workflows.bicep` (retired) | — | Removed. Task 5 orchestration now runs as the `ca-treasury-workflow-router` Container App in `apps.bicep`, because Logic Apps Standard needs shared-key host storage, which the tenant forbids |
 
 Deploy (after selecting the subscription):
@@ -22,18 +22,20 @@ az deployment sub create --location swedencentral --template-file infra\resource
 The Fabric capacity `fctreasurypovswc` (F2) was created in the portal in `rg-treasury-data-pov-swc`. Fabric workspaces and items are deployed by `scripts\deploy_fabric_medallion.py`, not Bicep.
 
 ```powershell
-az deployment sub create --location swedencentral --template-file infra\foundation.bicep --name treasury-foundation
+az deployment sub create --location swedencentral --template-file infra\foundation.bicep --name treasury-foundation `
+  --parameters observabilityRetentionInDays=30
 ```
 
-The PoV deploys data services with one Search replica to stay within the demo budget. Production omits `searchReplicaCount=1`, which keeps the default of 3:
+The current PoV omits unused AI Search. Production omits `deploySearch=false`, which deploys Search with the production replica default:
 
 ```powershell
 az deployment sub create --location swedencentral --template-file infra\data-services.bicep --name treasury-data-services `
-  --parameters sqlEntraAdminObjectId=<entra-object-id> sqlEntraAdminLogin=<upn-or-group> searchReplicaCount=1
+  --parameters sqlEntraAdminObjectId=<entra-object-id> sqlEntraAdminLogin=<upn-or-group> deploySearch=false
 ```
 
 ```powershell
-az deployment sub create --location swedencentral --template-file infra\ai-services.bicep --name treasury-ai-services
+az deployment sub create --location swedencentral --template-file infra\ai-services.bicep --name treasury-ai-services `
+  --parameters agentNetworkInjection=true deployAgentCapabilityHost=false deploySearch=false
 ```
 
 Network injection is fixed when the Foundry account is created. To tear down, purge the account before deleting the spoke VNet.
@@ -52,6 +54,8 @@ Then deploy the apps. The PoV values are recorded in section 6.5.1 of the deploy
 az deployment sub create --location swedencentral --template-file infra\apps.bicep --name treasury-apps `
   --parameters imageTag=<git-sha> apiClientId=<api-app-id> executionApiClientId=<execution-app-id> spaClientId=<spa-app-id> `
                goldSqlServer=<warehouse-sql-endpoint> powerBiReportId=<reporting.report.id from fabric/deployment-manifest.json> apimPublisherEmail=<email> `
+               apimSkuName=Developer apimCapacity=1 apimZoneRedundant=false `
+               agentApimName=apim-treasury-agent-dev-pov-swc executionApimName=apim-treasury-execution-dev-pov-swc `
                executionApimPublicNetworkAccess=Enabled
 # Second pass, after the private endpoints exist: repeat with executionApimPublicNetworkAccess=Disabled.
 ```

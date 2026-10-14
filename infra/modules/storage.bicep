@@ -23,6 +23,9 @@ param privateEndpointSubnetId string
 param blobPrivateDnsZoneId string
 param logAnalyticsWorkspaceId string
 
+@description('Send blob read/write/delete logs to Log Analytics. Disable for low-value PoV runtime telemetry; keep enabled for immutable audit storage.')
+param enableResourceLogs bool = true
+
 @description('Array of { principalId, roleDefinitionId } assigned at account scope.')
 param roleAssignments array = []
 
@@ -107,12 +110,14 @@ resource blobDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-previ
   scope: blobService
   properties: {
     workspaceId: logAnalyticsWorkspaceId
-    logs: [
-      {
-        categoryGroup: 'allLogs'
-        enabled: true
-      }
-    ]
+    logs: enableResourceLogs
+      ? [
+          {
+            categoryGroup: 'allLogs'
+            enabled: true
+          }
+        ]
+      : []
     metrics: [
       {
         category: 'Transaction'

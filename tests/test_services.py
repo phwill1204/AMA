@@ -338,19 +338,27 @@ class PortalTests(unittest.TestCase):
         self.assertIn("https://apim.example", page.headers["content-security-policy"])
         self.assertIn("frame-ancestors 'none'", page.headers["content-security-policy"])
 
-    def test_guided_tour_covers_every_agent(self):
+    def test_guided_tour_covers_every_navigation_option(self):
         script = (ROOT / "src" / "services" / "treasury_services" / "portal" / "app.js").read_text(encoding="utf-8")
-        for agent in (
-            "cash-forecast",
-            "intercompany-funding",
-            "fx-hedging",
-            "covenant-fee",
-            "regulatory-reporting",
-            "treasury-supervisor",
-        ):
-            self.assertIn(f"data-tour-agent='{agent}'", script)
-        for requirement in ("R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R12"):
-            self.assertIn(requirement, script)
+        page = (ROOT / "src" / "services" / "treasury_services" / "portal" / "index.html").read_text(encoding="utf-8")
+        navigation = (
+            ("cockpit", "nav-cockpit"),
+            ("approvals", "nav-approvals"),
+            ("cash-forecast", "nav-cash-forecast"),
+            ("intercompany", "nav-intercompany"),
+            ("fx", "nav-fx"),
+            ("covenants-fees", "nav-covenants-fees"),
+            ("regulatory", "nav-regulatory"),
+            ("agents", "nav-agents"),
+            ("governance", "nav-governance"),
+        )
+        tour = script[script.index("const TOUR_STEPS"):script.index("let tourIndex")]
+        for route, nav_id in navigation:
+            self.assertIn(f'id="{nav_id}"', page)
+            self.assertIn(f'route: "{route}", selector: "#{nav_id}"', tour)
+        self.assertEqual(tour.count("route: "), 9)
+        self.assertIn('TOUR_KEY = "valeron-treasury-guided-tour-v3"', script)
+        self.assertNotIn("data-tour-agent=", tour)
 
     def test_portal_uses_entity_names_instead_of_internal_ids(self):
         script = (ROOT / "src" / "services" / "treasury_services" / "portal" / "app.js").read_text(encoding="utf-8")

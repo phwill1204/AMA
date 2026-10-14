@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — city-based entity names and portal labels
+> **Status:** Deployed — navigation-focused guided tour
 
 Generated: 2026-09-30
 
@@ -59,6 +59,20 @@ Deployment plan:
 5. Verify the portal revision uses `bdb3286`, the live JavaScript resolves `dim_entity`, portal requests return 200, and the execution APIM remains private.
 
 No resource deletion, RBAC change, database migration or change to the stable entity identifiers is required.
+
+---
+
+### Navigation-focused guided tour (2026-10-14)
+
+Replace the prior agent-card walkthrough with a nine-step tour covering every left-navigation experience: Liquidity Cockpit, Approvals, Cash Forecast, Intercompany Funding, FX Hedging, Covenants & Fees, Regulatory Reporting, Agent Console and Governance & Audit. Each step opens its page and explains the problem solved, the important calculations or limits, how to interpret the result and the user's control responsibilities. Increment the account-scoped tour preference to v3 so existing users see the materially changed onboarding once.
+
+Deployment plan:
+
+1. Build the current `src` tree as `treasury-services:d77460e`.
+2. Validate and deploy `infra/apps.bicep` with existing APIM, identity, networking and GSA allow-list parameters unchanged.
+3. Verify the portal revision uses `d77460e`, live JavaScript contains the v3 nine-option tour, portal requests return 200, execution APIM remains private and portal AcrPull remains assigned.
+
+No data refresh, resource deletion, RBAC change or database migration is required.
 
 ---
 
@@ -587,6 +601,10 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | City entity names what-if | `az deployment sub what-if ... imageTag=bdb3286 --result-format ResourceIdOnly` | Pass: 39 Deploy, 28 Ignore and 15 Unsupported changes; zero Delete changes | 2026-10-13 16:23 BST |
 | City entity names build | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest discover -s tests -v` | Pass: JavaScript syntax valid and 108 tests passed | 2026-10-13 16:20 BST |
 | City entity names policy and RBAC review | `az policy assignment list --disable-scope-strict-match true`; compare changed paths with `origin/main` | Pass: the same three non-conflicting Defender/data-protection assignments; no infrastructure or role-assignment source changed | 2026-10-13 16:24 BST |
+| Navigation tour core validation | `az bicep lint --file infra\apps.bicep`; `az bicep build --file infra\apps.bicep --stdout`; `az deployment sub validate ... imageTag=d77460e` with the deployed GSA allow-list parameters | Pass: no lint diagnostics, Bicep compiled and deployment validation returned `Succeeded` | 2026-10-14 10:23 BST |
+| Navigation tour what-if | `az deployment sub what-if ... imageTag=d77460e --result-format ResourceIdOnly` | Pass: 39 Deploy, 28 Ignore and 15 Unsupported changes; zero Delete changes | 2026-10-14 10:24 BST |
+| Navigation tour build | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest discover -s tests -v` | Pass: JavaScript syntax valid and 108 tests passed | 2026-10-14 10:20 BST |
+| Navigation tour policy and RBAC review | `az policy assignment list --disable-scope-strict-match true`; verify portal identity AcrPull; review changed paths | Pass: the same three non-conflicting Defender/data-protection assignments, AcrPull remains assigned, and no infrastructure or role-assignment source changed | 2026-10-14 10:23 BST |
 
 ---
 
@@ -616,6 +634,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | City entity names image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=bdb3286 -c src` | ACR task run `dt9` succeeded; image `treasury-services:bdb3286` | 2026-10-13 16:40 BST |
 | City entity names deployment | `az deployment sub create --name treasury-apps-city-entities-20261013 ... imageTag=bdb3286` | Succeeded; correlation ID `f674890a-a0d1-4d97-99cb-1b85acca49e0`. Portal revision `ca-treasury-portal--0000008` is Running on `treasury-services:bdb3286`; repeated portal requests return 200; live JavaScript loads `dim_entity`, resolves displayed `ENT###` values through `friendlyEntityText`, and no longer suggests `ENT007`; execution APIM remains public-network disabled and portal AcrPull remains assigned. | 2026-10-13 16:44 BST |
 | City entity names Gold batch | `python scripts\land_daily_batch.py --as-of 2026-10-14` | 99 files uploaded; orchestrator run `82d952c1-785f-4cb4-acaf-b90573558357` completed in 33 minutes; all 13 `treasury.*` views match Gold tables. `treasury.dim_entity` has 60 unique city-based names, zero numeric-suffix legal names, `ENT002` = `Valeron Germany Stuttgart Ltd` and `ENT038` = `Valeron Germany Berlin Ltd`. | 2026-10-13 16:58 BST |
+| Navigation tour image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=d77460e -c src` | ACR task run `dta` succeeded; image `treasury-services:d77460e` | 2026-10-14 10:27 BST |
+| Navigation tour deployment | `az deployment sub create --name treasury-apps-navigation-tour-20261014 ... imageTag=d77460e` | Succeeded; correlation ID `ceb90562-225b-40d3-8a97-d3bfdb2e6a40`. Portal revision `ca-treasury-portal--0000009` is Running on `treasury-services:d77460e`; three portal requests returned 200; live JavaScript contains the v3 tour with exactly nine navigation steps and no agent-card steps; execution APIM remains public-network disabled and portal AcrPull remains assigned. | 2026-10-14 10:31 BST |
 
 ---
 

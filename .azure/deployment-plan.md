@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — navigation-focused guided tour
+> **Status:** Deployed — treasurer-first agent experience
 
 Generated: 2026-09-30
 
@@ -605,6 +605,10 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Navigation tour what-if | `az deployment sub what-if ... imageTag=d77460e --result-format ResourceIdOnly` | Pass: 39 Deploy, 28 Ignore and 15 Unsupported changes; zero Delete changes | 2026-10-14 10:24 BST |
 | Navigation tour build | `node --check src\services\treasury_services\portal\app.js`; `python -m unittest discover -s tests -v` | Pass: JavaScript syntax valid and 108 tests passed | 2026-10-14 10:20 BST |
 | Navigation tour policy and RBAC review | `az policy assignment list --disable-scope-strict-match true`; verify portal identity AcrPull; review changed paths | Pass: the same three non-conflicting Defender/data-protection assignments, AcrPull remains assigned, and no infrastructure or role-assignment source changed | 2026-10-14 10:23 BST |
+| Treasurer-first UX core validation | `az bicep lint --file infra\apps.bicep`; `az bicep build --file infra\apps.bicep --stdout`; `az deployment sub validate ... imageTag=349180aa` with the deployed GSA allow-list parameters | Pass: no lint diagnostics, Bicep compiled and deployment validation returned `Succeeded` | 2026-10-14 10:57 BST |
+| Treasurer-first UX what-if | `az deployment sub what-if ... imageTag=349180aa --result-format ResourceIdOnly` | Pass: 39 Deploy, 28 Ignore and 15 Unsupported changes; zero Delete changes | 2026-10-14 10:57 BST |
+| Treasurer-first UX build | `node --check src\services\treasury_services\portal\app.js`; `python -m compileall -q src scripts`; `python -m unittest discover -s tests` | Pass: JavaScript and Python compile cleanly; 109 tests passed | 2026-10-14 10:58 BST |
+| Treasurer-first UX policy and RBAC review | `az policy assignment list --disable-scope-strict-match true`; review changed paths | Pass: the same three non-conflicting Defender/data-protection assignments; no infrastructure or role-assignment source changed | 2026-10-14 10:58 BST |
 
 ---
 
@@ -636,6 +640,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | City entity names Gold batch | `python scripts\land_daily_batch.py --as-of 2026-10-14` | 99 files uploaded; orchestrator run `82d952c1-785f-4cb4-acaf-b90573558357` completed in 33 minutes; all 13 `treasury.*` views match Gold tables. `treasury.dim_entity` has 60 unique city-based names, zero numeric-suffix legal names, `ENT002` = `Valeron Germany Stuttgart Ltd` and `ENT038` = `Valeron Germany Berlin Ltd`. | 2026-10-13 16:58 BST |
 | Navigation tour image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=d77460e -c src` | ACR task run `dta` succeeded; image `treasury-services:d77460e` | 2026-10-14 10:27 BST |
 | Navigation tour deployment | `az deployment sub create --name treasury-apps-navigation-tour-20261014 ... imageTag=d77460e` | Succeeded; correlation ID `ceb90562-225b-40d3-8a97-d3bfdb2e6a40`. Portal revision `ca-treasury-portal--0000009` is Running on `treasury-services:d77460e`; three portal requests returned 200; live JavaScript contains the v3 tour with exactly nine navigation steps and no agent-card steps; execution APIM remains public-network disabled and portal AcrPull remains assigned. | 2026-10-14 10:31 BST |
+| Treasurer-first UX image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=349180aa -c src` | ACR task run `dtb` succeeded; image `treasury-services:349180aa` | 2026-10-14 11:03 BST |
+| Treasurer-first UX deployment | `az deployment sub create --name treasury-apps-human-ux-20261014 ... imageTag=349180aa` | Succeeded; correlation ID `e6940734-71b5-4512-b343-a6c01a6a080e`. Portal revision `ca-treasury-portal--0000010` and agent-runner revision `ca-treasury-agent-runner--0000007` are Running on `treasury-services:349180aa`; portal HTML, JavaScript and config return 200; live JavaScript contains suggested questions, treasury briefings and collapsed Data & controls and no longer contains `Run the agent`; execution APIM remains public-network disabled. Portal and agent identities retain AcrPull, and the agent identity retains its Foundry User, Service Bus sender, Search reader, Storage reader and monitoring roles. | 2026-10-14 11:10 BST |
 
 ---
 

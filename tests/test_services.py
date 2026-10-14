@@ -367,6 +367,29 @@ class PortalTests(unittest.TestCase):
         self.assertNotIn("focus on ENT007", script)
         self.assertNotIn("(${r.entity_id})", script)
 
+    def test_portal_offers_business_prompts_and_structured_briefings(self):
+        script = (ROOT / "src" / "services" / "treasury_services" / "portal" / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "src" / "services" / "treasury_services" / "portal" / "styles.css").read_text(encoding="utf-8")
+        runner = (ROOT / "src" / "services" / "treasury_services" / "agent_runner.py").read_text(encoding="utf-8")
+        for agent in (
+            "cash-forecast",
+            "intercompany-funding",
+            "fx-hedging",
+            "covenant-fee",
+            "regulatory-reporting",
+            "treasury-supervisor",
+        ):
+            self.assertIn(f'"{agent}": [', script)
+        self.assertIn("function renderBriefing", script)
+        self.assertIn("Treasury briefing", script)
+        self.assertIn("Data &amp; controls", script)
+        self.assertIn("Ask for analysis", script)
+        self.assertIn(".prompt-chip", styles)
+        self.assertIn(".analysis-result", styles)
+        self.assertIn("Use exactly these headings", runner)
+        self.assertNotIn("Run the agent", script)
+        self.assertNotIn("allowlisted Gold products", script)
+
 
 if __name__ == "__main__":
     unittest.main()

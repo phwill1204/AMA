@@ -156,6 +156,21 @@ textarea { width: 100%; min-height: 56px; resize: vertical; }
 .actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 .runbox, .ask { display: flex; gap: 8px; margin-top: 10px; }
 .runbox input, .ask input { flex: 1; }
+.prompt-label { margin-top: 12px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.prompt-chips { display: flex; gap: 7px; flex-wrap: wrap; margin: 7px 0 10px; }
+.prompt-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.prompt-chip:hover, .prompt-chip:focus-visible { background: #dbeafe; border-color: #60a5fa; outline: none; }
+.analysis-result { margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+.analysis-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 13px; background: #f8fafc; border-bottom: 1px solid var(--border); font-size: 13px; }
+.analysis-heading span { color: var(--muted); font-size: 12px; }
+.briefing { padding: 2px 13px 10px; }
+.briefing h4 { margin: 12px 0 4px; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.briefing p { margin: 5px 0; line-height: 1.5; }
+.briefing ul, .briefing ol { margin: 5px 0 8px; padding-left: 22px; }
+.briefing li { margin: 4px 0; line-height: 1.45; }
+.result-title { margin: 14px 0 7px; font-size: 13px; }
+.technical { border-top: 1px solid var(--border); padding-top: 9px; }
+.technical summary { font-size: 12px; color: var(--muted); font-weight: 600; }
 .chat { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
 .msg { border-radius: 12px; padding: 10px 14px; max-width: 80%; white-space: pre-wrap; }
 .msg.agentmsg { background: #f1f5f9; border: 1px solid var(--border); }

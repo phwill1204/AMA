@@ -30,7 +30,7 @@ log = logging.getLogger("treasury.agent_runner")
 telemetry.configure("agent-runner")
 app = FastAPI(title="Treasury Agent Runner", docs_url=None, redoc_url=None)
 
-PROMPT_VERSION = "2026.09-pov.1"
+PROMPT_VERSION = "2026.10-pov.2"
 MAX_TURNS = 12
 RUN_DEADLINE_SECONDS = 200
 TYPE_PREFIX = {
@@ -65,7 +65,13 @@ The domain tool names in your role description are served by three generic tools
 If information your role needs (for example LEI status, transfer-pricing benchmarks, pool rules or bank reports) is
 not in these products, do not invent it: submit a proposal with `abstained: true` and an `abstentionReason`.
 Set `dataAsOf` to the `as_of_date` you read (as `YYYY-MM-DDT00:00:00Z`) and `expiresAt` a few days later.
-Finish with a short plain-text summary of what you submitted.
+Finish with a concise, treasurer-facing plain-text briefing. Do not mention internal table names, tool calls,
+model versions, JSON, schemas, or implementation details. Use exactly these headings, each on its own line:
+`Outcome:`, `What I found:`, `Why it matters:`, `Recommended next steps:`, `Recommendation status:`, and
+`Data limitations:`. Put short `-` bullets below a heading when there is more than one point. State material
+amounts, dates, legal entity names and confidence limitations in ordinary treasury language. Under
+`Recommendation status:`, say what was sent for review or clearly state that no action was proposed. If no
+action is warranted, abstain rather than inventing one.
 
 ## Proposal contract (JSON Schema)
 

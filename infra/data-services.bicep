@@ -33,6 +33,9 @@ param sqlEntraAdminPrincipalType string = 'User'
 @minValue(1)
 param searchReplicaCount int = 3
 
+@description('Deploy AI Search for the production Foundry capability host. False for the Container Apps runner PoV.')
+param deploySearch bool = true
+
 @description('Container Apps environment zone redundancy (creation-time only). Production: true.')
 param containerAppsZoneRedundant bool = true
 
@@ -127,7 +130,7 @@ resource idWorkflow 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31
   name: 'id-treasury-workflow-pov-swc'
 }
 
-module search 'modules/search.bicep' = {
+module search 'modules/search.bicep' = if (deploySearch) {
   name: 'treasury-search'
   scope: rgAi
   params: {
@@ -165,12 +168,19 @@ module runtimeStorage 'modules/storage.bicep' = {
     privateEndpointSubnetId: privateEndpointSubnetId
     blobPrivateDnsZoneId: dnsZoneId('privatelink.blob.${environment().suffixes.storage}')
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
-    roleAssignments: [
-      { principalId: idAgents.properties.principalId, roleDefinitionId: blobReader }
-      { principalId: search.outputs.searchPrincipalId, roleDefinitionId: blobReader }
-      { principalId: idWorkflow.properties.principalId, roleDefinitionId: blobContributor }
-      { principalId: idReconciliation.properties.principalId, roleDefinitionId: blobContributor }
-    ]
+    enableResourceLogs: false
+    roleAssignments: concat(
+      [
+        { principalId: idAgents.properties.principalId, roleDefinitionId: blobReader }
+        { principalId: idWorkflow.properties.principalId, roleDefinitionId: blobContributor }
+        { principalId: idReconciliation.properties.principalId, roleDefinitionId: blobContributor }
+      ],
+      deploySearch
+        ? [
+            { principalId: search!.outputs.searchPrincipalId, roleDefinitionId: blobReader }
+          ]
+        : []
+    )
   }
 }
 
@@ -286,6 +296,7 @@ module registry 'modules/container-registry.bicep' = {
     registryPrivateDnsZoneId: dnsZoneId('privatelink.azurecr.io')
     allowedIpRanges: registryAllowedIpRanges
     allowTrustedTasks: registryAllowTrustedTasks
+    enableResourceLogs: false
     pullPrincipalIds: [
       idAgents.properties.principalId
       idControlApi.properties.principalId
@@ -331,7 +342,7 @@ module containerAppsDns 'modules/container-apps-dns.bicep' = {
   }
 }
 
-output searchEndpoint string = search.outputs.searchEndpoint
+output searchEndpoint string = deploySearch ? search!.outputs.searchEndpoint : ''
 output runtimeBlobEndpoint string = runtimeStorage.outputs.blobEndpoint
 output auditBlobEndpoint string = auditStorage.outputs.blobEndpoint
 output sqlServerFqdn string = sql.outputs.serverFqdn

@@ -63,7 +63,7 @@ function bindRows(container, rows, handler) {
 const kpi = (label, value, delta = "", cls = "") => `<div class="card kpi"><div class="lbl">${esc(label)}</div><div class="val" title="${esc(value)}">${esc(value)}</div><div class="delta ${cls}">${delta}</div></div>`;
 const card = (title, body, extra = "", cls = "") => `<div class="card ${cls}"><h3><span>${title}</span>${extra}</h3>${body}</div>`;
 const topbar = (title, sub, meta = "") => `<div class="topbar"><div><h1>${title}</h1>${sub ? `<div class="muted">${sub}</div>` : ""}</div><div class="meta">${meta}</div></div>`;
-const asOf = (wm) => (wm ? `<span class="pill">Data as of ${esc(day(wm.as_of_date))}</span><span class="pill" title="Gold run">Gold ${esc(String(wm.gold_run_id ?? "").slice(0, 18))}</span>` : "");
+const asOf = (wm) => (wm ? `<span class="pill">Data as of ${esc(day(wm.as_of_date))}</span>` : "");
 const bar = (fraction, cls = "") => `<div class="bar ${cls}"><span data-w="${Math.min(100, Math.max(0, (Number(fraction) || 0) * 100)).toFixed(1)}"></span></div>`;
 const sev = (level) => `<span class="sev ${level}" title="${level === "high" ? "High" : level === "med" ? "Medium" : "Low"}"></span>`;
 const legend = (items) => `<ul class="legend">${items.map((i) => `<li><span class="sw ${i.cls}"></span>${esc(i.label)}</li>`).join("")}</ul>`;
@@ -161,18 +161,54 @@ function donut(items, centre = "") {
 // ---------- agents ----------
 
 const AGENTS = {
-  "cash-forecast": { route: "cash-forecast", title: "Cash Forecast", level: "L4", mode: "Autonomous analysis", icon: "📈" },
-  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Proposes · treasurer approves", icon: "⇄" },
-  "fx-hedging": { route: "fx", title: "FX Hedging", level: "L3", mode: "Proposes · treasurer approves", icon: "💱" },
-  "covenant-fee": { route: "covenants-fees", title: "Covenants & Fees", level: "L4", mode: "Autonomous alerts", icon: "🛡" },
-  "regulatory-reporting": { route: "regulatory", title: "Regulatory Reporting", level: "L4", mode: "Drafts · a person submits", icon: "📄" },
-  "treasury-supervisor": { route: "approvals", title: "Treasury Supervisor", level: "Orch.", mode: "Summarises & escalates", icon: "✦" },
+  "cash-forecast": { route: "cash-forecast", title: "Cash Forecast", level: "L4", mode: "Explains and flags; no action taken", icon: "📈" },
+  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Recommends funding; approval required", icon: "⇄" },
+  "fx-hedging": { route: "fx", title: "FX Hedging", level: "L3", mode: "Recommends hedges; approval required", icon: "💱" },
+  "covenant-fee": { route: "covenants-fees", title: "Covenants & Fees", level: "L4", mode: "Monitors and raises alerts", icon: "🛡" },
+  "regulatory-reporting": { route: "regulatory", title: "Regulatory Reporting", level: "L4", mode: "Drafts only; a person submits", icon: "📄" },
+  "treasury-supervisor": { route: "approvals", title: "Treasury Supervisor", level: "Orch.", mode: "Summarises priorities and deadlines", icon: "✦" },
+};
+const AGENT_PROMPTS = {
+  "cash-forecast": [
+    "Which entities have the weakest 30-day cash outlook, and why?",
+    "Explain the largest forecast variances and whether the data is reliable enough to act on.",
+    "What should I challenge in today's cash forecast?",
+  ],
+  "intercompany-funding": [
+    "Which entity shortfalls can be covered from group surplus?",
+    "Recommend funding actions to restore minimum cash buffers.",
+    "Which entities are on watch even though they are not yet in shortfall?",
+  ],
+  "fx-hedging": [
+    "Which currency exposures are outside policy and need attention first?",
+    "Where do we have enough counterparty capacity for the required hedges?",
+    "Recommend a hedge for the largest under-hedged exposure.",
+  ],
+  "covenant-fee": [
+    "Which covenants or guarantees need attention in the next 60 days?",
+    "Which bank fees should we investigate or dispute?",
+    "Summarise today's most urgent covenant, fee and guarantee exceptions.",
+  ],
+  "regulatory-reporting": [
+    "Which EMIR reports need action today?",
+    "Explain the validation failures and what needs to be corrected.",
+    "Draft the next steps for overdue or unreconciled reports.",
+  ],
+  "treasury-supervisor": [
+    "Summarise the top treasury risks and decisions for today.",
+    "Which approvals need attention first, and why?",
+    "Give me an end-of-day summary of unresolved exceptions and deadlines.",
+  ],
+};
+const PROPOSAL_LABELS = {
+  Alert: "Alert", Escalation: "Escalation", ForecastReview: "Forecast review", Funding: "Funding recommendation",
+  Hedge: "Hedge recommendation", RegulatoryDraft: "Regulatory draft", BankReportReconciliation: "Report reconciliation",
 };
 const agentTitle = (name) => AGENTS[name]?.title || name;
 const TITLES = {
   cockpit: "Liquidity Cockpit", approvals: "Approvals", agents: "Agent Console", governance: "Governance & Audit",
-  "cash-forecast": "Cash Forecast Agent", intercompany: "Intercompany Funding Agent", fx: "FX Hedging Agent",
-  "covenants-fees": "Covenant & Fee Agent", regulatory: "Regulatory Reporting Agent",
+  "cash-forecast": "Cash Forecast", intercompany: "Intercompany Funding", fx: "FX Hedging",
+  "covenants-fees": "Covenants & Fees", regulatory: "Regulatory Reporting",
 };
 
 // ---------- guided walkthrough ----------
@@ -181,7 +217,7 @@ const TOUR_KEY = "valeron-treasury-guided-tour-v3";
 const TOUR_STEPS = [
   {
     route: "cockpit", selector: "#nav-cockpit", title: "Liquidity Cockpit · your daily starting point",
-    copy: "Use this group-wide view to assess cash, projected liquidity, forecast quality and urgent exceptions. Headroom is projected cash (latest received balances + probability-weighted receivables due − payables due) less each entity's minimum operating buffer. Investigate Shortfall and Watch entities before relying on the positive group total, because cash may be trapped in another legal entity or currency. Always check the Data as of and Gold run indicators before acting.",
+    copy: "Use this group-wide view to assess cash, projected liquidity, forecast quality and urgent exceptions. Headroom is projected cash (latest received balances + probability-weighted receivables due − payables due) less each entity's minimum operating buffer. Investigate Shortfall and Watch entities before relying on the positive group total, because cash may be trapped in another legal entity or currency. Always check the Data as of indicator before acting.",
   },
   {
     route: "approvals", selector: "#nav-approvals", title: "Approvals · the human decision point",
@@ -208,8 +244,8 @@ const TOUR_STEPS = [
     copy: "Use this page to reconcile Valeron trades with bank or trade-repository reports and prioritise validation failures or T+1 overdue items. Submission state is derived from execution date, report status and validation result; the oldest unresolved issues appear first. The agent can identify inconsistencies and draft a self-report from confirmed records, but a named person must verify identifiers, economics and validation messages before filing. The agent never submits directly to a regulator.",
   },
   {
-    route: "agents", selector: "#nav-agents", title: "Agent Console · run bounded specialist analysis",
-    copy: "The console explains each agent's purpose, model, autonomy level, allowlisted Gold products and permitted proposal types. Add an optional focus using a legal entity name, then run the specialist when you need fresh analysis. Treat the response as AI-generated: confirm its data date, tables read, evidence and policy outcome. Agents can analyse and propose only; schemas, policy services, approvers and deterministic execution remain separate controls.",
+    route: "agents", selector: "#nav-agents", title: "Agent Console · ask a specialist treasury question",
+    copy: "Choose a specialist, start from a suggested treasury question or enter your own focus using a legal entity name. The result is organised into findings, why they matter and recommended next steps. Check the data date and review any recommendation before acting. Technical information about the model, approved data and controls is available under Data & controls, but kept out of the main decision view.",
   },
   {
     route: "governance", selector: "#nav-governance", title: "Governance & Audit · prove how every action was controlled",
@@ -369,23 +405,78 @@ async function ensureEntityDirectory() {
 
 // ---------- shared agent widgets ----------
 
-function runPanel(name, placeholder = "Optional instruction, e.g. focus on Valeron Germany Berlin") {
-  return `<p class="muted">Each run reads only this agent's allowlisted Gold products and can only submit proposals; nothing executes until a treasurer approves. Runs take up to three minutes.</p>
-    <div class="runbox"><input id="task-${esc(name)}" placeholder="${esc(placeholder)}"><button class="btn primary" data-run="${esc(name)}">Run the agent</button></div>
+function renderBriefing(value) {
+  const text = friendlyEntityText(value || "No narrative was returned.");
+  const lines = text.split(/\r?\n/);
+  let html = "";
+  let list = "";
+  const closeList = () => {
+    if (list) html += `</${list}>`;
+    list = "";
+  };
+  lines.forEach((raw) => {
+    const line = raw.trim();
+    if (!line) {
+      closeList();
+      return;
+    }
+    const heading = line.match(/^(?:#{1,3}\s*)?(Outcome|What I found|Why it matters|Recommended next steps?|Recommendation status|Proposal status|Caveats|Data limitations)\s*:?\s*(.*)$/i);
+    if (heading) {
+      closeList();
+      html += `<h4>${esc(heading[1])}</h4>${heading[2] ? `<p>${esc(heading[2])}</p>` : ""}`;
+      return;
+    }
+    const bullet = line.match(/^[-*•]\s+(.+)$/);
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+    if (bullet || numbered) {
+      const wanted = numbered ? "ol" : "ul";
+      if (list !== wanted) {
+        closeList();
+        list = wanted;
+        html += `<${wanted}>`;
+      }
+      html += `<li>${esc((bullet || numbered)[1])}</li>`;
+      return;
+    }
+    closeList();
+    html += `<p>${esc(line)}</p>`;
+  });
+  closeList();
+  return `<div class="briefing">${html}</div>`;
+}
+
+function runPanel(name, placeholder = "Ask a treasury question or add a specific focus") {
+  const prompts = AGENT_PROMPTS[name] || [];
+  return `<p class="muted">Ask for a fresh review of the approved treasury data. Any recommendation is sent through policy checks and, where required, waits for a treasurer's approval. Allow up to three minutes.</p>
+    <div class="prompt-label">Suggested questions</div>
+    <div class="prompt-chips">${prompts.map((p) => `<button type="button" class="prompt-chip" data-prompt="${esc(p)}" data-agent="${esc(name)}">${esc(p)}</button>`).join("")}</div>
+    <div class="runbox"><input id="task-${esc(name)}" placeholder="${esc(placeholder)}"><button class="btn primary" data-run="${esc(name)}">Ask for analysis</button></div>
     <div id="out-${esc(name)}"></div>`;
 }
 
 function wireRuns(root) {
+  root.querySelectorAll("[data-prompt]").forEach((b) => b.addEventListener("click", () => {
+    const input = root.querySelector(`#task-${CSS.escape(b.dataset.agent)}`);
+    input.value = b.dataset.prompt;
+    input.focus();
+  }));
   root.querySelectorAll("button[data-run]").forEach((b) => b.addEventListener("click", async () => {
     const name = b.dataset.run;
     const out = root.querySelector(`#out-${CSS.escape(name)}`);
     b.disabled = true;
-    out.innerHTML = `<p class="muted">Running ${esc(agentTitle(name))}&hellip;</p>`;
+    out.innerHTML = `<p class="muted">Reviewing the latest available data&hellip; this can take up to three minutes.</p>`;
     try {
       const r = await api(`/agents/${encodeURIComponent(name)}/runs`, { method: "POST", body: JSON.stringify({ task: root.querySelector(`#task-${CSS.escape(name)}`).value }) });
-      out.innerHTML = `<div class="note"><b>${aiTag("AI-generated")} ${esc(r.agent)} v${esc(r.agentVersion)}</b> · data as of ${esc(day(r.dataAsOf))} · read ${r.tablesRead.map(esc).join(", ")}<p>${esc(friendlyEntityText(r.summary))}</p></div>
-        ${table(r.proposals, [{ key: "proposalId", label: "Proposal" }, { key: "proposalType", label: "Type" }, { key: "abstained", label: "Abstained", fmt: (v) => (v ? badge("Abstained", "") : badge("Submitted", "info")) }], { noScroll: true, empty: "No proposals submitted." })}
-        <p class="muted">Policy results appear in Approvals and Governance &amp; Audit within a few seconds.</p>`;
+      out.innerHTML = `<div class="analysis-result">
+          <div class="analysis-heading"><b>Treasury briefing</b><span>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}</span></div>
+          ${renderBriefing(r.summary)}
+        </div>
+        ${r.proposals.length ? `<h4 class="result-title">Recommendations sent for review</h4>${table(r.proposals, [
+          { key: "proposalId", label: "Reference" },
+          { key: "proposalType", label: "Recommendation", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
+          { key: "abstained", label: "Outcome", fmt: (v) => (v ? badge("No action proposed", "") : badge("Sent for checks", "info")) },
+        ], { noScroll: true })}<p class="muted">Policy results will appear in Approvals and Governance &amp; Audit within a few seconds.</p>` : `<div class="note">No recommendation was raised. Review the briefing for the reason and any suggested follow-up.</div>`}
+        <details class="technical"><summary>Data &amp; controls</summary><dl class="kv"><dt>Specialist</dt><dd>${esc(agentTitle(name))}</dd><dt>Version</dt><dd>${esc(r.agentVersion)}</dd><dt>Approved data used</dt><dd>${r.tablesRead.map(esc).join(", ")}</dd><dt>Control boundary</dt><dd>Analysis and recommendations only; no approval or execution</dd></dl></details>`;
       refreshBadge();
     } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
     b.disabled = false;
@@ -394,13 +485,13 @@ function wireRuns(root) {
 
 function agentHeader(name, wm, sub) {
   const a = AGENTS[name];
-  return topbar(`${a.icon} ${esc(a.title)} Agent`, sub, `<span class="pill dark">${esc(a.level)} · ${esc(a.mode)}</span>${aiTag("AI-generated insights")}${asOf(wm)}`);
+  return topbar(`${a.icon} ${esc(a.title)} ${aiTag("AI-assisted")}`, sub, `${asOf(wm)}<span class="pill dark">${esc(a.mode)}</span>`);
 }
 
 function agentFooter(name) {
   return `<div class="grid g2">
-    ${card("Run the agent", runPanel(name), aiTag())}
-    ${card("Recent proposals", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, `<a href="#/approvals">Approvals →</a>`)}
+    ${card("Ask for an updated review", runPanel(name), aiTag("AI-assisted"))}
+    ${card("Recent recommendations", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, `<a href="#/approvals">Approvals →</a>`)}
   </div><div id="agent-detail"></div>`;
 }
 
@@ -416,8 +507,8 @@ async function wireAgent(main, name) {
 
 function proposalTable(rows, compact = false) {
   const cols = [
-    { key: "proposal_id", label: "Proposal" }, { key: "proposal_type", label: "Type" },
-    ...(compact ? [] : [{ key: "agent_name", label: "Agent", fmt: (v) => `${esc(agentTitle(v))} ${aiTag()}` }]),
+    { key: "proposal_id", label: "Reference" }, { key: "proposal_type", label: "Recommendation", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
+    ...(compact ? [] : [{ key: "agent_name", label: "Specialist", fmt: (v) => `${esc(agentTitle(v))} ${aiTag("AI-assisted")}` }]),
     { key: "entity_ids", label: "Entities", fmt: (v, r) => entities(r) },
     ...(compact ? [] : [{ key: "amounts", label: "Amount", fmt: (v, r) => amounts(r) }]),
     { key: "status", fmt: (v) => badge(v) }, { key: "confidence", label: "Conf.", num: 1, fmt: (v) => num(v, 2) },
@@ -545,18 +636,19 @@ const pages = {
   },
 
   async approvals(main) {
-    main.innerHTML = `${topbar("Approvals", "Agent proposals that passed deterministic policy checks. Your decision is recorded in the ledger with immutable evidence; only then does a deterministic workflow act.", isApprover() ? `<span class="pill ok">Treasury.Approver</span>` : `<span class="pill warn">Read-only access</span>`)}
+    main.innerHTML = `${topbar("Approvals", "Recommendations ready for accountable review. Your decision is recorded with the supporting evidence before any action can proceed.", isApprover() ? `<span class="pill ok">Can approve</span>` : `<span class="pill warn">Read-only access</span>`)}
       <div class="grid g4" id="appr-kpis"></div>
       <div class="filters">
         <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
-        <select id="f-agent"><option value="">All agents</option>${Object.entries(AGENTS).map(([n, a]) => `<option value="${esc(n)}">${esc(a.title)}</option>`).join("")}</select>
-        <select id="f-type"><option value="">All types</option></select>
+        <select id="f-agent"><option value="">All specialists</option>${Object.entries(AGENTS).map(([n, a]) => `<option value="${esc(n)}">${esc(a.title)}</option>`).join("")}</select>
+        <select id="f-type"><option value="">All recommendation types</option></select>
       </div>
       <div class="grid g21">
         ${card("Queue", `<div id="list"><p class="muted">Loading&hellip;</p></div>`, `<span class="muted" id="count"></span>`)}
-        <div class="card" id="detail"><h3>Proposal</h3><p class="muted">Select a proposal to see the rationale, policy checks and cited evidence.</p></div>
+        <div class="card" id="detail"><h3>Recommendation</h3><p class="muted">Select a recommendation to see why it was raised, the policy checks and supporting evidence.</p></div>
       </div>
-      ${card(`✦ Ask the Treasury Supervisor ${aiTag()}`, `<div class="chat" id="chat"><div class="msg agentmsg">I summarise today's cycle and escalate exceptions and deadlines. I only read Gold data and can raise escalations; I never approve or move money.</div></div>
+      ${card(`✦ Ask the Treasury Supervisor ${aiTag("AI-assisted")}`, `<div class="chat" id="chat"><div class="msg agentmsg">I can summarise today's priorities, exceptions and deadlines. I cannot approve a recommendation or move money.</div></div>
+        <div class="prompt-chips">${AGENT_PROMPTS["treasury-supervisor"].map((p) => `<button type="button" class="prompt-chip supervisor-prompt" data-prompt="${esc(p)}">${esc(p)}</button>`).join("")}</div>
         <div class="ask"><input id="ask" placeholder="e.g. What needs my attention before 14:00 today?"><button class="btn primary" id="ask-go">Ask</button></div>`)}`;
     let all = [];
     const render = () => {
@@ -579,7 +671,7 @@ const pages = {
         kpi("Agent abstentions", String(everything.filter((p) => p.status === "Abstained").length), "insufficient evidence to propose", "neutral");
       const types = [...new Set(everything.map((p) => p.proposal_type))].sort();
       const current = $("#f-type").value;
-      $("#f-type").innerHTML = `<option value="">All types</option>${types.map((t) => `<option ${t === current ? "selected" : ""}>${esc(t)}</option>`).join("")}`;
+      $("#f-type").innerHTML = `<option value="">All recommendation types</option>${types.map((t) => `<option value="${esc(t)}" ${t === current ? "selected" : ""}>${esc(PROPOSAL_LABELS[t] || t)}</option>`).join("")}`;
       render();
     };
     $("#f-status").addEventListener("change", () => load().catch((e) => { $("#list").innerHTML = `<p class="error">${esc(e.message)}</p>`; }));
@@ -589,13 +681,13 @@ const pages = {
       const q = $("#ask").value.trim();
       if (!q) return;
       const chat = $("#chat");
-      chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(q)}</div><div class="msg agentmsg" id="thinking">Reviewing today's Gold data&hellip; (up to three minutes)</div>`);
+      chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(q)}</div><div class="msg agentmsg" id="thinking">Reviewing today's treasury data&hellip; (up to three minutes)</div>`);
       $("#ask").value = "";
       $("#ask-go").disabled = true;
       chat.scrollTop = chat.scrollHeight;
       try {
         const r = await api("/agents/treasury-supervisor/runs", { method: "POST", body: JSON.stringify({ task: q }) });
-        $("#thinking").outerHTML = `<div class="msg agentmsg">${esc(r.summary)}\n\n<small>${aiTag("AI-generated")} ${esc(r.agent)} v${esc(r.agentVersion)} · data as of ${esc(day(r.dataAsOf))}${r.proposals.length ? ` · raised ${r.proposals.map((p) => esc(p.proposalId)).join(", ")}` : ""}</small></div>`;
+        $("#thinking").outerHTML = `<div class="msg agentmsg">${renderBriefing(r.summary)}<small>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}${r.proposals.length ? ` · ${r.proposals.length} recommendation${r.proposals.length === 1 ? "" : "s"} sent for review` : " · no recommendation raised"}</small></div>`;
         refreshBadge();
       } catch (e) { $("#thinking").outerHTML = `<div class="msg agentmsg error">${esc(e.message)}</div>`; }
       $("#ask-go").disabled = false;
@@ -603,6 +695,10 @@ const pages = {
     };
     $("#ask-go").addEventListener("click", ask);
     $("#ask").addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+    main.querySelectorAll(".supervisor-prompt").forEach((b) => b.addEventListener("click", () => {
+      $("#ask").value = b.dataset.prompt;
+      $("#ask").focus();
+    }));
     await load();
   },
 
@@ -767,12 +863,12 @@ const pages = {
 
   async agents(main) {
     const agents = await api("/agents");
-    main.innerHTML = `${topbar("Agent Console", "Run any agent on demand. Each reads only its allowlisted Gold products through the agent gateway and can only submit proposals.", `<span class="pill dark">${agents.length} agents</span>`)}
+    main.innerHTML = `${topbar("Agent Console", "Choose a treasury specialist, start from a suggested question and receive a decision-ready briefing. Recommendations still require the normal policy and approval checks.", `<span class="pill dark">${agents.length} specialists</span>`)}
       <div class="grid g2">${agents.map((a) => {
         const meta = AGENTS[a.name] || { icon: "✦", level: "", mode: "", route: "agents", title: a.name };
-        return card(`${esc(meta.icon)} ${esc(meta.title)} ${aiTag()}`, `<p>${esc(a.description)}</p>
-          <dl class="kv"><dt>Autonomy</dt><dd>${esc(meta.level)} · ${esc(meta.mode)}</dd><dt>Model</dt><dd>${esc(a.model)}</dd>
-          <dt>Reads</dt><dd>${a.products.map(esc).join(", ")}</dd><dt>Proposes</dt><dd>${a.proposalTypes.map(esc).join(", ")}</dd><dt>Moves money</dt><dd>${badge("Never", "ok")}</dd></dl>
+        return card(`${esc(meta.icon)} ${esc(meta.title)} ${aiTag("AI-assisted")}`, `<p>${esc(a.description)}</p>
+          <dl class="kv"><dt>Role</dt><dd>${esc(meta.mode)}</dd><dt>Uses</dt><dd>Approved treasury data</dd><dt>Can act?</dt><dd>${badge("No — review required", "ok")}</dd></dl>
+          <details class="technical"><summary>Technical details</summary><dl class="kv"><dt>Model</dt><dd>${esc(a.model)}</dd><dt>Approved data products</dt><dd>${a.products.map(esc).join(", ")}</dd><dt>Permitted record types</dt><dd>${a.proposalTypes.map(esc).join(", ")}</dd><dt>Autonomy class</dt><dd>${esc(meta.level)}</dd></dl></details>
           ${runPanel(a.name)}`, `<a href="#/${esc(meta.route)}">Open →</a>`);
       }).join("")}</div>`;
     main.querySelectorAll(".grid.g2 > .card").forEach((element, index) => {
@@ -869,18 +965,19 @@ async function showProposal(id, target, asCard = false) {
     const p = await api(`/proposals/${encodeURIComponent(id)}`);
     const prov = p.payload?.provenance || {};
     const canDecide = isApprover() && p.status === "PendingApproval";
-    const html = `<h3><span>${esc(p.proposal_id)}</span>${badge(p.status)}</h3>
-      <div class="note">${aiTag("AI-generated")} <b>${esc(agentTitle(p.agent_name))}</b> v${esc(prov.agentVersion)} (${esc(prov.modelDeployment)})<p>${esc(friendlyEntityText(p.rationale))}</p></div>
-      <dl class="kv"><dt>Type</dt><dd>${esc(p.proposal_type)}</dd><dt>Entities</dt><dd>${entities(p) || "–"}</dd><dt>Amounts</dt><dd>${amounts(p) || "–"}</dd>
+    const html = `<h3><span>Recommendation ${esc(p.proposal_id)}</span>${badge(p.status)}</h3>
+      <div class="note"><b>Why this was raised</b> ${aiTag("AI-assisted")}<p>${esc(friendlyEntityText(p.rationale))}</p></div>
+      <dl class="kv"><dt>Recommendation</dt><dd>${esc(PROPOSAL_LABELS[p.proposal_type] || p.proposal_type)}</dd><dt>Entities</dt><dd>${entities(p) || "–"}</dd><dt>Amounts</dt><dd>${amounts(p) || "–"}</dd>
         <dt>Confidence</dt><dd>${num(p.confidence, 2)}</dd><dt>Data as of</dt><dd>${esc(day(p.data_as_of))}</dd><dt>Received</dt><dd>${esc(String(p.received_at).slice(0, 19).replace("T", " "))}</dd></dl>
-      <h4>Policy decisions</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Rule" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", fmt: (v) => `<span class="wrap">${esc(friendlyEntityText(v))}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
-      <h4>Evidence cited</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table" }, { key: "recordId", label: "Record", fmt: (v) => esc(friendlyEntityText(v)) }, { key: "watermark", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
+      <h4>Checks before approval</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Check" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", label: "What was checked", fmt: (v) => `<span class="wrap">${esc(friendlyEntityText(v))}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
+      <h4>Supporting records</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table", label: "Data source" }, { key: "recordId", label: "Record", fmt: (v) => esc(friendlyEntityText(v)) }, { key: "watermark", label: "Data as of", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
       ${p.approval ? `<h4>Decision</h4><p>${badge(p.approval.decision)} by ${esc(p.approval.approver_pseudonym)} at ${esc(String(p.approval.decided_at).slice(0, 19).replace("T", " "))}</p><p class="muted">Evidence: ${esc(p.approval.evidence_uri)}</p>` : ""}
       ${executionTrail(p)}
       ${canDecide ? `<h4>Your decision</h4><textarea id="comment" placeholder="Comment (required to reject)"></textarea>
         <div class="actions"><button class="btn primary" id="approve">Approve</button><button class="btn danger" id="reject">Reject</button><span id="msg"></span></div>
-        <p class="muted">Approving records your decision and evidence; a deterministic workflow then executes. The agent cannot move money.</p>` : ""}
-      <details><summary>Full proposal JSON</summary><pre>${esc(friendlyEntityText(JSON.stringify(p.payload, null, 2)))}</pre></details>`;
+        <p class="muted">Approving records your decision and evidence; the controlled execution process then acts on the approved instruction. The specialist cannot move money.</p>` : ""}
+      <details class="technical"><summary>Data &amp; controls</summary><dl class="kv"><dt>Specialist</dt><dd>${esc(agentTitle(p.agent_name))}</dd><dt>Agent version</dt><dd>${esc(prov.agentVersion)}</dd><dt>Model deployment</dt><dd>${esc(prov.modelDeployment)}</dd></dl>
+        <details><summary>Full technical record</summary><pre>${esc(friendlyEntityText(JSON.stringify(p.payload, null, 2)))}</pre></details></details>`;
     target.innerHTML = asCard ? `<div class="card spaced">${html}</div>` : html;
     if (canDecide) {
       const decide = async (decision) => {
@@ -926,7 +1023,7 @@ async function route() {
     await ensureEntityDirectory();
     await pages[key](main);
   } catch (e) {
-    main.innerHTML = `${topbar(esc(TITLES[key]), "")}<div class="note bad"><b>Could not load data.</b> ${esc(e.message)}</div>${/503|unavailable/i.test(e.message) ? `<p class="muted">Gold is served from Fabric; the PoV capacity is paused outside demo windows.</p>` : ""}`;
+    main.innerHTML = `${topbar(esc(TITLES[key]), "")}<div class="note bad"><b>Could not load data.</b> ${esc(e.message)}</div>${/503|unavailable/i.test(e.message) ? `<p class="muted">The treasury data service may be paused outside demo windows.</p>` : ""}`;
   }
   main.dataset.route = key;
 }

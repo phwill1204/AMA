@@ -6,7 +6,7 @@ control file lands in Bronze. If a trigger-started run is already in flight, thi
 starting a second one.
 
 Steps:
-  1. Check that the Fabric capacity is Active (`--resume` resumes it first; the capacity auto-pauses at 23:00 UK).
+  1. Check that the Fabric capacity is Active (`--resume` resumes it first; the capacity auto-pauses at 18:00 UK).
   2. `--redeploy`: push notebook and pipeline code (scripts/deploy_fabric_medallion.py). Use after code changes.
   3. Run, or join, pl_treasury_medallion_orchestrator (Bronze -> Silver -> reconciliation gate -> Gold).
   4. Reapply the warehouse views when `--redeploy` or `--views` is set, then verify that every treasury.* view

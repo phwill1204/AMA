@@ -35,6 +35,8 @@ var subnets = {
   appGateway: '10.41.0.0/24'
   apimAgent: '10.41.1.0/27'
   apimExecution: '10.41.1.32/27'
+  apimAgentDeveloper: '10.41.7.0/27'
+  apimExecutionDeveloper: '10.41.7.32/27'
   containerApps: '10.41.2.0/23'
   logicApps: '10.41.4.0/24'
   privateEndpoints: '10.41.5.0/24'
@@ -120,6 +122,8 @@ resource nsgAppGateway 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
 var workloadSubnetKeys = [
   'apimAgent'
   'apimExecution'
+  'apimAgentDeveloper'
+  'apimExecutionDeveloper'
   'containerApps'
   'logicApps'
   'privateEndpoints'
@@ -132,7 +136,85 @@ resource workloadNsgs 'Microsoft.Network/networkSecurityGroups@2024-05-01' = [
     location: location
     tags: tags
     properties: {
-      securityRules: key == 'privateEndpoints'
+      securityRules: contains(key, 'Developer')
+        ? concat([
+            {
+              name: 'Allow-ApiManagement-ControlPlane'
+              properties: {
+                priority: 100
+                direction: 'Inbound'
+                access: 'Allow'
+                protocol: 'Tcp'
+                sourceAddressPrefix: 'ApiManagement'
+                sourcePortRange: '*'
+                destinationAddressPrefix: '*'
+                destinationPortRange: '3443'
+              }
+            }
+            {
+              name: 'Allow-AzureLoadBalancer'
+              properties: {
+                priority: 110
+                direction: 'Inbound'
+                access: 'Allow'
+                protocol: 'Tcp'
+                sourceAddressPrefix: 'AzureLoadBalancer'
+                sourcePortRange: '*'
+                destinationAddressPrefix: '*'
+                destinationPortRanges: [
+                  '6390'
+                  '443'
+                ]
+              }
+            }
+          ], key == 'apimAgentDeveloper'
+            ? [
+                {
+                  name: 'Allow-Public-Gateway'
+                  properties: {
+                    priority: 120
+                    direction: 'Inbound'
+                    access: 'Allow'
+                    protocol: 'Tcp'
+                    sourceAddressPrefix: 'Internet'
+                    sourcePortRange: '*'
+                    destinationAddressPrefix: subnets.apimAgentDeveloper
+                    destinationPortRanges: [
+                      '80'
+                      '443'
+                    ]
+                  }
+                }
+                {
+                  name: 'Allow-AzureTrafficManager'
+                  properties: {
+                    priority: 130
+                    direction: 'Inbound'
+                    access: 'Allow'
+                    protocol: 'Tcp'
+                    sourceAddressPrefix: 'AzureTrafficManager'
+                    sourcePortRange: '*'
+                    destinationAddressPrefix: subnets.apimAgentDeveloper
+                    destinationPortRange: '443'
+                  }
+                }
+              ]
+            : [
+                {
+                  name: 'Allow-Private-Gateway'
+                  properties: {
+                    priority: 120
+                    direction: 'Inbound'
+                    access: 'Allow'
+                    protocol: 'Tcp'
+                    sourceAddressPrefix: 'VirtualNetwork'
+                    sourcePortRange: '*'
+                    destinationAddressPrefix: subnets.apimExecutionDeveloper
+                    destinationPortRange: '443'
+                  }
+                }
+              ])
+        : key == 'privateEndpoints'
         ? [
             {
               name: 'Allow-Spoke-Inbound'
@@ -472,11 +554,29 @@ resource spokeVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         }
       }
       {
+        name: 'snet-apim-agent-developer'
+        properties: {
+          addressPrefix: subnets.apimAgentDeveloper
+          networkSecurityGroup: {
+            id: workloadNsgs[2].id
+          }
+        }
+      }
+      {
+        name: 'snet-apim-execution-developer'
+        properties: {
+          addressPrefix: subnets.apimExecutionDeveloper
+          networkSecurityGroup: {
+            id: workloadNsgs[3].id
+          }
+        }
+      }
+      {
         name: 'snet-container-apps'
         properties: {
           addressPrefix: subnets.containerApps
           networkSecurityGroup: {
-            id: workloadNsgs[2].id
+            id: workloadNsgs[4].id
           }
           routeTable: {
             id: egressRoutes.id
@@ -496,7 +596,7 @@ resource spokeVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         properties: {
           addressPrefix: subnets.logicApps
           networkSecurityGroup: {
-            id: workloadNsgs[3].id
+            id: workloadNsgs[5].id
           }
           routeTable: {
             id: egressRoutes.id
@@ -516,7 +616,7 @@ resource spokeVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         properties: {
           addressPrefix: subnets.privateEndpoints
           networkSecurityGroup: {
-            id: workloadNsgs[4].id
+            id: workloadNsgs[6].id
           }
           privateEndpointNetworkPolicies: 'Enabled'
         }
@@ -527,7 +627,7 @@ resource spokeVnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         properties: {
           addressPrefix: subnets.foundryAgents
           networkSecurityGroup: {
-            id: workloadNsgs[5].id
+            id: workloadNsgs[7].id
           }
           routeTable: {
             id: egressRoutes.id
@@ -746,6 +846,8 @@ output containerAppsSubnetId string = remoteContainerApps
 output logicAppsSubnetId string = '${spokeVnet.id}/subnets/snet-logic-apps'
 output apimAgentSubnetId string = '${spokeVnet.id}/subnets/snet-apim-agent'
 output apimExecutionSubnetId string = '${spokeVnet.id}/subnets/snet-apim-execution'
+output apimAgentDeveloperSubnetId string = '${spokeVnet.id}/subnets/snet-apim-agent-developer'
+output apimExecutionDeveloperSubnetId string = '${spokeVnet.id}/subnets/snet-apim-execution-developer'
 output foundryAgentSubnetId string = '${spokeVnet.id}/subnets/snet-foundry-agents'
 output appGatewaySubnetId string = '${spokeVnet.id}/subnets/snet-appgw'
 output firewallPrivateIp string = deployFirewall ? firewall!.properties.ipConfigurations[0].properties.privateIPAddress : ''

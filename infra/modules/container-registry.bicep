@@ -11,6 +11,9 @@ param pullPrincipalIds array
 param privateEndpointSubnetId string
 param registryPrivateDnsZoneId string
 
+@description('Send registry resource logs to Log Analytics. Metrics remain enabled when this is false.')
+param enableResourceLogs bool = true
+
 @description('Public IPv4 ranges allowed to push images. Production: empty (fully private; builds run inside the network). PoV only: an operator IP while images are pushed (deployment plan 6.5.1).')
 param allowedIpRanges array = []
 
@@ -61,12 +64,14 @@ resource diagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' 
   scope: registry
   properties: {
     workspaceId: logAnalyticsWorkspaceId
-    logs: [
-      {
-        categoryGroup: 'allLogs'
-        enabled: true
-      }
-    ]
+    logs: enableResourceLogs
+      ? [
+          {
+            categoryGroup: 'allLogs'
+            enabled: true
+          }
+        ]
+      : []
     metrics: [
       {
         category: 'AllMetrics'

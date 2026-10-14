@@ -9,7 +9,7 @@ param tags object
 param workspaceName string
 param appInsightsName string
 
-@description('Interactive retention in days. 90 days covers PoV evidence review; long-term evidence goes to the immutable archive.')
+@description('Interactive retention in days. Production uses 90; the PoV uses 30 because long-term evidence goes to the immutable archive.')
 @minValue(30)
 @maxValue(730)
 param retentionInDays int = 90

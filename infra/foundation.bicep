@@ -29,6 +29,11 @@ param containerAppsLocation string = 'swedencentral'
 @description('Allow Log Analytics and Application Insights queries from outside the private network (Entra ID still required). Production: false (operators query over ExpressRoute/VPN). PoV only: true, because the PoV has no private operator path (deployment plan 6.5.1).')
 param monitorPublicQuery bool = false
 
+@description('Log Analytics interactive retention. Production: 90 days. PoV: 30 days; immutable business evidence is retained separately.')
+@minValue(30)
+@maxValue(730)
+param observabilityRetentionInDays int = 90
+
 var keyVaultName = 'kv-trsy-pov-${take(uniqueString(subscription().id, 'treasury-pov'), 8)}'
 
 resource rgNetwork 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
@@ -51,6 +56,7 @@ module observability 'modules/observability.bicep' = {
     tags: tags
     workspaceName: 'law-treasury-pov-swc'
     appInsightsName: 'appi-treasury-pov-swc'
+    retentionInDays: observabilityRetentionInDays
     publicQuery: monitorPublicQuery ? 'Enabled' : 'Disabled'
   }
 }

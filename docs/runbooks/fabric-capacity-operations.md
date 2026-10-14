@@ -19,7 +19,7 @@ While paused, workspaces and OneLake data remain, but notebooks, pipelines, SQL 
 
 ## Nightly auto-pause
 
-The Logic App `logic-treasury-fabricpause-pov-swc` (in `rg-treasury-data-pov-swc`) runs every day at **23:00 UK time** (`GMT Standard Time`, so it follows BST). It reads the capacity state and calls `suspend` only if the capacity is `Active`. It uses a system-assigned managed identity that has Contributor on the capacity only. It never resumes the capacity.
+The Logic App `logic-treasury-fabricpause-pov-swc` (in `rg-treasury-data-pov-swc`) runs every day at **18:00 UK time** (`GMT Standard Time`, so it follows BST). It reads the capacity state and calls `suspend` only if the capacity is `Active`. It uses a system-assigned managed identity that has Contributor on the capacity only. It never resumes the capacity.
 
 Deploy or update it with:
 

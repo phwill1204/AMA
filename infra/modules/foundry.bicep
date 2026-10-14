@@ -22,8 +22,14 @@ param roleAssignments array = []
 @description('AI Search service (same resource group) the project reads policy indexes from.')
 param searchServiceName string
 
+@description('Whether the Foundry project uses AI Search.')
+param deploySearch bool = true
+
 @description('Production default: Foundry Agent Service Standard setup with network injection into agentSubnetId (ADR 0008). False is the recorded PoV fallback: no agent capability host; tool calls run from the Container Apps agent runner. Can only be set when the account is created.')
 param agentNetworkInjection bool = true
+
+@description('Deploy the project capability host and its customer-owned state connections.')
+param deployAgentCapabilityHost bool = agentNetworkInjection
 
 @description('Subnet delegated to Microsoft.App/environments, dedicated to this account. Same region as the account.')
 param agentSubnetId string = ''
@@ -183,13 +189,13 @@ resource roles 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
   }
 ]
 
-resource search 'Microsoft.Search/searchServices@2024-06-01-preview' existing = {
+resource search 'Microsoft.Search/searchServices@2024-06-01-preview' existing = if (deploySearch) {
   name: searchServiceName
 }
 
-resource projectSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(search.id, project.id, searchIndexReader)
-  scope: search
+resource projectSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deploySearch) {
+  name: guid(search!.id, project.id, searchIndexReader)
+  scope: search!
   properties: {
     principalId: project.identity.principalId
     principalType: 'ServicePrincipal'
@@ -199,15 +205,15 @@ resource projectSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01
 
 // ---------- Agent Service Standard setup (network-injected) ----------
 
-resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' existing = if (agentNetworkInjection) {
+resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' existing = if (deployAgentCapabilityHost) {
   name: cosmosAccountName
 }
 
-resource agentStorage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = if (agentNetworkInjection) {
+resource agentStorage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = if (deployAgentCapabilityHost) {
   name: agentStorageAccountName
 }
 
-resource cosmosConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = if (agentNetworkInjection) {
+resource cosmosConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = if (deployAgentCapabilityHost) {
   parent: project
   name: cosmosAccountName
   properties: {
@@ -222,7 +228,7 @@ resource cosmosConnection 'Microsoft.CognitiveServices/accounts/projects/connect
   }
 }
 
-resource storageConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = if (agentNetworkInjection) {
+resource storageConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = if (deployAgentCapabilityHost) {
   parent: project
   name: agentStorageAccountName
   properties: {
@@ -237,7 +243,7 @@ resource storageConnection 'Microsoft.CognitiveServices/accounts/projects/connec
   }
 }
 
-resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = if (agentNetworkInjection) {
+resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = if (deployAgentCapabilityHost && deploySearch) {
   parent: project
   name: searchServiceName
   properties: {
@@ -246,14 +252,14 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
     authType: 'AAD'
     metadata: {
       ApiType: 'Azure'
-      ResourceId: search.id
+      ResourceId: search!.id
       location: location
     }
   }
 }
 
 // Roles the project identity needs before the capability host is created.
-resource preCapHostCosmosRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (agentNetworkInjection) {
+resource preCapHostCosmosRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployAgentCapabilityHost) {
   name: guid(cosmosAccountName, project.id, cosmosDbOperator)
   scope: cosmos
   properties: {
@@ -263,7 +269,7 @@ resource preCapHostCosmosRole 'Microsoft.Authorization/roleAssignments@2022-04-0
   }
 }
 
-resource preCapHostStorageRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (agentNetworkInjection) {
+resource preCapHostStorageRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployAgentCapabilityHost) {
   name: guid(agentStorageAccountName, project.id, blobDataContributor)
   scope: agentStorage
   properties: {
@@ -274,9 +280,9 @@ resource preCapHostStorageRole 'Microsoft.Authorization/roleAssignments@2022-04-
 }
 
 resource preCapHostSearchRoles 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
-  for roleId in (agentNetworkInjection ? [searchIndexDataContributor, searchServiceContributor] : []): {
-    name: guid(search.id, project.id, roleId)
-    scope: search
+  for roleId in (deployAgentCapabilityHost && deploySearch ? [searchIndexDataContributor, searchServiceContributor] : []): {
+    name: guid(search!.id, project.id, roleId)
+    scope: search!
     properties: {
       principalId: project.identity.principalId
       principalType: 'ServicePrincipal'
@@ -286,15 +292,13 @@ resource preCapHostSearchRoles 'Microsoft.Authorization/roleAssignments@2022-04-
 ]
 
 // The account capability host (<account>@aml_aiagentservice) is created by the platform when networkInjections is set.
-resource projectCapabilityHost 'Microsoft.CognitiveServices/accounts/projects/capabilityHosts@2025-04-01-preview' = if (agentNetworkInjection) {
+resource projectCapabilityHost 'Microsoft.CognitiveServices/accounts/projects/capabilityHosts@2025-04-01-preview' = if (deployAgentCapabilityHost) {
   parent: project
   name: 'caphostproj'
   properties: {
     #disable-next-line BCP037
     capabilityHostKind: 'Agents'
-    vectorStoreConnections: [
-      searchConnection.name
-    ]
+    vectorStoreConnections: deploySearch ? [searchConnection!.name] : []
     storageConnections: [
       storageConnection.name
     ]
@@ -315,7 +319,7 @@ var projectInternalId = string(project.properties.internalId)
 var workspaceId = '${substring(projectInternalId, 0, 8)}-${substring(projectInternalId, 8, 4)}-${substring(projectInternalId, 12, 4)}-${substring(projectInternalId, 16, 4)}-${substring(projectInternalId, 20, 12)}'
 
 // Blob Data Owner limited to the Agent Service containers of this project only.
-resource postCapHostStorageOwner 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (agentNetworkInjection) {
+resource postCapHostStorageOwner 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployAgentCapabilityHost) {
   name: guid(agentStorageAccountName, project.id, blobDataOwner, 'agent-containers')
   scope: agentStorage
   properties: {
@@ -331,7 +335,7 @@ resource postCapHostStorageOwner 'Microsoft.Authorization/roleAssignments@2022-0
 }
 
 // Cosmos DB data-plane role on the enterprise_memory database the capability host creates.
-resource postCapHostCosmosData 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = if (agentNetworkInjection) {
+resource postCapHostCosmosData 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = if (deployAgentCapabilityHost) {
   parent: cosmos
   name: guid(cosmosAccountName, project.id, cosmosBuiltInDataContributor, 'enterprise_memory')
   properties: {
@@ -348,4 +352,4 @@ output accountEndpoint string = account.properties.endpoint
 output projectEndpoint string = 'https://${accountName}.services.ai.azure.com/api/projects/${projectName}'
 output projectPrincipalId string = project.identity.principalId
 output deploymentNames array = [for d in modelDeployments: d.name]
-output agentCapabilityHost string = agentNetworkInjection ? projectCapabilityHost.name : ''
+output agentCapabilityHost string = deployAgentCapabilityHost ? projectCapabilityHost!.name : ''

@@ -28,6 +28,12 @@ param agentNetworkInjection bool = true
 @description('Production default true. False only as a recorded PoV deviation when the region has no Cosmos DB AZ capacity.')
 param cosmosZoneRedundant bool = true
 
+@description('Deploy the Foundry capability host and its customer-owned Cosmos/Storage state. Can be false while retaining the account network-injection setting fixed at account creation.')
+param deployAgentCapabilityHost bool = agentNetworkInjection
+
+@description('Deploy and connect AI Search. Required by the production capability host; omitted by the Container Apps runner PoV.')
+param deploySearch bool = deployAgentCapabilityHost
+
 var suffix = take(uniqueString(subscription().id, 'treasury-pov'), 8)
 var networkRgName = 'rg-treasury-network-pov-swc'
 var privateEndpointSubnetId = resourceId(subscription().subscriptionId, networkRgName, 'Microsoft.Network/virtualNetworks/subnets', 'vnet-treasury-spoke-pov-swc', 'snet-private-endpoints')
@@ -53,7 +59,7 @@ resource idAgents 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' 
   name: 'id-treasury-agents-pov-swc'
 }
 
-module cosmos 'modules/cosmos.bicep' = if (agentNetworkInjection) {
+module cosmos 'modules/cosmos.bicep' = if (deployAgentCapabilityHost) {
   name: 'treasury-agent-cosmos'
   scope: rgAi
   params: {
@@ -68,7 +74,7 @@ module cosmos 'modules/cosmos.bicep' = if (agentNetworkInjection) {
 }
 
 // Agent Service file storage; the service creates its own per-project containers.
-module agentStorage 'modules/storage.bicep' = if (agentNetworkInjection) {
+module agentStorage 'modules/storage.bicep' = if (deployAgentCapabilityHost) {
   name: 'treasury-agent-storage'
   scope: rgAi
   params: {
@@ -99,10 +105,12 @@ module foundry 'modules/foundry.bicep' = {
     ]
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
     searchServiceName: 'srch-treasury-pov-${suffix}'
+    deploySearch: deploySearch
     agentNetworkInjection: agentNetworkInjection
+    deployAgentCapabilityHost: deployAgentCapabilityHost
     agentSubnetId: agentNetworkInjection ? agentSubnetId : ''
-    cosmosAccountName: agentNetworkInjection ? cosmos!.outputs.accountName : ''
-    agentStorageAccountName: agentNetworkInjection ? agentStorageAccountName : ''
+    cosmosAccountName: deployAgentCapabilityHost ? cosmos!.outputs.accountName : ''
+    agentStorageAccountName: deployAgentCapabilityHost ? agentStorageAccountName : ''
     modelDeployments: [
       { name: 'gpt-6-sol', format: 'OpenAI', version: '2026-09-22', sku: 'DataZoneStandard', capacity: gpt6SolCapacity }
       { name: 'gpt-5.4-mini', format: 'OpenAI', version: '2026-03-17', sku: 'DataZoneStandard', capacity: gpt54MiniCapacity }

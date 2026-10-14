@@ -55,6 +55,19 @@ param apimPublisherEmail string
 @minValue(1)
 param apimCapacity int = 2
 
+@description('Production uses Standard v2. The PoV uses Developer to retain policies, Entra authentication and VNet access without production SLA cost.')
+@allowed([
+  'StandardV2'
+  'Developer'
+])
+param apimSkuName string = 'StandardV2'
+
+@description('Agent gateway resource name. Use a new name for staged tier migration.')
+param agentApimName string = 'apim-treasury-agent-pov-swc'
+
+@description('Execution gateway resource name. Use a new name for staged tier migration.')
+param executionApimName string = 'apim-treasury-execution-pov-swc'
+
 @description('APIM zone redundancy (Standard v2, creation-time only). Production: true.')
 param apimZoneRedundant bool = true
 
@@ -65,7 +78,7 @@ param apimZoneRedundant bool = true
 ])
 param agentApimPublicNetworkAccess string = 'Disabled'
 
-@description('Execution APIM public network access. Always Disabled once deployed; Standard v2 must be created with Enabled, so the first deployment passes Enabled and a second pass disables it (deployment plan 6.5.1).')
+@description('Execution APIM public network access. Standard v2 is disabled after its private endpoint exists. Developer Internal mode keeps this Enabled for the APIM control plane while its gateway remains private.')
 @allowed([
   'Enabled'
   'Disabled'
@@ -75,7 +88,7 @@ param executionApimPublicNetworkAccess string = 'Disabled'
 @description('Public client IPv4 addresses allowed through the agent APIM when public access is Enabled. Production: empty.')
 param apimAllowedClientIps array = []
 
-@description('Apply the caller IP filter on the agent APIM. Production: true. PoV: false, because Global Secure Access egress IPs rotate; Entra JWT validation still gates the treasury API (deployment plan 6.5.1).')
+@description('Apply the caller IP filter to the browser-facing portal API. The treasury API remains gated by Entra JWT validation so the managed agent identity can call it.')
 param agentApimIpFilterEnabled bool = true
 
 @description('Minimum replicas per service. Production: 2 (zone-redundant environment). PoV: 1 (deployment plan 6.5.1).')
@@ -110,8 +123,6 @@ var runtimeBlobEndpoint = 'https://${runtimeStorageName}.blob.${environment().su
 var foundryProjectEndpoint = 'https://aif-treasury-pov-${suffix}.services.ai.azure.com/api/projects/proj-treasury-agents'
 var logAnalyticsWorkspaceId = resourceId(subscription().subscriptionId, 'rg-treasury-observability-pov-swc', 'Microsoft.OperationalInsights/workspaces', 'law-treasury-pov-swc')
 
-var agentApimName = 'apim-treasury-agent-pov-swc'
-var executionApimName = 'apim-treasury-execution-pov-swc'
 var agentGatewayUrl = 'https://${agentApimName}.azure-api.net'
 var defaultDomain = containerAppsEnv.properties.defaultDomain
 var controlApiUrl = 'https://ca-treasury-control-api.${defaultDomain}'
@@ -138,6 +149,10 @@ resource rgObservability 'Microsoft.Resources/resourceGroups@2024-03-01' existin
 
 resource rgData 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
   name: 'rg-treasury-data-pov-swc'
+}
+
+resource rgNetwork 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
+  name: 'rg-treasury-network-pov-swc'
 }
 
 resource containerAppsEnv 'Microsoft.App/managedEnvironments@2025-07-01' existing = {
@@ -549,7 +564,7 @@ module migratorJob 'modules/container-app-job.bicep' = {
 var privateRange = '<address-range from="10.0.0.0" to="10.255.255.255" />'
 var publicAddresses = join(map(apimAllowedClientIps, ip => '<address>${ip}</address>'), '')
 var agentIpFilter = agentApimIpFilterEnabled ? '<ip-filter action="allow">${privateRange}${publicAddresses}</ip-filter>' : ''
-var ipFilterServicePolicy = '<policies><inbound>${agentIpFilter}</inbound><backend><forward-request /></backend><outbound /><on-error /></policies>'
+var defaultServicePolicy = '<policies><inbound /><backend><forward-request /></backend><outbound /><on-error /></policies>'
 
 var anyRole = []
 var executionRoles = [
@@ -567,14 +582,16 @@ module agentApim 'modules/apim.bicep' = {
     location: location
     tags: union(tags, { workload: 'agent-gateway' })
     capacity: apimCapacity
+    skuName: apimSkuName
     zoneRedundant: apimZoneRedundant
-    integrationSubnetId: subnetId('snet-apim-agent')
+    integrationSubnetId: subnetId(apimSkuName == 'Developer' ? 'snet-apim-agent-developer' : 'snet-apim-agent')
+    virtualNetworkType: 'External'
     publicNetworkAccess: agentApimPublicNetworkAccess
     privateEndpointSubnetId: subnetId('snet-private-endpoints')
     apimPrivateDnsZoneId: dnsZoneId('privatelink.azure-api.net')
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
     publisherEmail: apimPublisherEmail
-    servicePolicyXml: ipFilterServicePolicy
+    servicePolicyXml: defaultServicePolicy
   }
 }
 
@@ -593,7 +610,7 @@ module treasuryApi 'modules/apim-api.bicep' = {
   }
 }
 
-// Static portal files are public by design (no secrets; sign-in happens in the browser against Entra ID).
+// Static portal files contain no secrets, but the PoV limits browser ingress to the approved client IPs.
 module portalApi 'modules/apim-api.bicep' = {
   name: 'treasury-apim-agent-portal-api'
   scope: rgIntegration
@@ -606,7 +623,7 @@ module portalApi 'modules/apim-api.bicep' = {
     methods: [
       'GET'
     ]
-    policyXml: '<policies><inbound><base /></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
+    policyXml: '<policies><inbound><base />${agentIpFilter}</inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>'
   }
 }
 
@@ -618,14 +635,52 @@ module executionApim 'modules/apim.bicep' = {
     location: location
     tags: union(tags, { workload: 'execution-gateway' })
     capacity: apimCapacity
+    skuName: apimSkuName
     zoneRedundant: apimZoneRedundant
-    integrationSubnetId: subnetId('snet-apim-execution')
+    integrationSubnetId: subnetId(apimSkuName == 'Developer' ? 'snet-apim-execution-developer' : 'snet-apim-execution')
+    virtualNetworkType: apimSkuName == 'Developer' ? 'Internal' : 'External'
     publicNetworkAccess: executionApimPublicNetworkAccess
     privateEndpointSubnetId: subnetId('snet-private-endpoints')
     apimPrivateDnsZoneId: dnsZoneId('privatelink.azure-api.net')
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
     publisherEmail: apimPublisherEmail
     servicePolicyXml: '<policies><inbound><ip-filter action="allow">${privateRange}</ip-filter></inbound><backend><forward-request /></backend><outbound /><on-error /></policies>'
+  }
+}
+
+// The azure-api.net private zone is required for the Internal execution VIP. It shadows public Azure DNS inside linked
+// VNets, so it must also contain the agent gateway's public address for managed-agent callbacks.
+module developerApimDns 'modules/apim-private-dns.bicep' = if (apimSkuName == 'Developer') {
+  name: 'treasury-apim-private-dns'
+  scope: rgNetwork
+  params: {
+    tags: tags
+    vnetIds: concat(
+      [
+        {
+          name: 'link-spoke'
+          vnetId: resourceId(subscription().subscriptionId, rgNetwork.name, 'Microsoft.Network/virtualNetworks', 'vnet-treasury-spoke-pov-swc')
+        }
+      ],
+      remoteContainerApps
+        ? [
+            {
+              name: 'link-aca-${containerAppsRegionCode}'
+              vnetId: resourceId(subscription().subscriptionId, rgNetwork.name, 'Microsoft.Network/virtualNetworks', 'vnet-treasury-aca-pov-${containerAppsRegionCode}')
+            }
+          ]
+        : []
+    )
+    records: [
+      {
+        name: agentApimName
+        address: agentApim.outputs.gatewayIpAddress
+      }
+      {
+        name: executionApimName
+        address: executionApim.outputs.gatewayIpAddress
+      }
+    ]
   }
 }
 

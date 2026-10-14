@@ -177,63 +177,43 @@ const TITLES = {
 
 // ---------- guided walkthrough ----------
 
-const TOUR_KEY = "valeron-treasury-guided-tour-v2";
+const TOUR_KEY = "valeron-treasury-guided-tour-v3";
 const TOUR_STEPS = [
   {
-    route: "cockpit", selector: "#nav-cockpit", title: "Start with the Liquidity Cockpit",
-    copy: "This is the daily treasury overview. It brings together liquidity, forecasts, FX, controls and exceptions from governed Gold data.",
+    route: "cockpit", selector: "#nav-cockpit", title: "Liquidity Cockpit · your daily starting point",
+    copy: "Use this group-wide view to assess cash, projected liquidity, forecast quality and urgent exceptions. Headroom is projected cash (latest received balances + probability-weighted receivables due − payables due) less each entity's minimum operating buffer. Investigate Shortfall and Watch entities before relying on the positive group total, because cash may be trapped in another legal entity or currency. Always check the Data as of and Gold run indicators before acting.",
   },
   {
-    route: "cockpit", selector: "#main .topbar", title: "Check the data before acting",
-    copy: "The page shows the data date and Gold run. Use these freshness indicators before relying on a balance, forecast or recommendation.",
+    route: "approvals", selector: "#nav-approvals", title: "Approvals · the human decision point",
+    copy: "This queue solves the control problem of AI recommendations becoming actions without accountable review. Select a proposal to inspect its rationale, cited Gold records, confidence, deterministic policy decisions and any execution or reconciliation trail. Approve only when the amount, entities, evidence, freshness and policy outcome agree; rejection requires a reason. Agents cannot approve their own proposals or move money.",
   },
   {
-    route: "approvals", selector: "#nav-approvals", title: "People remain in control",
-    copy: "Agent proposals that pass deterministic policy checks arrive in Approvals. A named treasurer reviews the evidence and decides whether they may continue.",
+    route: "cash-forecast", selector: "#nav-cash-forecast", title: "Cash Forecast · understand forecast reliability",
+    copy: "Use this page to compare forecast models, explain variance and identify entities whose bank feeds reduce confidence. Accuracy is shown as 1 − weighted absolute percentage error (WAPE); bias shows systematic over- or under-forecasting. The entity table combines current cash with expected receivables and payables over the forecast horizon. Use the page to challenge weak forecasts before funding or hedging decisions—the agent explains and flags; it does not alter source data.",
   },
   {
-    route: "approvals", selector: "#main .topbar", title: "Review the complete decision",
-    copy: "Open a proposal to see its rationale, evidence, policy results and execution trail. The agent cannot approve or move money.",
+    route: "intercompany", selector: "#nav-intercompany", title: "Intercompany Funding · put cash where it is needed",
+    copy: "This page solves the mismatch between group surplus and entity-level shortfalls. Projected cash is compared with the sum of each entity's account-level minimum buffers, converted to SEK. A negative result is a Shortfall; positive headroom below 25% of the buffer is Watch. The agent can propose a loan or sweep from a surplus entity, but transfer-pricing, mandate, liquidity and approval checks remain deterministic. Review legal-entity, currency and trapped-cash constraints before approval.",
   },
   {
-    route: "agents", selector: "#nav-agents", title: "Run specialist treasury agents",
-    copy: "The Agent Console shows each agent's autonomy level and purpose. Agents can read only allowlisted data and can submit proposals, not execute transactions.",
+    route: "fx", selector: "#nav-fx", title: "FX Hedging · control currency exposure",
+    copy: "Use this page to find under- or over-hedged entity/currency positions and see counterparty concentration. Hedge ratio is executed hedges divided by gross exposure; policy status compares that ratio, including pending hedges, with the configured minimum and maximum coverage bands. Bank utilisation is total exposure divided by its approved counterparty limit. The agent may propose an exposure-linked hedge, but current exposure, mandate, policy band, available bank capacity and human approval are rechecked before execution.",
   },
   {
-    route: "agents", selector: "[data-tour-agent='cash-forecast']", title: "Cash Forecast Agent · R2 and R3",
-    copy: "Explains forecast variance, tracks model accuracy and flags weak evidence. This supports the same-day liquidity view and the case-study target to improve forecast accuracy by 30 points, while preventing unreliable forecasts from supporting hedge accounting.",
+    route: "covenants-fees", selector: "#nav-covenants-fees", title: "Covenants & Fees · detect avoidable financial risk",
+    copy: "This page brings together covenant headroom, bank-fee variances and guarantee expiries so deadlines and leakage are not hidden across systems. Covenant headroom compares the latest actual with the facility threshold using the direction appropriate to that covenant; statuses distinguish compliant, early warning and breach. Fee variance compares expected tariff with charged fee, while guarantees are bucketed by days to expiry. Use the evidence to investigate or dispute—alerts never amend facilities or pay fees.",
   },
   {
-    route: "agents", selector: "[data-tour-agent='intercompany-funding']", title: "Intercompany Funding Agent · R4, R6 and R7",
-    copy: "Finds entities below their minimum cash buffer and proposes an intercompany loan or sweep from an entity with surplus cash. It helps reduce idle cash, but every proposal is independently policy-checked and requires the configured human approval before deterministic execution.",
+    route: "regulatory", selector: "#nav-regulatory", title: "Regulatory Reporting · manage EMIR completeness",
+    copy: "Use this page to reconcile Valeron trades with bank or trade-repository reports and prioritise validation failures or T+1 overdue items. Submission state is derived from execution date, report status and validation result; the oldest unresolved issues appear first. The agent can identify inconsistencies and draft a self-report from confirmed records, but a named person must verify identifiers, economics and validation messages before filing. The agent never submits directly to a regulator.",
   },
   {
-    route: "agents", selector: "[data-tour-agent='fx-hedging']", title: "FX Hedging Agent · R5, R6, R7 and R9",
-    copy: "Finds uncovered currency exposures and proposes exposure-linked hedges within coverage and counterparty limits. This targets the 15% hedging-cost reduction while preserving approval, IFRS 9 evidence and EMIR controls.",
+    route: "agents", selector: "#nav-agents", title: "Agent Console · run bounded specialist analysis",
+    copy: "The console explains each agent's purpose, model, autonomy level, allowlisted Gold products and permitted proposal types. Add an optional focus using a legal entity name, then run the specialist when you need fresh analysis. Treat the response as AI-generated: confirm its data date, tables read, evidence and policy outcome. Agents can analyse and propose only; schemas, policy services, approvers and deterministic execution remain separate controls.",
   },
   {
-    route: "agents", selector: "[data-tour-agent='covenant-fee']", title: "Covenant & Fee Agent · R8 and R9",
-    copy: "Monitors covenant headroom, unexpected bank fees and expiring guarantees, then raises evidence-backed alerts. Deterministic calculations remain authoritative, and possible covenant breaches are escalated for disclosure and regulatory assessment.",
-  },
-  {
-    route: "agents", selector: "[data-tour-agent='regulatory-reporting']", title: "Regulatory Reporting Agent · R9",
-    copy: "Reconciles bank EMIR reports, identifies missing or inconsistent submissions and drafts reports only from confirmed records. A person remains responsible for review and submission; the agent never files directly with a regulator.",
-  },
-  {
-    route: "agents", selector: "[data-tour-agent='treasury-supervisor']", title: "Treasury Supervisor · R2, R7 and R12",
-    copy: "Summarises the daily cycle across the specialist agents and escalates exceptions, deadlines and approvals. It gives the treasurer one auditable control point without gaining permission to approve or execute another agent's proposal.",
-  },
-  {
-    route: "agents", selector: "#main .topbar", title: "Run any agent with bounded autonomy",
-    copy: "Use Run with an optional focus to demonstrate the agent. Every response is labelled AI-generated, grounded in allowlisted Gold products and passed through schema validation and deterministic policy checks.",
-  },
-  {
-    route: "governance", selector: "#nav-governance", title: "See how the platform is controlled",
-    copy: "Governance & Audit shows policy decisions, autonomy boundaries and the trace from proposal through approval, validation, execution and reconciliation.",
-  },
-  {
-    route: "governance", selector: "#guided-tour", title: "You are ready",
-    copy: "Use Guided tour at any time to replay this walkthrough. Start in the Cockpit, investigate exceptions, and approve only when the evidence and policy results are clear.",
+    route: "governance", selector: "#nav-governance", title: "Governance & Audit · prove how every action was controlled",
+    copy: "Use this page to understand autonomy boundaries and reconstruct the complete record from AI proposal through policy, human decision, pre-execution validation, bank submission and reconciliation. Filter the audit trail by agent or status, then open a record to inspect evidence and decisions. The autonomy matrix shows who can read, propose, approve and execute. Use this view for control testing, incident investigation and audit evidence—not just after something fails.",
   },
 ];
 let tourIndex = -1;

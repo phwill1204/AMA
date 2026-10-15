@@ -295,9 +295,16 @@ def main() -> None:
         sys.exit(f"Capacity {capacity['displayName']} is {capacity.get('state')}; resume it before deploying.")
     print(f"Capacity: {capacity['displayName']} ({capacity['sku']}, {capacity['region']})")
 
-    manifest: dict = {"capacity": {"id": capacity["id"], "name": capacity["displayName"], "sku": capacity["sku"],
-                                   "region": capacity["region"]},
-                      "workspaces": {}, "lakehouses": {}, "warehouses": {}, "notebooks": {}, "pipelines": {}}
+    manifest: dict = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    manifest.update({
+        "capacity": {"id": capacity["id"], "name": capacity["displayName"], "sku": capacity["sku"],
+                     "region": capacity["region"]},
+        "workspaces": {},
+        "lakehouses": {},
+        "warehouses": {},
+        "notebooks": {},
+        "pipelines": {},
+    })
 
     print("\nWorkspaces")
     ws = {}

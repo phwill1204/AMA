@@ -92,7 +92,7 @@ A Fabric medallion architecture turns source data into agent-ready data products
 | **Bronze** | Raw source payloads, as received, in date-stamped landing folders with lineage columns |
 | **Silver** | Typed, de-duplicated canonical treasury model. Rows that fail data-quality rules are quarantined, not deleted |
 | **Governance** | Reconciliation against group control totals. Gold publishes only if it passes ([ADR 0002](docs/decisions/0002-fabric-medallion-with-reconciliation-gate.md)) |
-| **Gold** | 12 data products, including daily liquidity, the 13-week cash forecast, net FX exposure, hedge coverage, covenant headroom and fee variance. A warehouse exposes them as `treasury.*` views |
+| **Gold** | Agent-ready products including daily liquidity, the governed 13-week Fabric ML cash forecast and backtest evidence, net FX exposure, hedge coverage, covenant headroom and fee variance. A warehouse exposes them as `treasury.*` views |
 
 ### How a treasury cycle works
 

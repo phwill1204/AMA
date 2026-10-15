@@ -15,6 +15,7 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0010](0010-pov-cost-optimisation.md) | Developer APIM, optional Foundry state services and 30-day interactive telemetry for the PoV | Accepted for PoV |
 | [0009](0009-keyless-workflow-router.md) | Keyless workflow router on Container Apps replaces Logic Apps Standard for execution-lane orchestration (tenant blocks shared-key storage) | Accepted |
 | [0010](0010-real-time-intelligence-hot-path.md) | Two-speed data platform: Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) hot path for intraday balances, FX quotes and freshness; batch medallion stays authoritative | Accepted (production only; not in PoV) |Template:
+| [0011](0011-fabric-batch-ml-cash-forecast.md) | Fabric Spark ML batch scoring, recursive 13-week backtesting, monthly retraining and no online endpoint for cash forecasting | Accepted |Template:
 
 ```markdown
 # NNNN. Title

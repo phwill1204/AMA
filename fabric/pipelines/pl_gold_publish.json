@@ -1,11 +1,50 @@
 {
   "properties": {
-    "description": "Gold: publish curated treasury data products.",
+    "description": "Gold: score the cash forecast, then publish the remaining curated treasury data products.",
     "activities": [
+      {
+        "name": "Cash forecast ML",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "__NB_CASH_FORECAST_ML_ID__",
+          "workspaceId": "__GOLD_WORKSPACE_ID__",
+          "parameters": {
+            "silver_run_id": {
+              "value": {
+                "value": "@pipeline().parameters.silver_run_id",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "as_of_date": {
+              "value": {
+                "value": "@pipeline().parameters.as_of_date",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      },
       {
         "name": "Gold publish",
         "type": "TridentNotebook",
-        "dependsOn": [],
+        "dependsOn": [
+          {
+            "activity": "Cash forecast ML",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
         "policy": {
           "timeout": "0.02:00:00",
           "retry": 0,

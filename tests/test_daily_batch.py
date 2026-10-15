@@ -64,6 +64,30 @@ class DailyBatchTests(unittest.TestCase):
         missing = {r["account_id"] for r in balances if r["balance_date"] == AS_OF and r["feed_status"] == "Missing"}
         self.assertEqual(missing, {"ACC020-1", "ACC027-1", "ACC043-1"})
 
+    def test_cash_forecast_has_time_safe_history_and_horizon(self):
+        from datetime import date, timedelta
+
+        rows = read(self.group / "cash_forecasts.csv")
+        self.assertEqual(len(rows), 60 * 5 * (104 + 13))
+        self.assertEqual({row["model_version"] for row in rows}, {"Legacy spreadsheet"})
+        history = [row for row in rows if row["actual_amount_local"]]
+        future = [row for row in rows if not row["actual_amount_local"]]
+        self.assertEqual(len({row["week_start"] for row in history}), 104)
+        self.assertEqual(len({row["week_start"] for row in future}), 13)
+        for row in history[:100]:
+            self.assertEqual(
+                date.fromisoformat(row["forecast_origin_date"]),
+                date.fromisoformat(row["week_start"]) - timedelta(weeks=1),
+            )
+            self.assertEqual(row["horizon_week"], "1")
+        as_of = date.fromisoformat(AS_OF)
+        self.assertEqual(
+            {row["forecast_origin_date"] for row in future},
+            {(as_of - timedelta(days=as_of.weekday())).isoformat()},
+        )
+        self.assertEqual({int(row["horizon_week"]) for row in future}, set(range(1, 14)))
+        self.assertFalse(any("Agent ensemble" in value for row in rows for value in row.values()))
+
     def test_all_demo_scenarios_survive(self):
         baseline = {r["scenario"] for r in read(tc.SYNTHETIC / "Group_Wide" / "csv" / "demo_scenarios.csv")}
         fresh = read(self.group / "demo_scenarios.csv")

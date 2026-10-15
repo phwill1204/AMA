@@ -55,7 +55,7 @@ class SyntheticDataTests(unittest.TestCase):
 class FabricArtefactTests(unittest.TestCase):
     def test_notebooks_compile(self):
         notebooks = sorted((ROOT / "fabric" / "notebooks").glob("*.py"))
-        self.assertEqual(len(notebooks), 4)
+        self.assertEqual(len(notebooks), 5)
         for notebook in notebooks:
             with self.subTest(notebook=notebook.name):
                 compile(notebook.read_text(encoding="utf-8"), str(notebook), "exec")

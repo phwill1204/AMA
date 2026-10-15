@@ -151,9 +151,13 @@ Sweden Central meets the residency requirement and supports all the services use
 | Event Hubs for all feeds | Built for streaming telemetry. Most treasury sources are files or snapshot APIs. Can be added for specific real-time bank feeds. |
 | Direct bank connectivity from Fabric | Bank channels require certificates, deterministic egress IPs and audited access. These belong in the integration plane, behind Azure Firewall and APIM, not in an analytics tool. |
 
-### 3.4 Forecasting: Fabric Data Science with MLflow
+### 3.4 Forecasting: Fabric Data Science batch ML
 
-**Chosen:** a hierarchical ensemble (known flows, time series, gradient boosting, fallback models) trained in Fabric notebooks and tracked with MLflow. Forecasts are produced in batch and written to Gold. The agent explains the forecast; it does not produce it.
+**Chosen for the PoV:** one global Spark ML gradient-boosted model trained in a Fabric notebook, saved as a versioned
+Gold Lakehouse artifact and registered in a governed Delta table. It uses time-safe lags, rolling levels, annual
+seasonality, location and cash-flow category, and is assessed with a recursive 13-week holdout. Daily batch scoring
+reuses the model; retraining is monthly. A hierarchical ensemble remains the production evolution after challengers
+demonstrate measurable incremental value. The agent explains the forecast; it does not produce it. See ADR 0011.
 
 **Why it fits R3:** a +30-point accuracy claim must be reproducible. Classical and gradient-boosted models on structured cash-flow history are explainable, can be backtested without data leakage and can pass model-risk review. A large language model is not a numerical forecaster and cannot be validated in the same way.
 

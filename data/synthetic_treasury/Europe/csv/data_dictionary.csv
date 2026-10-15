@@ -77,17 +77,19 @@ ap_open_items,Open supplier payables with priority and matching status.,open_amo
 ap_open_items,Open supplier payables with priority and matching status.,payment_priority,str,Normal,950
 ap_open_items,Open supplier payables with priority and matching status.,purchase_order_match,str,Matched,950
 ap_open_items,Open supplier payables with priority and matching status.,status,str,Overdue,950
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,forecast_id,str,FC-ENT001-20260720-1-L,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,entity_id,str,ENT001,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,week_start,date,2026-07-20,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,category,str,Customer receipts,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,model_version,str,Legacy spreadsheet,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,currency,str,SEK,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,forecast_amount_local,float,64419456.97,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,actual_amount_local,float,154914258.43,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,confidence,float,0.44,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,source_mix,str,Spreadsheet upload,5510
-cash_forecasts,Historical legacy/agent forecasts plus a 13-week forward view.,generated_at_utc,datetime,2026-09-18T06:15:00,5510
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,forecast_id,str,FC-ENT001-20240916-1-L,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,entity_id,str,ENT001,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,forecast_origin_date,date,2024-09-09,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,week_start,date,2024-09-16,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,horizon_week,int,1,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,category,str,Customer receipts,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,model_version,str,Legacy spreadsheet,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,currency,str,SEK,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,forecast_amount_local,float,54409986.3,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,actual_amount_local,float,123174121.86,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,confidence,float,0.55,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,source_mix,str,Spreadsheet upload,22230
+cash_forecasts,Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.,generated_at_utc,datetime,2026-09-18T06:15:00,22230
 treasury_policy,Machine-readable hard limits and approval roles.,policy_id,str,POL-LIQ-001,9
 treasury_policy,Machine-readable hard limits and approval roles.,domain,str,Liquidity,9
 treasury_policy,Machine-readable hard limits and approval roles.,rule_name,str,Minimum entity cash buffer,9

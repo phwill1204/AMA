@@ -37,11 +37,20 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
         "(Healthy, Watch or Shortfall) and data confidence.",
         "entity_id", ("entity_id", "region", "liquidity_status")),
     "fact_cash_forecast_accuracy": GoldProduct(
-        "Forecast versus actual per entity, week and category, with absolute percentage error.",
+        "Point-in-time 13-week backtest evidence for the legacy spreadsheet and approved Fabric ML model.",
         "forecast_id", ("entity_id", "category", "model_version")),
     "agg_forecast_model_accuracy": GoldProduct(
-        "WAPE, MAPE and bias per forecast model version and category.",
+        "SEK-normalised WAPE, MAPE and bias per forecast model version and category.",
         "model_version", ("model_version", "category")),
+    "fact_cash_forecast_13_week": GoldProduct(
+        "Approved 13-week machine-learning cash forecast with lower and upper estimates.",
+        "week_start", ("entity_id", "category", "model_version")),
+    "cash_forecast_model_registry": GoldProduct(
+        "Approved model version, artifact, training cutoff and backtest evidence.",
+        "trained_at_utc", ("model_version", "status")),
+    "cash_forecast_model_driver": GoldProduct(
+        "Global feature importance for explaining what drives the approved model.",
+        "rank", ("model_version",)),
     "fx_hedge_coverage": GoldProduct(
         "Hedge ratio per entity, currency and direction versus the policy band (Under-hedged, Within policy, "
         "Over-hedged).",
@@ -83,8 +92,9 @@ CATALOG: dict[str, AgentSpec] = {
     for spec in (
         AgentSpec(
             "cash-forecast", "cash-forecast", "gpt-5.4-mini",
-            ("fact_cash_forecast_accuracy", "agg_forecast_model_accuracy", "liquidity_position_entity",
-             "fact_liquidity_daily", "dim_entity"),
+            ("fact_cash_forecast_13_week", "fact_cash_forecast_accuracy", "agg_forecast_model_accuracy",
+             "cash_forecast_model_registry", "cash_forecast_model_driver",
+             "liquidity_position_entity", "fact_liquidity_daily", "dim_entity"),
             ("ForecastReview", "Alert"),
             "Explains forecast variance and accuracy; flags entities whose evidence cannot support hedge accounting.",
         ),

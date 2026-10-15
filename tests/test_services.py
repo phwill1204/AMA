@@ -209,6 +209,15 @@ class AgentRunnerTests(unittest.TestCase):
         names = [t["name"] for t in agent_runner.tool_definitions(catalog.CATALOG["cash-forecast"])]
         self.assertEqual(sorted(names), ["get_policy", "query_gold", "submit_proposal"])
 
+    def test_cash_forecast_agent_reads_governed_ml_products(self):
+        products = set(catalog.CATALOG["cash-forecast"].products)
+        self.assertTrue({
+            "fact_cash_forecast_13_week",
+            "cash_forecast_model_registry",
+            "cash_forecast_model_driver",
+            "fact_cash_forecast_accuracy",
+        } <= products)
+
     def test_query_gold_refuses_products_outside_allowlist(self):
         state = agent_runner.RunState(catalog.CATALOG["cash-forecast"], "1", "run00001", "USR-0123456789")
         self.assertIn("error", agent_runner.query_gold(state, {"product": "fx_hedge_coverage"}))
@@ -389,6 +398,24 @@ class PortalTests(unittest.TestCase):
         self.assertIn("Use exactly these headings", runner)
         self.assertNotIn("Run the agent", script)
         self.assertNotIn("allowlisted Gold products", script)
+
+    def test_cash_forecast_leads_with_treasury_decisions(self):
+        script = (ROOT / "src" / "services" / "treasury_services" / "portal" / "app.js").read_text(encoding="utf-8")
+        for label in (
+            "Projected group cash",
+            "Funding needed",
+            "Available group surplus",
+            "Customer receipts disputed",
+            "What treasury should review",
+            "Location cash outlook",
+            "Minimum Cash Required",
+            "Forecast Reliability",
+        ):
+            self.assertIn(label, script)
+        self.assertIn("Forecast method performance", script)
+        self.assertIn("For forecasting and platform owners", script)
+        self.assertNotIn('card("Weekly forecast error (MAPE) by model"', script)
+        self.assertNotIn('label: "WAPE"', script)
 
 
 if __name__ == "__main__":

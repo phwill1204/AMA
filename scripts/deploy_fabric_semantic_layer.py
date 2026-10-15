@@ -1,6 +1,6 @@
 """Deploy the treasury Direct Lake semantic model and Power BI report in Treasury-Gold-PoV.
 
-  sm_treasury_gold              Direct Lake (on the lh_treasury_gold SQL endpoint) over the 12 Gold data products,
+  sm_treasury_gold              Direct Lake (on the lh_treasury_gold SQL endpoint) over the Gold data products,
                                 with relationships to dim_entity / dim_bank and governed measures.
   rpt_treasury_control_tower    Four pages: Liquidity, FX & counterparty, Controls, Forecast accuracy.
 
@@ -37,6 +37,7 @@ TYPE_MAP = {"varchar": "string", "char": "string", "date": "dateTime", "datetime
 RELATIONSHIPS = [
     ("fact_liquidity_daily", "entity_id", "dim_entity", "entity_id"),
     ("liquidity_position_entity", "entity_id", "dim_entity", "entity_id"),
+    ("fact_cash_forecast_13_week", "entity_id", "dim_entity", "entity_id"),
     ("fact_cash_forecast_accuracy", "entity_id", "dim_entity", "entity_id"),
     ("fx_hedge_coverage", "entity_id", "dim_entity", "entity_id"),
     ("covenant_headroom", "entity_id", "dim_entity", "entity_id"),
@@ -60,6 +61,12 @@ MEASURES = {
     ],
     "fact_liquidity_daily": [
         ("Closing balance SEK", "CALCULATE(SUM(fact_liquidity_daily[closing_balance_sek]), LASTDATE(fact_liquidity_daily[balance_date]))", SEK),
+    ],
+    "fact_cash_forecast_13_week": [
+        ("Forecast cash flow SEK", "SUM(fact_cash_forecast_13_week[forecast_amount_sek])", SEK),
+        ("Forecast lower SEK", "SUM(fact_cash_forecast_13_week[forecast_lower_sek])", SEK),
+        ("Forecast upper SEK", "SUM(fact_cash_forecast_13_week[forecast_upper_sek])", SEK),
+        ("Forecast confidence", "AVERAGE(fact_cash_forecast_13_week[confidence])", PCT),
     ],
     "fx_hedge_coverage": [
         ("Gross exposure SEK", "SUM(fx_hedge_coverage[gross_exposure_sek])", SEK),
@@ -239,14 +246,20 @@ def report_pages() -> dict[str, tuple[str, list]]:
              "expiry_date", "days_to_expiry", "expiry_bucket", "renewal_instruction")]}),
     ])
     p = "forecast"
-    pages[p] = ("Forecast accuracy", _cards(p, [
+    pages[p] = ("Cash forecast", _cards(p, [
+        ("fact_cash_forecast_13_week", "Forecast confidence"),
         ("agg_forecast_model_accuracy", "Average WAPE"), ("agg_forecast_model_accuracy", "Average MAPE"),
         ("agg_forecast_model_accuracy", "Average bias")]) + [
-        (p, 10, "clusteredColumnChart", (20, 150, 1240, 280), "WAPE by category: legacy spreadsheet vs agent ensemble",
+        (p, 10, "lineChart", (20, 150, 1240, 240), "13-week forecast cash flow (SEK)",
+         {"Category": [("fact_cash_forecast_13_week", "week_start", C)],
+          "Y": [("fact_cash_forecast_13_week", "Forecast lower SEK", M),
+                ("fact_cash_forecast_13_week", "Forecast cash flow SEK", M),
+                ("fact_cash_forecast_13_week", "Forecast upper SEK", M)]}),
+        (p, 11, "clusteredColumnChart", (20, 410, 1240, 170), "WAPE by category: legacy spreadsheet vs Fabric ML",
          {"Category": [("agg_forecast_model_accuracy", "category", C)],
           "Series": [("agg_forecast_model_accuracy", "model_version", C)],
           "Y": [("agg_forecast_model_accuracy", "Average WAPE", M)]}),
-        (p, 11, "tableEx", (20, 450, 1240, 250), "Forecast model accuracy",
+        (p, 12, "tableEx", (20, 600, 1240, 100), "Forecast model accuracy",
          {"Values": [("agg_forecast_model_accuracy", c, C) for c in (
              "model_version", "category", "observations", "wape", "mape", "bias")]}),
     ])

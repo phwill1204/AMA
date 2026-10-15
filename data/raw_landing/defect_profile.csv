@@ -181,34 +181,38 @@ Asia,banks,synthetic_flag,BOOLEAN_SYNONYM,4,1,Y
 Asia,banks,synthetic_flag,DOMAIN_CASE_VARIANT,1,y,Y
 Asia,banks,synthetic_flag,WHITESPACE_PADDING,1, Y,Y
 Asia,cash_forecasts,*,COLUMN_ORDER_SHUFFLED,1,,
-Asia,cash_forecasts,*,EXACT_DUPLICATE_ROW,4,,
-Asia,cash_forecasts,actual_amount_local,NEGATIVE_IN_PARENTHESES,376," (5,539,437.08)",-5539437.08
-Asia,cash_forecasts,actual_amount_local,NULL_TOKEN,382,  ,
-Asia,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,166,"30,667,723.27",30667723.27
-Asia,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,34," (5,539,437.08)",-5539437.08
-Asia,cash_forecasts,category,DOMAIN_CASE_VARIANT,97,OTHER OPERATING,Other operating
-Asia,cash_forecasts,category,WHITESPACE_PADDING,57,\tPayroll,Payroll
-Asia,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.83
-Asia,cash_forecasts,confidence,WHITESPACE_PADDING,49,  0.84,0.84
-Asia,cash_forecasts,currency,ID_CASE_VARIANT,45,cny,CNY
-Asia,cash_forecasts,currency,WHITESPACE_PADDING,56,CNY\t,CNY
-Asia,cash_forecasts,entity_id,ID_CASE_VARIANT,38,ent027,ENT027
-Asia,cash_forecasts,entity_id,WHITESPACE_PADDING,44,\tENT027,ENT027
-Asia,cash_forecasts,forecast_amount_local,NEGATIVE_IN_PARENTHESES,690,(13363348.66),-13363348.66
-Asia,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,262,"(5,901,730.38)",-5901730.38
-Asia,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,67,  19093014.11,19093014.11
-Asia,cash_forecasts,forecast_id,ID_CASE_VARIANT,44,fc-ent027-20260803-4-l,FC-ENT027-20260803-4-L
-Asia,cash_forecasts,forecast_id,WHITESPACE_PADDING,55,FC-ENT027-20260727-2-L\xa0,FC-ENT027-20260727-2-L
-Asia,cash_forecasts,generated_at_utc,TIMESTAMP_LOCAL_OFFSET,1253,2026-09-18T14:15:00+08:00,2026-09-18T06:15:00
-Asia,cash_forecasts,generated_at_utc,TIMESTAMP_ZULU_SUFFIX,197,2026-09-18T06:15:00Z,2026-09-18T06:15:00
-Asia,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,52,\t2026-09-18T06:15:00Z,2026-09-18T06:15:00
-Asia,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,92,agent ensemble,Agent ensemble
-Asia,cash_forecasts,model_version,WHITESPACE_PADDING,67,  Legacy spreadsheet,Legacy spreadsheet
-Asia,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,93,erp+ar/ap+bank,ERP+AR/AP+Bank
-Asia,cash_forecasts,source_mix,WHITESPACE_PADDING,55,\tSpreadsheet upload,Spreadsheet upload
-Asia,cash_forecasts,week_start,DATE_COMPACT_FORMAT,653,  20260720,2026-07-20
-Asia,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,670,2026/07/20,2026-07-20
-Asia,cash_forecasts,week_start,WHITESPACE_PADDING,71,  20260720,2026-07-20
+Asia,cash_forecasts,*,EXACT_DUPLICATE_ROW,18,,
+Asia,cash_forecasts,actual_amount_local,NEGATIVE_IN_PARENTHESES,2465,(14075936.9),-14075936.9
+Asia,cash_forecasts,actual_amount_local,NULL_TOKEN,395,n/a,
+Asia,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,1013,"(1,776,091.53)",-1776091.53
+Asia,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,228,-1708513.85  ,-1708513.85
+Asia,cash_forecasts,category,DOMAIN_CASE_VARIANT,323,payroll,Payroll
+Asia,cash_forecasts,category,WHITESPACE_PADDING,246,  Supplier payments,Supplier payments
+Asia,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.55
+Asia,cash_forecasts,confidence,WHITESPACE_PADDING,226,0.55  ,0.55
+Asia,cash_forecasts,currency,ID_CASE_VARIANT,167,cny,CNY
+Asia,cash_forecasts,currency,WHITESPACE_PADDING,251, CNY,CNY
+Asia,cash_forecasts,entity_id,ID_CASE_VARIANT,161,ent027,ENT027
+Asia,cash_forecasts,entity_id,WHITESPACE_PADDING,263,\xa0ENT027,ENT027
+Asia,cash_forecasts,forecast_amount_local,NEGATIVE_IN_PARENTHESES,2715,(7618502.81),-7618502.81
+Asia,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,1135,"33,019,578.72",33019578.72
+Asia,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,225,(1749905.5)\xa0,-1749905.5
+Asia,cash_forecasts,forecast_id,ID_CASE_VARIANT,154,fc-ent027-20241118-4-l,FC-ENT027-20241118-4-L
+Asia,cash_forecasts,forecast_id,WHITESPACE_PADDING,233,  FC-ENT027-20241007-4-L,FC-ENT027-20241007-4-L
+Asia,cash_forecasts,forecast_origin_date,DATE_COMPACT_FORMAT,2626,20240916,2024-09-16
+Asia,cash_forecasts,forecast_origin_date,DATE_REGIONAL_FORMAT,2665,2024/09/09,2024-09-09
+Asia,cash_forecasts,forecast_origin_date,WHITESPACE_PADDING,247,20241021\t,2024-10-21
+Asia,cash_forecasts,generated_at_utc,TIMESTAMP_LOCAL_OFFSET,4954,2026-09-18T14:15:00+08:00,2026-09-18T06:15:00
+Asia,cash_forecasts,generated_at_utc,TIMESTAMP_ZULU_SUFFIX,896,2026-09-18T06:15:00Z,2026-09-18T06:15:00
+Asia,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,224,  2026-09-18T14:15:00+08:00,2026-09-18T06:15:00
+Asia,cash_forecasts,horizon_week,WHITESPACE_PADDING,225,  1,1
+Asia,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,358,legacy spreadsheet,Legacy spreadsheet
+Asia,cash_forecasts,model_version,WHITESPACE_PADDING,241,\xa0Legacy spreadsheet,Legacy spreadsheet
+Asia,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,350,SPREADSHEET UPLOAD,Spreadsheet upload
+Asia,cash_forecasts,source_mix,WHITESPACE_PADDING,218,Spreadsheet upload\t,Spreadsheet upload
+Asia,cash_forecasts,week_start,DATE_COMPACT_FORMAT,2604,20240916,2024-09-16
+Asia,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,2661,2024/09/16,2024-09-16
+Asia,cash_forecasts,week_start,WHITESPACE_PADDING,253,\t2024/09/16,2024-09-16
 Asia,covenants,*,COLUMN_ORDER_SHUFFLED,1,,
 Asia,covenants,actual,NUMBER_LOCALE_FORMAT,1,"1,478.0",1478.0
 Asia,covenants,covenant_id,ID_CASE_VARIANT,1,cov-012,COV-012
@@ -535,34 +539,37 @@ Europe,banks,swift_bic,WHITESPACE_PADDING,3,\xa0SYNTDA03,SYNTDA03
 Europe,banks,synthetic_flag,BOOLEAN_SYNONYM,4,true,Y
 Europe,banks,synthetic_flag,DOMAIN_CASE_VARIANT,1,y,Y
 Europe,banks,synthetic_flag,WHITESPACE_PADDING,2, Y,Y
-Europe,cash_forecasts,*,EXACT_DUPLICATE_ROW,17,,
+Europe,cash_forecasts,*,EXACT_DUPLICATE_ROW,67,,
 Europe,cash_forecasts,*,SEMICOLON_DELIMITER_CRLF,1,,
-Europe,cash_forecasts,actual_amount_local,NEGATIVE_TRAILING_MINUS,1706,"78420030,07-",-78420030.07
-Europe,cash_forecasts,actual_amount_local,NULL_TOKEN,979,NULL,
-Europe,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,3040,"154914258,43",154914258.43
-Europe,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,130,"\xa015700372,44-",-15700372.44
-Europe,cash_forecasts,category,DOMAIN_CASE_VARIANT,348,payroll,Payroll
-Europe,cash_forecasts,category,WHITESPACE_PADDING,234, Payroll,Payroll
-Europe,cash_forecasts,confidence,NUMBER_LOCALE_FORMAT,5509,"0,44",0.44
-Europe,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.86
-Europe,cash_forecasts,confidence,WHITESPACE_PADDING,212,"0,47\xa0",0.47
-Europe,cash_forecasts,currency,ID_CASE_VARIANT,164,sek\t,SEK
-Europe,cash_forecasts,currency,WHITESPACE_PADDING,224,\xa0SEK,SEK
-Europe,cash_forecasts,entity_id,ID_CASE_VARIANT,183,ent001,ENT001
-Europe,cash_forecasts,entity_id,WHITESPACE_PADDING,230,ENT001\t,ENT001
-Europe,cash_forecasts,forecast_amount_local,NEGATIVE_TRAILING_MINUS,3102,"16561384,19-",-16561384.19
-Europe,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,5510,"64 419 456,97",64419456.97
-Europe,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,245,"\t32991192,21-",-32991192.21
-Europe,cash_forecasts,forecast_id,ID_CASE_VARIANT,179,fc-ent001-20260720-1-a,FC-ENT001-20260720-1-A
-Europe,cash_forecasts,forecast_id,WHITESPACE_PADDING,223,  FC-ENT001-20260803-5-A,FC-ENT001-20260803-5-A
-Europe,cash_forecasts,generated_at_utc,TIMESTAMP_REGIONAL_FORMAT,4114,18.09.2026 06:15:00,2026-09-18T06:15:00
-Europe,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,222,\xa018.09.2026 06:15:00,2026-09-18T06:15:00
-Europe,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,311,legacy spreadsheet,Legacy spreadsheet
-Europe,cash_forecasts,model_version,WHITESPACE_PADDING,222,  Agent ensemble,Agent ensemble
-Europe,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,321,erp+ar/ap+bANK,ERP+AR/AP+Bank
-Europe,cash_forecasts,source_mix,WHITESPACE_PADDING,197,Spreadsheet upload\t,Spreadsheet upload
-Europe,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,4124,20.07.2026,2026-07-20
-Europe,cash_forecasts,week_start,WHITESPACE_PADDING,225,27.07.2026\t,2026-07-27
+Europe,cash_forecasts,actual_amount_local,NEGATIVE_TRAILING_MINUS,11062,"72804803,19-",-72804803.19
+Europe,cash_forecasts,actual_amount_local,NULL_TOKEN,1002,NULL,
+Europe,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,19760,"123174121,86",123174121.86
+Europe,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,761,"123 478 080,4\t",123478080.4
+Europe,cash_forecasts,category,DOMAIN_CASE_VARIANT,1324,PAYROLL,Payroll
+Europe,cash_forecasts,category,WHITESPACE_PADDING,863,Tax  ,Tax
+Europe,cash_forecasts,confidence,NUMBER_LOCALE_FORMAT,22229,"0,55",0.55
+Europe,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.55
+Europe,cash_forecasts,confidence,WHITESPACE_PADDING,893," 0,55",0.55
+Europe,cash_forecasts,currency,ID_CASE_VARIANT,676,sek,SEK
+Europe,cash_forecasts,currency,WHITESPACE_PADDING,863,\tSEK,SEK
+Europe,cash_forecasts,entity_id,ID_CASE_VARIANT,664,ent001,ENT001
+Europe,cash_forecasts,entity_id,WHITESPACE_PADDING,910,ENT001\xa0,ENT001
+Europe,cash_forecasts,forecast_amount_local,NEGATIVE_TRAILING_MINUS,12562,"2480436,9-",-2480436.9
+Europe,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,22230,"54409986,3",54409986.3
+Europe,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,940,"105308730,09-  ",-105308730.09
+Europe,cash_forecasts,forecast_id,ID_CASE_VARIANT,679,fc-ent001-20240916-4-l,FC-ENT001-20240916-4-L
+Europe,cash_forecasts,forecast_id,WHITESPACE_PADDING,854,FC-ENT001-20240923-5-L\t,FC-ENT001-20240923-5-L
+Europe,cash_forecasts,forecast_origin_date,DATE_REGIONAL_FORMAT,16680,09.09.2024,2024-09-09
+Europe,cash_forecasts,forecast_origin_date,WHITESPACE_PADDING,873,23.09.2024\t,2024-09-23
+Europe,cash_forecasts,generated_at_utc,TIMESTAMP_REGIONAL_FORMAT,16665,18.09.2026 06:15:00,2026-09-18T06:15:00
+Europe,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,871,  18.09.2026 06:15:00,2026-09-18T06:15:00
+Europe,cash_forecasts,horizon_week,WHITESPACE_PADDING,917,  1,1
+Europe,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,1348,LEGACY SPREADSHEET,Legacy spreadsheet
+Europe,cash_forecasts,model_version,WHITESPACE_PADDING,866, Legacy spreadsheet,Legacy spreadsheet
+Europe,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,1377,SPREADSHEET UPLOAD,Spreadsheet upload
+Europe,cash_forecasts,source_mix,WHITESPACE_PADDING,923,Spreadsheet upload\xa0,Spreadsheet upload
+Europe,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,16704,16.09.2024,2024-09-16
+Europe,cash_forecasts,week_start,WHITESPACE_PADDING,883,07.10.2024  ,2024-10-07
 Europe,covenants,*,SEMICOLON_DELIMITER_CRLF,1,,
 Europe,covenants,actual,NUMBER_LOCALE_FORMAT,4,"2,289",2.289
 Europe,covenants,facility_id,ID_CASE_VARIANT,1,fac-005,FAC-005
@@ -920,34 +927,37 @@ MEA,banks,relationship_tier,WHITESPACE_PADDING,2,\t2,2
 MEA,banks,swift_bic,WHITESPACE_PADDING,1,SYNTXA03 ,SYNTXA03
 MEA,banks,synthetic_flag,BOOLEAN_SYNONYM,4,yes,Y
 MEA,banks,synthetic_flag,WHITESPACE_PADDING,1,  Y,Y
-MEA,cash_forecasts,*,EXACT_DUPLICATE_ROW,5,,
-MEA,cash_forecasts,actual_amount_local,CURRENCY_CODE_IN_AMOUNT,20,"TRY 139,882,286.69",139882286.69
-MEA,cash_forecasts,actual_amount_local,NEGATIVE_IN_PARENTHESES,472,(53970163.18)  ,-53970163.18
-MEA,cash_forecasts,actual_amount_local,NULL_TOKEN,469,-,
-MEA,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,386,"(22,881,458.69)",-22881458.69
-MEA,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,48,(53970163.18)  ,-53970163.18
-MEA,cash_forecasts,category,DOMAIN_CASE_VARIANT,99,TAX,Tax
-MEA,cash_forecasts,category,WHITESPACE_PADDING,59,  Tax,Tax
-MEA,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.86
-MEA,cash_forecasts,confidence,WHITESPACE_PADDING,75,0.44\xa0,0.44
-MEA,cash_forecasts,currency,ID_CASE_VARIANT,41,try,TRY
-MEA,cash_forecasts,currency,WHITESPACE_PADDING,80,TRY  ,TRY
-MEA,cash_forecasts,entity_id,ID_CASE_VARIANT,47,ent020,ENT020
-MEA,cash_forecasts,entity_id,WHITESPACE_PADDING,55,\xa0ENT020,ENT020
-MEA,cash_forecasts,forecast_amount_local,CURRENCY_CODE_IN_AMOUNT,35,"TRY 82,750,627.68",82750627.68
-MEA,cash_forecasts,forecast_amount_local,NEGATIVE_IN_PARENTHESES,835,"(49,532,325.13)",-49532325.13
-MEA,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,712,"(49,532,325.13)",-49532325.13
-MEA,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,56,"-9,788,728.54\t",-9788728.54
-MEA,cash_forecasts,forecast_id,ID_CASE_VARIANT,50,fc-ent020-20260720-5-a,FC-ENT020-20260720-5-A
-MEA,cash_forecasts,forecast_id,WHITESPACE_PADDING,76,  FC-ENT020-20260727-1-L,FC-ENT020-20260727-1-L
-MEA,cash_forecasts,generated_at_utc,TIMESTAMP_REGIONAL_FORMAT,1482,18/09/2026 06:15:00,2026-09-18T06:15:00
-MEA,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,53,\xa018/09/2026 06:15:00,2026-09-18T06:15:00
-MEA,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,101,aGENT ENSEMBLE,Agent ensemble
-MEA,cash_forecasts,model_version,WHITESPACE_PADDING,72,Agent ensemble  ,Agent ensemble
-MEA,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,114,spreadsheet upload,Spreadsheet upload
-MEA,cash_forecasts,source_mix,WHITESPACE_PADDING,73, Spreadsheet upload,Spreadsheet upload
-MEA,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,1480,20/07/2026,2026-07-20
-MEA,cash_forecasts,week_start,WHITESPACE_PADDING,60,10/08/2026\xa0,2026-08-10
+MEA,cash_forecasts,*,EXACT_DUPLICATE_ROW,21,,
+MEA,cash_forecasts,actual_amount_local,CURRENCY_CODE_IN_AMOUNT,134,"TRY 120,295,523.82",120295523.82
+MEA,cash_forecasts,actual_amount_local,NEGATIVE_IN_PARENTHESES,2999,"(66,330,096.57)",-66330096.57
+MEA,cash_forecasts,actual_amount_local,NULL_TOKEN,488,N/A,
+MEA,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,2491,"(66,330,096.57)",-66330096.57
+MEA,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,266,-13103427.35 ,-13103427.35
+MEA,cash_forecasts,category,DOMAIN_CASE_VARIANT,397,CUSTOMER RECEIPTS,Customer receipts
+MEA,cash_forecasts,category,WHITESPACE_PADDING,286,Payroll ,Payroll
+MEA,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.55
+MEA,cash_forecasts,confidence,WHITESPACE_PADDING,300,  0.55,0.55
+MEA,cash_forecasts,currency,ID_CASE_VARIANT,214,try,TRY
+MEA,cash_forecasts,currency,WHITESPACE_PADDING,313,TRY\t,TRY
+MEA,cash_forecasts,entity_id,ID_CASE_VARIANT,235,ent020,ENT020
+MEA,cash_forecasts,entity_id,WHITESPACE_PADDING,276,  ENT020,ENT020
+MEA,cash_forecasts,forecast_amount_local,CURRENCY_CODE_IN_AMOUNT,136,"TRY 151,589,265.25",151589265.25
+MEA,cash_forecasts,forecast_amount_local,NEGATIVE_IN_PARENTHESES,3369,(103624717.76),-103624717.76
+MEA,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,2802,"35,725,810.13",35725810.13
+MEA,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,291,\xa0(97178449.38),-97178449.38
+MEA,cash_forecasts,forecast_id,ID_CASE_VARIANT,224,fc-ent020-20240916-1-l,FC-ENT020-20240916-1-L
+MEA,cash_forecasts,forecast_id,WHITESPACE_PADDING,268,FC-ENT020-20241118-1-L  ,FC-ENT020-20241118-1-L
+MEA,cash_forecasts,forecast_origin_date,DATE_REGIONAL_FORMAT,6018,09/09/2024,2024-09-09
+MEA,cash_forecasts,forecast_origin_date,WHITESPACE_PADDING,283,  30/09/2024,2024-09-30
+MEA,cash_forecasts,generated_at_utc,TIMESTAMP_REGIONAL_FORMAT,5979,18/09/2026 06:15:00,2026-09-18T06:15:00
+MEA,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,307,18/09/2026 06:15:00\t,2026-09-18T06:15:00
+MEA,cash_forecasts,horizon_week,WHITESPACE_PADDING,229,1\xa0,1
+MEA,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,397,LEGACY SPREADSHEET,Legacy spreadsheet
+MEA,cash_forecasts,model_version,WHITESPACE_PADDING,281,Legacy spreadsheet  ,Legacy spreadsheet
+MEA,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,436,SPREADSHEET UPLOAD,Spreadsheet upload
+MEA,cash_forecasts,source_mix,WHITESPACE_PADDING,280,Spreadsheet upload  ,Spreadsheet upload
+MEA,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,5970,16/09/2024,2024-09-16
+MEA,cash_forecasts,week_start,WHITESPACE_PADDING,263,\xa023/09/2024,2024-09-23
 MEA,covenants,covenant_id,WHITESPACE_PADDING,1,COV-011  ,COV-011
 MEA,covenants,evidence_reference,WHITESPACE_PADDING,1,CALC-COV-008\t,CALC-COV-008
 MEA,covenants,facility_id,WHITESPACE_PADDING,1,  FAC-003,FAC-003

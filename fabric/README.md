@@ -19,13 +19,18 @@ flowchart LR
     ORCH["pl_treasury_medallion_orchestrator"]
   end
   subgraph AU["Treasury-Gold-PoV"]
-    ML["nb_cash_forecast_ml<br/>monthly train / daily score"] --> GL[("lh_treasury_gold<br/>agent-ready data products")]
+    HIST["104 weeks of reconciled history"] --> ML["nb_cash_forecast_ml<br/>monthly train / daily model reuse<br/>recursive 13-week backtest"]
+    ML --> MODEL[("Versioned model artifact<br/>and model registry")]
+    ML --> GL[("lh_treasury_gold<br/>lower / central / upper forecast<br/>accuracy, drivers and agent-ready products")]
     NB3["nb_gold_products"] --> GL
     GL --> WH[("wh_treasury_gold<br/>treasury schema views")]
+    WH --> DL["Direct Lake semantic model"]
+    DL --> BI["Power BI and Treasurer portal"]
+    WH --> AG["Cash Forecast Agent<br/>explanation and review only"]
   end
   BT --> NB2
   NB2 --> NB4
-  NB4 -->|gate passed| ML
+  NB4 -->|gate passed| HIST
   ML --> NB3
   NB2 -.->|DQ metrics| GT
 ```

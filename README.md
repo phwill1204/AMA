@@ -41,9 +41,13 @@ flowchart LR
     S["ERP, banks, TMS, market data"] --> B["Fabric Bronze"]
     B --> SV["Silver - cleansed and quarantine"]
     SV --> R{"Reconciliation gate"}
-    R -->|pass| G["Gold data products"]
+    R -->|pass| ML["Fabric Cash Forecast ML<br/>monthly train / daily model reuse<br/>recursive 13-week backtest"]
+    ML --> MA[("Versioned model artifact<br/>and model registry")]
+    ML --> G["Gold data products<br/>lower / central / upper forecast"]
     G --> A["Foundry treasury agents"]
+    G --> BI["Warehouse / Direct Lake / Power BI / portal"]
     K["Policy and regulation in AI Search"] --> A
+    A -.->|"explains evidence; does not calculate forecast"| BI
     A --> P["Typed proposal"]
     P --> D["Deterministic policy engine"]
     D --> H{"Approval needed"}

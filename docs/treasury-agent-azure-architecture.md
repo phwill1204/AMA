@@ -18,11 +18,15 @@ Microsoft Fabric is the analytical system of insight. Azure SQL Database is the 
 ```mermaid
 flowchart LR
     S["ERP / AR / AP / payroll / banks / market data / TMS"] --> I["Fabric Data Factory and governed ingestion"]
-    I --> O["OneLake Bronze / Silver / Gold"]
-    O --> M["Forecasting and treasury models"]
-    M --> A["Foundry treasury agents"]
-    O --> A
+    I --> O["OneLake Bronze / Silver"]
+    O --> RG{"Reconciliation gate"}
+    RG --> M["Fabric Cash Forecast ML<br/>104-week history · monthly train · daily reuse<br/>recursive 13-week backtest"]
+    M --> MR[("Versioned model artifact and registry")]
+    M --> GD["Gold lower / central / upper forecast"]
+    GD --> DL["Warehouse / Direct Lake / Power BI / portal"]
+    GD --> A
     K["Policies / mandates / regulation in AI Search"] --> A
+    A -.->|"explains forecast evidence only"| DL
     A --> P["Structured proposal API"]
     P --> D["Deterministic policy engine"]
     D --> X[("Azure SQL workflow ledger")]
@@ -53,7 +57,7 @@ The solid path is the **batch medallion**, which is authoritative for statement-
 
 | Plane | Responsibilities | Principal components | Must not do |
 |---|---|---|---|
-| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views. The batch medallion is authoritative; the real-time path publishes provisional intraday position and freshness | Fabric Data Factory, OneLake Lakehouse, Warehouse, Data Science/MLflow, semantic models, Power BI; Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) | Own approval state or execute trades; present provisional intraday figures as reconciled |
+| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views. The batch medallion is authoritative; the real-time path publishes provisional intraday position and freshness | Fabric Data Factory, OneLake Lakehouse, Warehouse, Spark ML/Data Science, versioned model artifacts, semantic models, Power BI; Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) | Own approval state or execute trades; present provisional intraday figures as reconciled |
 | Agent intelligence | Interpret evidence, explain exceptions, retrieve policy, draft proposals and reports | Microsoft Foundry projects and models, Azure AI Search | Change policy, approve a request, write authoritative workflow state or access bank endpoints |
 | Treasurer experience | Present liquidity, forecasts, proposals and evidence; capture approve/reject decisions from named users | Treasurer portal (custom web front end on Container Apps, built from the wireframes), embedded Power BI, Teams/Outlook notifications | Hold approval state, apply policy or call execution services directly (all actions go through the Control API) |
 | Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps (Control API, policy engine, workflow router, adapters), Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |

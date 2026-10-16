@@ -171,6 +171,12 @@ textarea { width: 100%; min-height: 56px; resize: vertical; }
 .result-title { margin: 14px 0 7px; font-size: 13px; }
 .technical { border-top: 1px solid var(--border); padding-top: 9px; }
 .technical summary { font-size: 12px; color: var(--muted); font-weight: 600; }
+.model-performance { margin-bottom: 18px; padding-top: 16px; }
+.model-performance > summary { color: var(--text); font-size: 15px; cursor: pointer; }
+.model-performance > summary span { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: 8px; }
+.model-performance[open] > summary { margin-bottom: 12px; }
+.model-performance .grid { margin-top: 14px; }
+.model-performance .model-grid { margin-bottom: 0; }
 .chat { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
 .msg { border-radius: 12px; padding: 10px 14px; max-width: 80%; white-space: pre-wrap; }
 .msg.agentmsg { background: #f1f5f9; border: 1px solid var(--border); }

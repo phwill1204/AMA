@@ -41,9 +41,13 @@ flowchart LR
     S["ERP, banks, TMS, market data"] --> B["Fabric Bronze"]
     B --> SV["Silver - cleansed and quarantine"]
     SV --> R{"Reconciliation gate"}
-    R -->|pass| G["Gold data products"]
+    R -->|pass| ML["Fabric Cash Forecast ML<br/>monthly train / daily model reuse<br/>recursive 13-week backtest"]
+    ML --> MA[("Versioned model artifact<br/>and model registry")]
+    ML --> G["Gold data products<br/>lower / central / upper forecast"]
     G --> A["Foundry treasury agents"]
+    G --> BI["Warehouse / Direct Lake / Power BI / portal"]
     K["Policy and regulation in AI Search"] --> A
+    A -.->|"explains evidence; does not calculate forecast"| BI
     A --> P["Typed proposal"]
     P --> D["Deterministic policy engine"]
     D --> H{"Approval needed"}
@@ -92,7 +96,7 @@ A Fabric medallion architecture turns source data into agent-ready data products
 | **Bronze** | Raw source payloads, as received, in date-stamped landing folders with lineage columns |
 | **Silver** | Typed, de-duplicated canonical treasury model. Rows that fail data-quality rules are quarantined, not deleted |
 | **Governance** | Reconciliation against group control totals. Gold publishes only if it passes ([ADR 0002](docs/decisions/0002-fabric-medallion-with-reconciliation-gate.md)) |
-| **Gold** | 12 data products, including daily liquidity, the 13-week cash forecast, net FX exposure, hedge coverage, covenant headroom and fee variance. A warehouse exposes them as `treasury.*` views |
+| **Gold** | Agent-ready products including daily liquidity, the governed 13-week Fabric ML cash forecast and backtest evidence, net FX exposure, hedge coverage, covenant headroom and fee variance. A warehouse exposes them as `treasury.*` views |
 
 ### How a treasury cycle works
 

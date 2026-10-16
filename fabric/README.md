@@ -19,12 +19,19 @@ flowchart LR
     ORCH["pl_treasury_medallion_orchestrator"]
   end
   subgraph AU["Treasury-Gold-PoV"]
-    NB3["nb_gold_products"] --> GL[("lh_treasury_gold<br/>12 data products")]
+    HIST["104 weeks of reconciled history"] --> ML["nb_cash_forecast_ml<br/>monthly train / daily model reuse<br/>recursive 13-week backtest"]
+    ML --> MODEL[("Versioned model artifact<br/>and model registry")]
+    ML --> GL[("lh_treasury_gold<br/>lower / central / upper forecast<br/>accuracy, drivers and agent-ready products")]
+    NB3["nb_gold_products"] --> GL
     GL --> WH[("wh_treasury_gold<br/>treasury schema views")]
+    WH --> DL["Direct Lake semantic model"]
+    DL --> BI["Power BI and Treasurer portal"]
+    WH --> AG["Cash Forecast Agent<br/>explanation and review only"]
   end
   BT --> NB2
   NB2 --> NB4
-  NB4 -->|gate passed| NB3
+  NB4 -->|gate passed| HIST
+  ML --> NB3
   NB2 -.->|DQ metrics| GT
 ```
 
@@ -35,7 +42,7 @@ flowchart LR
 | Bronze | `lh_treasury_bronze`, `nb_bronze_ingest`, `pl_bronze_ingest` | Each region's CSVs are loaded **as received**, as all-string, append-only `bronze_{table}` Delta tables with no trimming or typing. The delimiter and encoding come from the landing `manifest.json`. Each row gets `_source_region`, `_source_file`, `_load_date`, `_batch_id`, `_ingested_at_utc` and `_row_hash`. Row counts are checked against the manifest and logged in `bronze_ingestion_log`. |
 | Silver | `lh_treasury_silver`, `nb_silver_transform`, `pl_silver_transform` | Reads the latest batch per region and applies the cleansing contract in [`config/silver_cleansing_rules.json`](config/silver_cleansing_rules.json), which the deployer injects into the notebook. The contract covers: collapsing whitespace, line breaks and null tokens; upper-casing IDs and currencies; mapping coded values and Y/N synonyms to canonical domains; normalising locale numbers (decimal comma, thousands separators, trailing-minus and parenthesised negatives, currency codes, scientific notation); parsing regional dates and timestamps (offsets converted to UTC); and applying the column contract. Re-extracted duplicates are removed (`EXACT_DUPLICATE_REMOVED`). Master data is published first, so orphan references fail `REFERENTIAL_INTEGRITY`. Hard failures go to `silver_quarantine`. Soft rules are flagged in the `dq_warnings` column. Rule metrics go to Governance `dq_rule_results`. |
 | Governance | `lh_treasury_governance`, `nb_governance_reconciliation` | **Quality gate:** Silver rows plus quarantined rows must equal the Group_Wide control totals. When the reference CSVs are present, SEK amounts are also checked. Results go to `recon_results` and `pipeline_run_audit`. The run fails before Gold if any check fails. |
-| Gold | `lh_treasury_gold`, `wh_treasury_gold`, `nb_gold_products`, `pl_gold_publish` | Publishes the agent-ready products. Once data exists, the Warehouse serves them as `treasury.*` views ([`sql/wh_treasury_gold_views.sql`](sql/wh_treasury_gold_views.sql)). |
+| Gold | `lh_treasury_gold`, `wh_treasury_gold`, `nb_cash_forecast_ml`, `nb_gold_products`, `pl_gold_publish` | Trains or reuses the approved cash model, scores the 13-week horizon, then publishes the remaining agent-ready products. Once data exists, the Warehouse serves them as `treasury.*` views ([`sql/wh_treasury_gold_views.sql`](sql/wh_treasury_gold_views.sql)). |
 
 ## Data-quality rules (tied to the demo scenarios)
 
@@ -54,7 +61,12 @@ flowchart LR
 - **Liquidity:**
   - `fact_liquidity_daily`
   - `liquidity_position_entity`: cash, plus expected AR (excluding disputes), minus AP due within the horizon, compared with the minimum buffer, with a confidence flag when a feed is stale.
-- **Forecasting:** `fact_cash_forecast_accuracy` and `agg_forecast_model_accuracy`, giving WAPE, MAPE and bias for the legacy and agent models.
+- **Forecasting:**
+  - `fact_cash_forecast_13_week`: approved Fabric ML central, lower and upper estimates by location, category and week.
+  - `fact_cash_forecast_accuracy` and `agg_forecast_model_accuracy`: recursive 13-week backtest evidence, with
+    SEK-normalised WAPE, MAPE and bias for the legacy spreadsheet and Fabric ML.
+  - `cash_forecast_model_registry` and `cash_forecast_model_driver`: active model artifact, training cutoff, performance
+    and global feature importance.
 - **Risk:** `fx_hedge_coverage`, measured against the POL-FX-001/002 band, and `counterparty_exposure`, measured against the bank limit and POL-CP-001.
 - **Controls:** `covenant_headroom`, `bank_fee_exceptions`, `guarantee_expiry` and `emir_submission_status` (T+1).
 
@@ -63,7 +75,7 @@ Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
 ## Running it
 
 1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count. After verifying every file, it writes one `Files/landing/_control/upload_complete_<UTC>.json`, which fires the Activator `act_treasury_bronze_landing` ([activator/README.md](activator/README.md)).
-2. `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV then runs automatically from the Activator. Regions are processed sequentially to suit F2. To run it by hand, or to catch up after data landed while F2 was paused, use `python scripts\refresh_gold.py [--resume]`: it runs or joins the orchestrator, then verifies the Gold views. `upload_raw_landing.py --refresh` chains both steps. For each end-to-end test, `python scripts\land_daily_batch.py` generates a fresh dated batch (`Files/landing/{region}/{as_of}/`) and runs this whole flow. Bronze picks the latest load-date folder, Silver keeps the latest batch per region, and Gold's `as_of_date` becomes the new date.
+2. `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV then runs automatically from the Activator. Regions are processed sequentially to suit F2. After reconciliation succeeds, `nb_cash_forecast_ml` scores 13 weeks and retrains only when the active model is at least 28 days behind the latest actual (or is missing/unloadable); `nb_gold_products` then publishes the remaining products. To run it by hand, or to catch up after data landed while F2 was paused, use `python scripts\refresh_gold.py [--resume]`: it runs or joins the orchestrator, then verifies the Gold views. `upload_raw_landing.py --refresh` chains both steps. For each end-to-end test, `python scripts\land_daily_batch.py` generates a fresh dated batch (`Files/landing/{region}/{as_of}/`) and runs this whole flow. Bronze picks the latest load-date folder, Silver keeps the latest batch per region, and Gold's `as_of_date` becomes the new date.
 3. `python scripts\apply_gold_warehouse_views.py` applies `sql/wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks the row counts. Only needed when the view SQL changes (`refresh_gold.py --views`). New Gold rows appear in the existing views without it.
 4. `python scripts\deploy_fabric_semantic_layer.py` deploys the Direct Lake semantic model `sm_treasury_gold` and the report `rpt_treasury_control_tower` (pages: Liquidity, FX and counterparty, Controls, Forecast accuracy).
 5. `python scripts\deploy_fabric_reporting.py --viewer <upn> ...` publishes the report-only workspace that the portal embeds (see below).

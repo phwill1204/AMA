@@ -1,6 +1,6 @@
 {
   "properties": {
-    "description": "End-to-end medallion run: Bronze (per region) -> Silver -> reconciliation gate -> Gold. No schedule; run on demand.",
+    "description": "End-to-end medallion run: Bronze -> Silver -> reconciliation gate -> cash-forecast ML -> Gold. No schedule; run on demand.",
     "activities": [
       {
         "name": "For each region",
@@ -127,11 +127,50 @@
         }
       },
       {
-        "name": "Gold publish",
+        "name": "Cash forecast ML",
         "type": "TridentNotebook",
         "dependsOn": [
           {
             "activity": "Reconcile to group controls",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "__NB_CASH_FORECAST_ML_ID__",
+          "workspaceId": "__GOLD_WORKSPACE_ID__",
+          "parameters": {
+            "silver_run_id": {
+              "value": {
+                "value": "@activity('Silver transform').output.result.exitValue",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "as_of_date": {
+              "value": {
+                "value": "@pipeline().parameters.as_of_date",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "Gold publish",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "Cash forecast ML",
             "dependencyConditions": [
               "Succeeded"
             ]

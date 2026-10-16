@@ -703,38 +703,104 @@ const pages = {
   },
 
   async "cash-forecast"(main) {
-    const [acc, weekly, liq] = await Promise.all([gold("agg_forecast_model_accuracy"), view("forecast-accuracy-weekly"), gold("liquidity_position_entity")]);
+    const [acc, weekly, liq, future] = await Promise.all([
+      gold("agg_forecast_model_accuracy"), view("forecast-accuracy-weekly"),
+      gold("liquidity_position_entity"), view("forecast-13-week-group"),
+    ]);
     const models = Object.entries(groupBy(acc.rows, "model_version")).map(([m, rows]) => ({
       m, obs: sum(rows, "observations"), wape: sum(rows, (r) => r.wape * r.observations) / (sum(rows, "observations") || 1), bias: sum(rows, (r) => r.bias * r.observations) / (sum(rows, "observations") || 1),
     })).sort((a, b) => a.wape - b.wape);
     const best = models[0] || { m: "–", wape: 0, bias: 0 };
-    const reduced = liq.rows.filter((r) => !is(r.data_confidence, /^high/i));
+    const locations = liq.rows.slice().sort((a, b) => a.headroom_to_buffer_sek - b.headroom_to_buffer_sek);
+    const shortfalls = locations.filter((r) => Number(r.headroom_to_buffer_sek) < 0);
+    const watch = locations.filter((r) => is(r.liquidity_status, /watch/i));
+    const reduced = locations.filter((r) => !is(r.data_confidence, /^high/i));
+    const fundingGap = -sum(shortfalls, "headroom_to_buffer_sek");
+    const availableSurplus = sum(locations.filter((r) => Number(r.headroom_to_buffer_sek) > 0), "headroom_to_buffer_sek");
+    const disputedReceipts = sum(locations, "ar_disputed_sek");
+    const openingCash = sum(locations, "cash_sek");
+    let centralCash = openingCash; let lowerCash = openingCash; let upperCash = openingCash;
+    const forecastPoints = future.rows.slice().sort((a, b) => a.horizon_week - b.horizon_week).map((r) => {
+      centralCash += Number(r.forecast_amount_sek);
+      lowerCash += Number(r.forecast_lower_sek);
+      upperCash += Number(r.forecast_upper_sek);
+      return { ...r, centralCash, lowerCash, upperCash };
+    });
+    const finalCash = forecastPoints.at(-1)?.centralCash ?? sum(locations, "projected_cash_sek");
+    const f0 = forecastPoints[0]?.week_start;
+    const horizonChart = forecastPoints.length ? lineChart({
+      series: [
+        { cls: "c0", dot: true, points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.centralCash]) },
+        { cls: "c2", points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.lowerCash]) },
+        { cls: "c3", points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.upperCash]) },
+      ],
+      xTicks: [forecastPoints[0], forecastPoints[Math.floor(forecastPoints.length / 2)], forecastPoints.at(-1)]
+        .map((r) => ({ x: daysBetween(f0, r.week_start), label: day(r.week_start) })),
+      yFmt: short,
+    }) + legend([
+      { cls: "c0", label: "Most likely" }, { cls: "c2", label: "Lower estimate" }, { cls: "c3", label: "Upper estimate" },
+    ]) : `<div class="empty">The 13-week machine-learning forecast has not been published.</div>`;
     const byModel = groupBy(weekly.rows, "model_version");
     const t0 = weekly.rows.length ? weekly.rows.map((r) => r.week_start).sort()[0] : null;
     const names = Object.keys(byModel).sort();
     const weeks = [...new Set(weekly.rows.map((r) => day(r.week_start)))].sort();
-    const chart = lineChart({
+    const modelChart = lineChart({
       series: names.map((m, i) => ({ cls: `c${i % 6}`, dot: true, points: byModel[m].map((r) => [daysBetween(t0, r.week_start), Number(r.mape)]).sort((a, b) => a[0] - b[0]) })),
       xTicks: weeks.length ? [weeks[0], weeks[Math.floor(weeks.length / 2)], weeks.at(-1)].map((w) => ({ x: daysBetween(t0, w), label: w })) : [],
       yFmt: (v) => pct(v, 0),
     }) + legend(names.map((m, i) => ({ cls: `c${i % 6}`, label: m })));
-    main.innerHTML = `${agentHeader("cash-forecast", liq.watermark, "Explains forecast variance and accuracy, and flags entities whose evidence cannot support hedge accounting")}
+    const outlookChart = hbarChart(locations.slice(0, 12).map((r) => ({
+      label: String(r.legal_name).replace(/^Valeron\s+/, "").replace(/\s+Ltd$/, ""),
+      value: Number(r.headroom_to_buffer_sek),
+    })), { caption: "Amount above or below each location's required minimum cash balance. Locations needing the most support appear first." });
+    const priorities = [
+      shortfalls.length
+        ? `<div class="note bad"><b>Fund ${shortfalls.length} location${shortfalls.length === 1 ? "" : "s"}:</b> ${sek(fundingGap)} is needed to restore minimum cash balances. The group has ${sek(availableSurplus)} above minimum balances elsewhere for treasury to assess.</div>`
+        : `<div class="note"><b>No immediate funding gap:</b> all locations are projected to remain above their minimum cash balance.</div>`,
+      watch.length
+        ? `<div class="note warn"><b>Monitor ${watch.length} location${watch.length === 1 ? "" : "s"}:</b> projected cash remains above the minimum, but with limited room for an adverse change.</div>`
+        : "",
+      reduced.length
+        ? `<div class="note warn"><b>Validate ${reduced.length} location${reduced.length === 1 ? "" : "s"}:</b> stale bank information reduces confidence in the cash outlook.</div>`
+        : `<div class="note"><b>Bank information is current:</b> no location has reduced confidence because of a stale bank feed.</div>`,
+      disputedReceipts
+        ? `<div class="note warn"><b>Challenge disputed receipts:</b> ${sek(disputedReceipts)} of customer invoices are disputed and are not included in expected cash receipts.</div>`
+        : "",
+    ].filter(Boolean).join("");
+    main.innerHTML = `${agentHeader("cash-forecast", liq.watermark, "Shows where cash may fall below the required minimum, why it is happening and what treasury should review")}
       <div class="grid g4">
-        ${kpi("Forecast accuracy", pct(1 - best.wape), `best model ${esc(best.m)} (1 − WAPE)`, "neutral")}
-        ${kpi("Forecast bias", pct(best.bias), best.bias > 0 ? "over-forecasting" : "under-forecasting", Math.abs(best.bias) > 0.05 ? "warn" : "")}
-        ${kpi("Models compared", String(models.length), `${num(sum(models, "obs"))} observations`, "neutral")}
-        ${kpi("Reduced-confidence entities", String(reduced.length), "stale bank feeds lower confidence", reduced.length ? "warn" : "")}
+        ${kpi("Projected group cash", sek(finalCash), forecastPoints.length ? "at the end of the 13-week forecast" : `over the next ${num(locations[0]?.horizon_days)} days`, "neutral")}
+        ${kpi("Funding needed", sek(fundingGap), `${shortfalls.length} location${shortfalls.length === 1 ? "" : "s"} below minimum cash`, fundingGap ? "bad" : "")}
+        ${kpi("Available group surplus", sek(availableSurplus), "cash above minimum balances", "neutral")}
+        ${kpi("Customer receipts disputed", sek(disputedReceipts), "excluded from expected receipts", disputedReceipts ? "warn" : "")}
       </div>
+      ${card("13-week group cash outlook", horizonChart, forecastPoints.length ? `Approved ${esc(forecastPoints[0].model_version)} forecast; the outer lines show the range seen in backtesting.` : "")}
       <div class="grid g21">
-        ${card("Weekly forecast error (MAPE) by model", chart, aiTag())}
-        ${card("Accuracy by model and category", table(acc.rows.slice().sort((a, b) => a.wape - b.wape), [{ key: "model_version", label: "Model" }, { key: "category" }, { key: "wape", label: "WAPE", num: 1, fmt: (v) => pct(v) }, { key: "bias", num: 1, fmt: (v) => pct(v) }]))}
+        ${card("Cash above or below the required minimum", outlookChart)}
+        ${card("What treasury should review", priorities)}
       </div>
-      ${card("Entity projection and data confidence", table(liq.rows.slice().sort((a, b) => a.headroom_to_buffer_sek - b.headroom_to_buffer_sek), [
-        { key: "legal_name", label: "Entity" }, { key: "region" },
-        { key: "cash_sek", label: "Cash", num: 1, fmt: short }, { key: "ar_expected_sek", label: "AR expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "AR disputed", num: 1, fmt: short },
-        { key: "ap_due_sek", label: "AP due", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected", num: 1, fmt: short },
-        { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Confidence", fmt: (v) => badge(v) },
+      ${card("Location cash outlook", table(locations, [
+        { key: "legal_name", label: "Location" }, { key: "region" },
+        { key: "cash_sek", label: "Cash Balance", num: 1, fmt: short }, { key: "ar_expected_sek", label: "Account Receivable Expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "Account Receivable Disputed", num: 1, fmt: short },
+        { key: "ap_due_sek", label: "Account Payable", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected Cash Remaining", num: 1, fmt: short },
+        { key: "minimum_buffer_sek", label: "Minimum Cash Required", num: 1, fmt: short },
+        { key: "headroom_to_buffer_sek", label: "Above / (Below) Minimum", num: 1, fmt: (v) => sek(v, true).replace("SEK ", "") },
+        { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Forecast Reliability", fmt: (v) => badge(v) },
       ]), "", "spaced")}
+      <details class="card technical model-performance">
+        <summary>Forecast method performance <span>For forecasting and platform owners</span></summary>
+        <p class="muted">These measures monitor how the forecasting methods perform. They support model oversight but do not change the treasury cash outlook above.</p>
+        <div class="grid g4">
+          ${kpi("Forecast reliability", pct(1 - best.wape), `best-performing method: ${esc(best.m)}`, "neutral")}
+          ${kpi("Forecast tendency", pct(Math.abs(best.bias)), best.bias > 0 ? "typically forecasts too high" : "typically forecasts too low", Math.abs(best.bias) > 0.05 ? "warn" : "")}
+          ${kpi("Methods compared", String(models.length), `${num(sum(models, "obs"))} past results tested`, "neutral")}
+          ${kpi("Locations needing data review", String(reduced.length), "stale bank information lowers reliability", reduced.length ? "warn" : "")}
+        </div>
+        <div class="grid g21 model-grid">
+          ${card("How forecast reliability is changing", modelChart, aiTag())}
+          ${card("Performance by method and cash-flow type", table(acc.rows.slice().sort((a, b) => a.wape - b.wape), [{ key: "model_version", label: "Method" }, { key: "category", label: "Cash-flow type" }, { key: "wape", label: "Average error", num: 1, fmt: (v) => pct(v) }, { key: "bias", label: "Tendency", num: 1, fmt: (v) => pct(v) }]))}
+        </div>
+      </details>
       ${agentFooter("cash-forecast")}`;
     await wireAgent(main, "cash-forecast");
   },

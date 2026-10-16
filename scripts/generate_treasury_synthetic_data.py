@@ -331,38 +331,85 @@ def build() -> dict[str, list[dict]]:
     tables["ar_open_items"] = ar_items
     tables["ap_open_items"] = ap_items
 
+    # Preserve the established generator's downstream random sequence so extending forecast history does not rewrite
+    # unrelated synthetic tables. Forecast data has its own deterministic stream.
+    original_forecast_start = monday(AS_OF) - timedelta(weeks=8)
+    for _entity in entities:
+        for original_week_index in range(21):
+            original_week = original_forecast_start + timedelta(weeks=original_week_index)
+            for _category in range(5):
+                rng.uniform(0.82, 1.18)
+                for _model in (range(2) if original_week < monday(AS_OF) else range(1)):
+                    rng.gauss(0, 0.45 if _model == 0 else 0.075)
+    forecast_rng = random.Random(seed_for(AS_OF) ^ 0xCA5F0EC4)
     forecast = []
     categories = ["Customer receipts", "Supplier payments", "Payroll", "Tax", "Other operating"]
-    start_week = monday(AS_OF) - timedelta(weeks=8)
-    for entity in entities:
+    category_factors = {
+        "Customer receipts": 0.88, "Supplier payments": 0.48,
+        "Payroll": 0.19, "Tax": 0.07, "Other operating": 0.09,
+    }
+    historical_weeks = 104
+    forecast_weeks = 13
+    forecast_origin = monday(AS_OF)
+    start_week = forecast_origin - timedelta(weeks=historical_weeks)
+    for entity_index, entity in enumerate(entities):
         rate = rate_map[entity["functional_currency"]]
         entity_size = entity["annual_revenue_sek_m"] * 1_000_000 / 52 / rate
-        for week_index in range(21):
+        for week_index in range(historical_weeks + forecast_weeks):
             week = start_week + timedelta(weeks=week_index)
-            for category in categories:
+            week_of_year = week.isocalendar().week
+            annual_angle = 2 * math.pi * week_of_year / 52
+            trend = 1 + 0.0008 * week_index
+            entity_cycle = 1 + 0.025 * math.sin((week_index + entity_index * 3) * 2 * math.pi / 26)
+            for category_index, category in enumerate(categories):
                 sign = 1 if category == "Customer receipts" else -1
-                category_factor = {
-                    "Customer receipts": 0.88, "Supplier payments": 0.48,
-                    "Payroll": 0.19, "Tax": 0.07, "Other operating": 0.09,
+                if category == "Customer receipts":
+                    seasonality = 1 + 0.10 * math.sin(annual_angle - 0.5)
+                elif category == "Supplier payments":
+                    seasonality = 1 + 0.08 * math.sin(annual_angle - 0.9)
+                elif category == "Payroll":
+                    seasonality = 1.14 if week.month in {3, 6, 9, 12} and (week + timedelta(days=6)).month != week.month else 1
+                elif category == "Tax":
+                    seasonality = 2.1 if week.month in {1, 4, 7, 10} and week.day <= 7 else 0.78
+                else:
+                    seasonality = 1 + 0.05 * math.cos(annual_angle + 0.4)
+
+                expected_abs = entity_size * category_factors[category] * trend * entity_cycle * seasonality
+                is_history = week < forecast_origin
+                shock = (
+                    1.45
+                    if is_history
+                    and entity["entity_id"] in {"ENT017", "ENT020", "ENT027"}
+                    and week >= forecast_origin - timedelta(weeks=2)
+                    else 1
+                )
+                actual = sign * expected_abs * shock * max(0.75, 1 + forecast_rng.gauss(0, 0.035))
+
+                # The spreadsheet comparator is generated from the information available before the week.
+                # It deliberately has the higher manual error described in the case study; it never uses actual.
+                legacy_bias = {
+                    "Customer receipts": 0.03, "Supplier payments": -0.04,
+                    "Payroll": 0.02, "Tax": -0.06, "Other operating": 0.05,
                 }[category]
-                actual = sign * entity_size * category_factor * rng.uniform(0.82, 1.18)
-                for model in (["Legacy spreadsheet", "Agent ensemble"] if week < monday(AS_OF) else ["Agent ensemble"]):
-                    error = rng.gauss(0, 0.45 if model == "Legacy spreadsheet" else 0.075)
-                    if entity["entity_id"] in {"ENT017", "ENT020", "ENT027"} and week >= monday(AS_OF) - timedelta(weeks=1):
-                        error += 0.45
-                    forecast.append({
-                        "forecast_id": f"FC-{entity['entity_id']}-{week:%Y%m%d}-{categories.index(category) + 1}-{model[0]}",
-                        "entity_id": entity["entity_id"],
-                        "week_start": week,
-                        "category": category,
-                        "model_version": model,
-                        "currency": entity["functional_currency"],
-                        "forecast_amount_local": money(actual * (1 + error)),
-                        "actual_amount_local": money(actual) if week < monday(AS_OF) else "",
-                        "confidence": round(0.94 - min(abs(error), 0.50), 2),
-                        "source_mix": "ERP+AR/AP+Bank" if model == "Agent ensemble" else "Spreadsheet upload",
-                        "generated_at_utc": at(6, 15),
-                    })
+                legacy_error = forecast_rng.gauss(legacy_bias, 0.45)
+                legacy_forecast = sign * expected_abs * max(0.1, 1 + legacy_error)
+                horizon_week = 1 if is_history else week_index - historical_weeks + 1
+                origin = week - timedelta(weeks=1) if is_history else forecast_origin
+                forecast.append({
+                    "forecast_id": f"FC-{entity['entity_id']}-{week:%Y%m%d}-{category_index + 1}-L",
+                    "entity_id": entity["entity_id"],
+                    "forecast_origin_date": origin,
+                    "week_start": week,
+                    "horizon_week": horizon_week,
+                    "category": category,
+                    "model_version": "Legacy spreadsheet",
+                    "currency": entity["functional_currency"],
+                    "forecast_amount_local": money(legacy_forecast),
+                    "actual_amount_local": money(actual) if is_history else "",
+                    "confidence": 0.55,
+                    "source_mix": "Spreadsheet upload",
+                    "generated_at_utc": at(6, 15),
+                })
     tables["cash_forecasts"] = forecast
 
     policies = [
@@ -680,7 +727,7 @@ def build() -> dict[str, list[dict]]:
         "bank_transactions": "Recent cash movements for reconciliation and forecasting.",
         "ar_open_items": "Open customer receivables with expected collection signals.",
         "ap_open_items": "Open supplier payables with priority and matching status.",
-        "cash_forecasts": "Historical legacy/agent forecasts plus a 13-week forward view.",
+        "cash_forecasts": "Two years of actual cash-flow history and legacy forecasts plus a 13-week forward comparator.",
         "fx_rates": "Daily synthetic currency-to-SEK rates for all 25 currencies.",
         "fx_exposures": "Forecast and transaction FX exposures to be hedged.",
         "treasury_policy": "Machine-readable hard limits and approval roles.",

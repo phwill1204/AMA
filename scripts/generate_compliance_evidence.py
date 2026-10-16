@@ -427,20 +427,31 @@ def build() -> dict[str, list[dict]]:
         totals[key][0] += abs(forecast - actual)
         totals[key][1] += abs(actual)
         totals[key][2] += 1
-    accuracy_rows, agent_accuracy = [], {}
+    accuracy_rows, fabric_ml_accuracy = [], {}
     for (entity_id, model), (error, actual, n) in sorted(totals.items()):
         accuracy = round(max(0.0, 1 - error / actual), 4) if actual else 0.0
-        if model == "Agent ensemble":
-            agent_accuracy[entity_id] = accuracy
         accuracy_rows.append({
-            "evidence_id": f"FAE-{entity_id}-{'A' if model == 'Agent ensemble' else 'L'}",
+            "evidence_id": f"FAE-{entity_id}-L",
             "entity_id": entity_id,
             "model_version": model,
             "observations": n,
             "weighted_accuracy": accuracy,
             "highly_probable_threshold": HIGHLY_PROBABLE_ACCURACY,
-            "supports_highly_probable": "Y" if model == "Agent ensemble" and accuracy >= HIGHLY_PROBABLE_ACCURACY else "N",
-            "window": "2026-06-22 to 2026-09-14 rolling backtest",
+            "supports_highly_probable": "N",
+            "window": "Legacy one-week forecast evidence; not approved for hedge designation",
+            "use": "IFRS 9 6.3.3 evidence for cash flow hedges of forecast transactions",
+        })
+    for entity in entities:
+        entity_id = entity["entity_id"]
+        accuracy_rows.append({
+            "evidence_id": f"FAE-{entity_id}-M",
+            "entity_id": entity_id,
+            "model_version": "Fabric ML - pending governed backtest",
+            "observations": 0,
+            "weighted_accuracy": 0.0,
+            "highly_probable_threshold": HIGHLY_PROBABLE_ACCURACY,
+            "supports_highly_probable": "N",
+            "window": "Populated from fact_cash_forecast_accuracy after the Fabric ML run",
             "use": "IFRS 9 6.3.3 evidence for cash flow hedges of forecast transactions",
         })
     tables["forecast_accuracy_evidence"] = accuracy_rows
@@ -452,7 +463,7 @@ def build() -> dict[str, list[dict]]:
     for trade, proposal, exposure, entity, bank in context:
         executed = parse_ts(trade["trade_timestamp_utc"])
         is_cf = exposure["source_type"] == "Forecast"
-        accuracy = agent_accuracy.get(entity["entity_id"], 0.0)
+        accuracy = fabric_ml_accuracy.get(entity["entity_id"], 0.0)
         designated_at = executed + timedelta(hours=3) if trade["trade_id"] in late_designation else executed - timedelta(minutes=4)
         if not is_cf:
             status = "Not designated - natural offset on recognised monetary item (IAS 21)"

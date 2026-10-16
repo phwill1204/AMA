@@ -3,7 +3,7 @@
 Creates or updates, idempotently:
   * four workspaces bound to an existing Fabric capacity,
   * Bronze / Silver / Gold / Governance lakehouses and the Gold warehouse,
-  * the four medallion notebooks and four data pipelines,
+  * the medallion notebooks (including cash-forecast ML) and four data pipelines,
   * empty landing/reference folders in OneLake.
 
 It never uploads data, runs a notebook or pipeline, or creates a schedule.
@@ -54,6 +54,7 @@ WAREHOUSE = ("gold", "wh_treasury_gold", "T-SQL serving layer (treasury.* views)
 NOTEBOOKS = {
     "nb_bronze_ingest": "bronze",
     "nb_silver_transform": "silver",
+    "nb_cash_forecast_ml": "gold",
     "nb_gold_products": "gold",
     "nb_governance_reconciliation": "governance",
 }
@@ -294,9 +295,16 @@ def main() -> None:
         sys.exit(f"Capacity {capacity['displayName']} is {capacity.get('state')}; resume it before deploying.")
     print(f"Capacity: {capacity['displayName']} ({capacity['sku']}, {capacity['region']})")
 
-    manifest: dict = {"capacity": {"id": capacity["id"], "name": capacity["displayName"], "sku": capacity["sku"],
-                                   "region": capacity["region"]},
-                      "workspaces": {}, "lakehouses": {}, "warehouses": {}, "notebooks": {}, "pipelines": {}}
+    manifest: dict = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    manifest.update({
+        "capacity": {"id": capacity["id"], "name": capacity["displayName"], "sku": capacity["sku"],
+                     "region": capacity["region"]},
+        "workspaces": {},
+        "lakehouses": {},
+        "warehouses": {},
+        "notebooks": {},
+        "pipelines": {},
+    })
 
     print("\nWorkspaces")
     ws = {}
@@ -343,6 +351,7 @@ def main() -> None:
     values.update({
         "__NB_BRONZE_INGEST_ID__": nb_ids["nb_bronze_ingest"],
         "__NB_SILVER_TRANSFORM_ID__": nb_ids["nb_silver_transform"],
+        "__NB_CASH_FORECAST_ML_ID__": nb_ids["nb_cash_forecast_ml"],
         "__NB_GOLD_PRODUCTS_ID__": nb_ids["nb_gold_products"],
         "__NB_GOVERNANCE_RECON_ID__": nb_ids["nb_governance_reconciliation"],
     })

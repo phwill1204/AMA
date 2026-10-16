@@ -4,6 +4,33 @@
 
 Generated: 2026-09-30
 
+## 0. Per-request agent cost observability (2026-10-16)
+
+### Confirmed scope
+
+- Aggregate model-reported usage across every Responses API call in one agent run.
+- Return input, cached input, uncached input, output and total tokens with the agent response.
+- Estimate request cost from a dated Azure retail price card and fail visibly when a model price is unavailable.
+- Emit one privacy-safe Application Insights event plus token, cost and duration metrics per run.
+- Exclude prompts, completions, entity data, account data and user identifiers from cost telemetry.
+- Update both maintained architecture diagrams and their editable Excalidraw sources.
+
+### Deployment plan
+
+1. Run the repository tests and Python compilation.
+2. Compile and lint `infra/apps.bicep`; validate and preview the existing application deployment with only a new
+   immutable image tag.
+3. Build the current `src` tree through the existing trusted ACR task.
+4. Update the Container Apps to the new image through the existing `infra/apps.bicep` deployment, preserving APIM,
+   networking, identities, role assignments and the GSA allow-list.
+5. Verify the agent-runner revision is healthy, still has `AcrPull` and Application Insights publisher access, and
+   returns a usage envelope on an authenticated agent request.
+6. Query Application Insights for the correlated `TreasuryAgentRequestCost` event.
+
+No database migration, data refresh, resource deletion, RBAC change or Fabric capacity action is required.
+
+---
+
 ## 0. PoV cost-optimisation change (2026-10-14)
 
 ### Confirmed scope
@@ -609,6 +636,13 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 1. Core Validation (CLI, auth, build, validate, what-if) for `infra/data-services.bicep`, `infra/apps.bicep` and `infra/workflows.bicep`
   - [x] 2. Linting
   - [x] 3. Azure Policy Validation
+- [ ] Per-request agent cost observability validation, 2026-10-16
+  - [ ] 1. Core validation: Azure CLI authentication, `infra/apps.bicep` build, subscription validation and what-if
+  - [ ] 2. Bicep lint
+  - [ ] 3. Repository tests and Python compilation
+  - [ ] 4. Azure Policy validation
+  - [ ] 5. Static RBAC review
+  - [ ] 6. Record validation evidence
 
 ### Phase 4: Deployment
 

@@ -44,7 +44,7 @@ All deployments are EU Data Zone Standard in the Sweden Central Foundry account.
 
 ### Expected monthly usage and cost
 
-These are planning estimates for the case-study group, not measurements. They assume 21 business days, 60 entities, 40 banks, 24 non-SEK currencies, about 20 treasury users and about 800 OTC FX trades a month. Replace them with Application Insights telemetry once the pilot runs.
+These are planning estimates for the case-study group, not measurements. They assume 21 business days, 60 entities, 40 banks, 24 non-SEK currencies, about 20 treasury users and about 800 OTC FX trades a month. The agent runner now records model-reported tokens and a versioned retail-cost estimate for every request in Application Insights; pilot measurements should replace this planning table once a representative operating period is available. See the [agent request cost runbook](../runbooks/agent-request-cost-observability.md).
 
 | Agent (model) | Typical monthly work | Model calls | Input / output tokens |
 |---|---|---:|---:|

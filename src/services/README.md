@@ -29,6 +29,11 @@ The migrator job uses the same image with the command `python -m treasury_servic
 | `AGENT_RUNNER_URL` | control_api | The internal FQDN of the agent-runner. |
 | `CONTROL_API_IDENTITY_CLIENT_ID`, `AGENT_GATEWAY_URL` | agent_runner | The agent calls Gold back through the agent APIM using its own identity. |
 | `FOUNDRY_PROJECT_ENDPOINT` | agent_runner | The Foundry project endpoint (network-injected). |
+
+Each agent-run response includes model-reported token usage and a dated retail-cost estimate. The runner also emits
+one privacy-safe `TreasuryAgentRequestCost` event plus token, cost and duration metrics to Application Insights.
+See [`docs/runbooks/agent-request-cost-observability.md`](../../docs/runbooks/agent-request-cost-observability.md)
+for the scope, limitations and KQL queries.
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | all | Optional. Local auth is off, so the managed identity needs the Monitoring Metrics Publisher role. |
 | `MAX_DATA_AGE_HOURS` | control_api, policy_engine | Default `36`. The PoV sets `0` (the check is disabled) because the synthetic Gold data is static. |
 | `REQUIRE_DISTINCT_APPROVER` | control_api | Default `true`. The PoV uses `false` so a single tester can both run and approve. |

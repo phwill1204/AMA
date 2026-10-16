@@ -18,7 +18,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from treasury_services import agent_runner, catalog, control_api, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
+from treasury_services import agent_cost, agent_runner, catalog, control_api, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
 from treasury_services import proposals as contract  # noqa: E402
 from treasury_services.auth import AGENT, APPROVER, VIEWER, Caller, authenticate, caller_from_claims  # noqa: E402
 
@@ -236,6 +236,78 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertEqual(body["provenance"]["requestedByPseudonym"], "USR-0123456789")
         self.assertTrue(result["proposalId"].startswith("ALERT-ABCDEF12-"), result)
         self.assertEqual(send.call_args.kwargs["properties"]["tablesRead"], "covenant_headroom")
+
+    def test_request_usage_accumulates_cached_tokens_and_cost(self):
+        first = mock.Mock(
+            usage=mock.Mock(
+                input_tokens=1_000_000,
+                input_tokens_details=mock.Mock(cached_tokens=250_000),
+                output_tokens=100_000,
+            )
+        )
+        second = {
+            "usage": {
+                "input_tokens": 200_000,
+                "input_tokens_details": {"cached_tokens": 50_000},
+                "output_tokens": 20_000,
+            }
+        }
+        usage = agent_cost.RequestUsage()
+        usage.add_response(first)
+        usage.add_response(second)
+        result = usage.as_dict("gpt-5.4-mini")
+        self.assertEqual(result["modelCalls"], 2)
+        self.assertEqual(result["inputTokens"], 1_200_000)
+        self.assertEqual(result["cachedInputTokens"], 300_000)
+        self.assertEqual(result["uncachedInputTokens"], 900_000)
+        self.assertEqual(result["outputTokens"], 120_000)
+        self.assertEqual(result["totalTokens"], 1_320_000)
+        self.assertEqual(result["estimatedCostUsd"], 1.356)
+        self.assertEqual(result["pricingStatus"], "estimated")
+
+    def test_unknown_model_reports_usage_without_inventing_cost(self):
+        usage = agent_cost.RequestUsage(input_tokens=10, output_tokens=5, model_calls=1)
+        result = usage.as_dict("future-model")
+        self.assertIsNone(result["estimatedCostUsd"])
+        self.assertEqual(result["pricingStatus"], "unavailable")
+
+    def test_run_returns_usage_and_emits_request_cost_event(self):
+        response = mock.Mock(
+            id="response-1",
+            output=[],
+            output_text="No action required.",
+            usage=mock.Mock(
+                input_tokens=10_000,
+                input_tokens_details=mock.Mock(cached_tokens=4_000),
+                output_tokens=1_000,
+            ),
+        )
+        responses = mock.Mock()
+        responses.create.return_value = response
+        openai = mock.Mock(responses=responses)
+        project = mock.Mock()
+        project.get_openai_client.return_value = openai
+        caller = Caller("control-api", "app", frozenset(), "Control API", True)
+
+        with (
+            mock.patch.object(agent_runner, "ensure_agent", return_value="9"),
+            mock.patch.object(agent_runner, "project_client", return_value=project),
+            mock.patch.object(agent_runner.telemetry, "record_agent_request") as record,
+        ):
+            result = agent_runner.run(
+                "cash-forecast",
+                agent_runner.RunRequest(task="Review the forecast.", requestedBy="USR-0123456789"),
+                caller,
+            )
+
+        self.assertEqual(result["usage"]["inputTokens"], 10_000)
+        self.assertEqual(result["usage"]["cachedInputTokens"], 4_000)
+        self.assertEqual(result["usage"]["outputTokens"], 1_000)
+        self.assertEqual(result["usage"]["pricingStatus"], "estimated")
+        event = record.call_args.args[0]
+        self.assertEqual(event["runId"], result["runId"])
+        self.assertEqual(event["status"], "completed")
+        self.assertEqual(event["estimatedCostUsd"], result["usage"]["estimatedCostUsd"])
 
 
 class PolicyEngineTests(unittest.TestCase):

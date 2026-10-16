@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — PoV cost optimisation and Developer APIM cutover completed 2026-10-14
+> **Status:** Deployed — per-request agent cost observability deployed 2026-10-16
 
 Generated: 2026-09-30
 
@@ -636,13 +636,13 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 1. Core Validation (CLI, auth, build, validate, what-if) for `infra/data-services.bicep`, `infra/apps.bicep` and `infra/workflows.bicep`
   - [x] 2. Linting
   - [x] 3. Azure Policy Validation
-- [ ] Per-request agent cost observability validation, 2026-10-16
-  - [ ] 1. Core validation: Azure CLI authentication, `infra/apps.bicep` build, subscription validation and what-if
-  - [ ] 2. Bicep lint
-  - [ ] 3. Repository tests and Python compilation
-  - [ ] 4. Azure Policy validation
-  - [ ] 5. Static RBAC review
-  - [ ] 6. Record validation evidence
+- [x] Per-request agent cost observability validation, 2026-10-16
+  - [x] 1. Core validation: Azure CLI authentication, `infra/apps.bicep` build, subscription validation and what-if
+  - [x] 2. Bicep lint
+  - [x] 3. Repository tests and Python compilation
+  - [x] 4. Azure Policy validation
+  - [x] 5. Static RBAC review
+  - [x] 6. Record validation evidence
 
 ### Phase 4: Deployment
 
@@ -663,6 +663,10 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command | Result | Timestamp |
 |-------|---------|--------|-----------|
+| Agent cost observability core validation | `az account show`; `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` using the latest successful application parameters, the live Developer APIM names/settings and `imageTag=f959df5` | Pass: correct enabled subscription; Bicep lint and build clean; validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-16 15:43 BST |
+| Agent cost observability build | `python -m unittest discover -s tests -q`; `python -m compileall -q src scripts`; `git diff --check` | Pass: 115 tests, Python compilation and whitespace validation | 2026-10-16 15:45 BST |
+| Agent cost observability policy review | `az policy assignment list --disable-scope-strict-match true`; `az policy state summarize` | Pass: the same three Defender/data-protection assignments and no reported non-compliant policies or resources | 2026-10-16 15:44 BST |
+| Agent cost observability static RBAC review | `git diff f959df5^ f959df5 -- infra`; review `infra/apps.bicep` and `modules/app-role-assignments.bicep` | Pass: no infrastructure or role-assignment change. The existing agent identity retains AcrPull and resource-scoped Monitoring Metrics Publisher on Application Insights | 2026-10-16 15:44 BST |
 | Developer APIM recovery core validation | `validate-deployment.ps1` for `foundation.bicep` and `apps.bicep` with the planned PoV parameters | Pass for both: Azure CLI, authentication, Bicep compilation, subscription validation and what-if | 2026-10-14 12:40 BST |
 | Developer APIM recovery resource preview | `az deployment sub what-if ... --result-format ResourceIdOnly --no-pretty-print` for `foundation.bicep` and `apps.bicep` | Pass: foundation 99 Deploy, 17 Ignore, 2 Unsupported; apps 21 Create, 19 Deploy, 112 Ignore, 15 Unsupported; zero Delete changes in both | 2026-10-14 12:40 BST |
 | Developer APIM recovery lint and tests | `az bicep lint` on `foundation.bicep` and `apps.bicep`; `python -m compileall -q src scripts`; `python -m unittest discover -s tests` | Pass: both Bicep entrypoints lint clean, Python compiles, and all 109 tests pass | 2026-10-14 12:40 BST |
@@ -753,6 +757,9 @@ This section must be populated by the `azure-validate` workflow before deploymen
 | Fabric cash-forecast ML deployment | `python scripts\deploy_fabric_medallion.py ...`; `python scripts\land_daily_batch.py`; `python scripts\apply_gold_warehouse_views.py` | Fresh `2026-10-15` batch completed Bronze → Silver → 25/25 reconciliation gate → ML → Gold in 35 minutes. ML trained through `2026-10-05` on 15,599 rows, recursively backtested 3,900 rows and published 3,900 future rows for 13 weeks. Fabric ML WAPE is 8.21% versus 34.92% for the legacy spreadsheet: 26.71 percentage-point accuracy uplift. All 16 Warehouse views match Gold. | 2026-10-15 |
 | Fabric cash-forecast measured cost | Fabric notebook job history for `nb_cash_forecast_ml` | First train, backtest, artifact save and scoring: 4m23s, approximately GBP 0.021 at the public F2 active-hour rate. Model-reuse scoring: 1m25s, approximately GBP 0.0068 if it extends active time and near-zero marginal cost inside the normal Fabric window. | 2026-10-15 |
 | Cash-forecast semantic layer and portal | `python scripts\deploy_fabric_semantic_layer.py`; ACR task `dte`; Container Apps image `treasury-services:cashml2-20261015` | Direct Lake model and report now include the 13-week lower/central/upper SEK forecast and Fabric ML comparison. Portal revision `ca-treasury-portal--0000014` and agent-runner revision `ca-treasury-agent-runner--0000010` deployed; portal and JavaScript return 200, live JavaScript uses `forecast-13-week-group`, and unauthenticated treasury API remains 401. | 2026-10-15 |
+| Agent request cost image build | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=f959df5 -c src`; `az acr task show-run -r crtreasurypovicxcj5t6 --run-id dtf` | Trusted task `dtf` succeeded; image `treasury-services:f959df5`, digest `sha256:74d199587cad0d02b97b044510037b2f7b1a45ee2cf11fc3035e2d619b2efedd` | 2026-10-16 16:15 BST |
+| Agent request cost deployment | `az deployment sub create --name treasury-apps-agent-cost-20261016 --location swedencentral --template-file infra\apps.bicep --parameters @treasury-apps-f959df5.parameters.json` | Succeeded; correlation ID `5ad88967-2a36-4e82-b368-b2a81edb6402`. All nine Container Apps are Running on `treasury-services:f959df5`; agent-runner revision is `ca-treasury-agent-runner--0000011`. Both APIM gateways remain Developer tier with agent External and execution Internal. | 2026-10-16 16:18 BST |
+| Agent request cost live verification | Container App revision/log checks; APIM probes; live role queries; `az monitor log-analytics query` against `AppRequests` | Agent-runner health probes return 200 and 183 post-deployment requests reached Application Insights, latest 15:26 UTC. Unauthenticated `/treasury` returns 401. The agent identity retains resource-scoped AcrPull and Monitoring Metrics Publisher. `/portal/` returns the expected IP-filter 403 from this non-allowlisted runner. An authenticated cost event was not generated because Azure CLI lacks delegated consent for the treasury API; no auth or network control was bypassed, and no Gold-data agent run was started without the mandatory fresh Fabric batch. | 2026-10-16 16:27 BST |
 
 ---
 

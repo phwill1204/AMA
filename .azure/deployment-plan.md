@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — per-request agent cost observability deployed 2026-10-16
+> **Status:** Deployed — portal allow-list reapplied and verified 2026-10-19
 
 Generated: 2026-09-30
 
@@ -643,6 +643,12 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 4. Azure Policy validation
   - [x] 5. Static RBAC review
   - [x] 6. Record validation evidence
+- [x] Portal allow-list reapplication validation, 2026-10-19
+  - [x] 1. Core validation: Azure CLI authentication, Bicep build, subscription validation and what-if
+  - [x] 2. Confirm the five-address allow-list is retained with no resource creation or deletion
+  - [x] 3. Bicep lint
+  - [x] 4. Azure Policy and static RBAC review
+  - [x] 5. Record validation evidence
 
 ### Phase 4: Deployment
 
@@ -663,6 +669,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command | Result | Timestamp |
 |-------|---------|--------|-----------|
+| Portal allow-list reapplication | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` using the successful `treasury-apps-agent-cost-20261016` parameters | Pass: validation `Succeeded`; five approved addresses retained including `5.80.211.152`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:16 BST |
+| Portal allow-list policy/RBAC review | `az policy state summarize`; `git diff -- infra` | Pass: no reported non-compliant policies/resources and no infrastructure or RBAC source change | 2026-10-19 17:17 BST |
 | Agent cost observability core validation | `az account show`; `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` using the latest successful application parameters, the live Developer APIM names/settings and `imageTag=f959df5` | Pass: correct enabled subscription; Bicep lint and build clean; validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-16 15:43 BST |
 | Agent cost observability build | `python -m unittest discover -s tests -q`; `python -m compileall -q src scripts`; `git diff --check` | Pass: 115 tests, Python compilation and whitespace validation | 2026-10-16 15:45 BST |
 | Agent cost observability policy review | `az policy assignment list --disable-scope-strict-match true`; `az policy state summarize` | Pass: the same three Defender/data-protection assignments and no reported non-compliant policies or resources | 2026-10-16 15:44 BST |
@@ -721,6 +729,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Portal allow-list reapplication | `az deployment sub create --name treasury-apps-portal-allowlist-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `ce29ed0f-b9f9-4ab2-8600-52e209e12c42`. The live `/portal` policy contains the private `10.0.0.0/8` range and exactly the five approved public addresses, including `5.80.211.152`. | 2026-10-19 17:19 BST |
+| Portal allow-list post-deployment verification | ARM policy reads; unauthenticated `GET /treasury`; `az apim list`; `az containerapp list`; live `AcrPull` role query | Pass: `/treasury` remains `401`; the Agent and Execution gateways remain Developer tier in External/Internal VNet modes; all nine Container Apps are Running/Succeeded; the agent identity retains `AcrPull`. This runner receives the expected `403` for `/portal` because its egress IP is not in the approved list; browser verification must originate from `5.80.211.152`. | 2026-10-19 17:19 BST |
 | Cost-retirement cleanup | User-approved targeted `az resource delete` and Foundry REST deletes, followed by live inventory, DNS, RBAC, APIM, Container Apps, Service Bus and endpoint checks | Deleted both old Standard v2 APIM gateways and private endpoints; Search, Cosmos, agent-state Storage and their private endpoints; the Storage Event Grid system topic; all three Foundry state connections; and the temporary E2E job. The platform-managed account capability host is deleting and has no Storage, thread Storage, vector Store or AI Services connections. No stale scoped roles, private-endpoint NICs or retired-service DNS records remain. Replacement portal returns 200, unauthenticated `/treasury` returns 401, both Developer gateways are Succeeded in the approved External/Internal modes, all nine treasury Container Apps are Running at `minReplicas=1`, and all seven queues have zero active and dead-lettered messages. | 2026-10-14 |
 | Developer APIM network prerequisites | `az deployment sub create --name treasury-recovery-foundation-20261014 ...` | Succeeded; External-agent and Internal-execution Developer NSG rules deployed. Correlation ID `171bb500-2b83-40e6-a868-0efed1632eb3` | 2026-10-14 |
 | Developer APIM recovery | `az deployment sub create --name treasury-recovery-apps-final-20261014 ...` | Succeeded after APIM completed its network reconfiguration. Agent gateway is Developer/External; execution gateway is Developer/Internal at `10.41.7.37`; linked private DNS records and APIs are deployed. Correlation ID `b53e81ab-7748-423e-be4d-3b50e22ac306` | 2026-10-14 |

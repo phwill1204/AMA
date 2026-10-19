@@ -51,6 +51,10 @@ Use it when discussing:
 
 The repository's current Bicep templates are authoritative if a diagram and live deployment differ. PoV deviations and deployment evidence are recorded in [the Azure deployment plan](../../.azure/deployment-plan.md).
 
+Production-only capabilities are still reflected in this view when they materially affect the end-to-end design, but
+they must be placed in a clearly labelled **not deployed in the PoV** area. This keeps the two diagrams consistent
+without presenting target-state services as live resources.
+
 ## Original reference architecture
 
 [Edit the Excalidraw source](treasury-agent-platform.excalidraw)
@@ -61,5 +65,8 @@ This is the earlier logical reference architecture. It remains useful for tracin
 
 - SVG files render directly in GitHub and most browsers.
 - `.excalidraw` files can be opened in [Excalidraw](https://excalidraw.com/) or a compatible editor.
-- When changing a diagram, update both its `.excalidraw` source and exported `.svg` so GitHub readers see the latest version.
+- Run `python scripts/generate_architecture_diagrams.py` after an architecture change. It regenerates both maintained
+  SVG and Excalidraw views from their source generators.
+- Every architecture change must review both maintained views. Update both where the capability applies, or explicitly
+  show why the PoV differs from the production reference.
 - Keep production recommendations visually distinct from PoV deviations; document material decisions under [`docs/decisions`](../decisions/README.md).

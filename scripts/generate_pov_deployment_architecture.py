@@ -16,7 +16,7 @@ from generate_layered_architecture_diagram import (
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "architecture"
-W, H = 2200, 1580
+W, H = 2200, 1750
 
 
 def icon_card(x, y, w, h, label, subtitle, icon, stroke="#0078D4", fill="#EAF4FC"):
@@ -33,6 +33,16 @@ def icon_card(x, y, w, h, label, subtitle, icon, stroke="#0078D4", fill="#EAF4FC
 def group_box(x, y, w, h, name, color):
     return rect(x, y, w, h, color, "transparent", 14, 2) + text(
         x + 16, y + 28, name, 16, 700
+    )
+
+
+def flow_chip(x, y, w, label, icon):
+    return "".join(
+        [
+            rect(x, y, w, 48, "#A19F9D", "#F3F2F1", 8, 1),
+            f'<image href="{svg_href(icon)}" x="{x + 10}" y="{y + 8}" width="32" height="32"/>',
+            text(x + 50, y + 30, label, 13, 650),
+        ]
     )
 
 
@@ -150,7 +160,14 @@ def build_svg(icons):
             group_box(810, 935, 390, 245, "rg-treasury-security-pov-swc", "#0078D4"),
             icon_card(845, 985, 150, 80, "Key Vault", "RBAC + purge", icons["keyvault"]),
             icon_card(1015, 985, 150, 80, "ACR", "Signed images", icons["acr"]),
-            icon_card(845, 1090, 320, 62, "Managed identities", "Separate roles · no shared keys", icons["identity"]),
+            rect(845, 1090, 150, 62, "#0078D4", "#EAF4FC", 10, 1.5),
+            f'<image href="{svg_href(icons["identity"])}" x="855" y="1105" width="32" height="32"/>',
+            text(895, 1116, "Managed IDs", 13, 700),
+            text(895, 1138, "Separate roles", 11, 400, color="#605E5C"),
+            rect(1015, 1090, 150, 62, "#0078D4", "#EAF4FC", 10, 1.5),
+            f'<image href="{svg_href(icons["storage"])}" x="1025" y="1105" width="32" height="32"/>',
+            text(1065, 1116, "WORM archive", 13, 700),
+            text(1065, 1138, "Evidence · GZRS", 11, 400, color="#605E5C"),
             group_box(1230, 935, 370, 245, "rg-treasury-governance-pov-swc", "#5C2D91"),
             icon_card(1265, 985, 300, 80, "Microsoft Purview", "Catalogue · lineage · labels", icons["purview"], "#5C2D91", "#F4ECFA"),
             rect(1265, 1090, 300, 62, "#5C2D91", "#F4ECFA", 10, 1.5),
@@ -201,9 +218,25 @@ def build_svg(icons):
             text(1830, 1337, "Synthetic data only", 12, 500, "middle"),
             text(1830, 1363, "Per-request token + cost evidence", 12, 500, "middle"),
             text(1830, 1389, "Pause F2 · no production RTO claim", 12, 500, "middle"),
+            rect(150, 1530, 1900, 150, "#A19F9D", "transparent", 14, 2, "9 6"),
+            text(175, 1560, "Production source integration · reflected here but not deployed in the PoV", 16, 700),
+            text(190, 1620, "Files", 13, 700),
+            flow_chip(245, 1585, 205, "Immutable landing", icons["storage"]),
+            arrow(450, 1609, 485, 1609, "#107C10"),
+            flow_chip(485, 1585, 175, "Event Grid", icons["eventgrid"]),
+            text(755, 1620, "Streams", 13, 700),
+            flow_chip(825, 1585, 175, "Event Hubs", icons["eventhubs"]),
+            arrow(1000, 1609, 1035, 1609, "#107C10"),
+            flow_chip(1035, 1585, 175, "Eventstream", icons["eventstream"]),
+            arrow(1210, 1609, 1245, 1609, "#107C10"),
+            flow_chip(1245, 1585, 175, "Eventhouse", icons["eventhouse"]),
+            arrow(1420, 1609, 1455, 1609, "#107C10"),
+            flow_chip(1455, 1585, 175, "Activator", icons["rti"]),
+            text(1815, 1615, "Provisional hot path", 12, 650, "middle"),
+            text(1815, 1640, "Batch Gold remains authoritative", 11, 400, "middle", color="#605E5C"),
             text(
                 45,
-                1545,
+                1720,
                 "Official Microsoft Azure and Fabric icons · Deployment plan: .azure/deployment-plan.md",
                 13,
                 400,
@@ -239,6 +272,12 @@ def main():
         "keyvault": find_icon(cache, r"Key-Vaults\.svg$"),
         "acr": find_icon(cache, r"Container-Registries\.svg$"),
         "identity": find_icon(cache, r"Entra-Managed-Identities\.svg$"),
+        "storage": find_icon(cache, r"Storage-Accounts\.svg$"),
+        "eventgrid": find_icon(cache, r"icon-service-Event-Grid-Topics\.svg$"),
+        "eventhubs": find_icon(cache, r"Event-Hubs\.svg$"),
+        "eventstream": find_icon(cache, r"^eventstream_48_item\.svg$", True),
+        "eventhouse": find_icon(cache, r"^event_house_48_item\.svg$", True),
+        "rti": find_icon(cache, r"^real_time_intelligence_48_color\.svg$", True),
         "purview": find_icon(cache, r"purview_48_color\.svg$", True),
         "logs": find_icon(cache, r"Log-Analytics-Workspaces\.svg$"),
         "appinsights": find_icon(cache, r"Application-Insights\.svg$"),
@@ -250,7 +289,7 @@ def main():
     excalidraw_path = OUT / "treasury-pov-single-subscription.excalidraw"
     svg_path.write_text(svg, encoding="utf-8")
     excalidraw_path.write_text(
-        json.dumps(build_excalidraw(svg, icons), indent=2), encoding="utf-8"
+        json.dumps(build_excalidraw(svg, icons, W, H), indent=2), encoding="utf-8"
     )
     print(svg_path)
     print(excalidraw_path)

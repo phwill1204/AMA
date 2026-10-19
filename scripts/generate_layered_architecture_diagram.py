@@ -461,12 +461,12 @@ def ex_base(kind, element_id, x, y, w, h):
     }
 
 
-def build_excalidraw(svg, icons):
+def build_excalidraw(svg, icons, width=W, height=H):
     elements = []
     files = {}
     elements.append(
         {
-            **ex_base("image", "full-layered-architecture", 0, 0, W, H),
+            **ex_base("image", "full-layered-architecture", 0, 0, width, height),
             "fileId": "layered-architecture-svg",
             "status": "saved",
             "scale": [1, 1],

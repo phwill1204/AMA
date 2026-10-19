@@ -88,6 +88,9 @@ param executionApimPublicNetworkAccess string = 'Disabled'
 @description('Public client IPv4 addresses allowed through the agent APIM when public access is Enabled. Production: empty.')
 param apimAllowedClientIps array = []
 
+@description('Public client IPv4 ranges allowed through the agent APIM when public access is Enabled. Each item requires from and to addresses. Production: empty.')
+param apimAllowedClientIpRanges array = []
+
 @description('Apply the caller IP filter to the browser-facing portal API. The treasury API remains gated by Entra JWT validation so the managed agent identity can call it.')
 param agentApimIpFilterEnabled bool = true
 
@@ -563,7 +566,8 @@ module migratorJob 'modules/container-app-job.bicep' = {
 // Private-network callers (APIM private endpoints, peered VNets) are always allowed; public callers only if listed.
 var privateRange = '<address-range from="10.0.0.0" to="10.255.255.255" />'
 var publicAddresses = join(map(apimAllowedClientIps, ip => '<address>${ip}</address>'), '')
-var agentIpFilter = agentApimIpFilterEnabled ? '<ip-filter action="allow">${privateRange}${publicAddresses}</ip-filter>' : ''
+var publicRanges = join(map(apimAllowedClientIpRanges, ipRange => '<address-range from="${ipRange.from}" to="${ipRange.to}" />'), '')
+var agentIpFilter = agentApimIpFilterEnabled ? '<ip-filter action="allow">${privateRange}${publicAddresses}${publicRanges}</ip-filter>' : ''
 var defaultServicePolicy = '<policies><inbound /><backend><forward-request /></backend><outbound /><on-error /></policies>'
 
 var anyRole = []

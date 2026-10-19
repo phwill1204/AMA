@@ -21,6 +21,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from . import bus, proposals, telemetry
+from .agent_cost import RequestUsage
 from .auth import Caller, authenticate
 from .azure_clients import credential
 from .catalog import CATALOG, GOLD_PRODUCTS, AgentSpec, foundry_agent_name
@@ -187,6 +188,7 @@ class RunState:
         self.watermark: dict[str, str | None] = {"as_of_date": None, "gold_run_id": None}
         self.submitted: list[dict] = []
         self.tool_log: list[dict] = []
+        self.usage = RequestUsage()
 
 
 def query_gold(state: RunState, args: dict) -> dict:
@@ -313,29 +315,56 @@ def run(name: str, body: RunRequest, caller: Caller = Depends(control_api_only))
     openai = project_client().get_openai_client()
     reference = {"agent_reference": {"name": foundry_agent_name(spec), "type": "agent_reference"}}
     deadline = time.monotonic() + RUN_DEADLINE_SECONDS
-    response = openai.responses.create(input=task, extra_body=reference)
-    for _ in range(MAX_TURNS):
-        calls = [item for item in response.output if getattr(item, "type", "") == "function_call"]
-        if not calls or time.monotonic() > deadline:
-            break
-        outputs = []
-        for call in calls:
-            result = execute_tool(state, call.name, call.arguments)
-            state.tool_log.append({"tool": call.name, "ok": "error" not in result})
-            outputs.append({"type": "function_call_output", "call_id": call.call_id,
-                            "output": json.dumps(result, default=str)})
-        response = openai.responses.create(input=outputs, previous_response_id=response.id, extra_body=reference)
+    started = time.monotonic()
+    status = "failed"
+    try:
+        response = openai.responses.create(input=task, extra_body=reference)
+        state.usage.add_response(response)
+        for _ in range(MAX_TURNS):
+            calls = [item for item in response.output if getattr(item, "type", "") == "function_call"]
+            if not calls:
+                status = "completed"
+                break
+            if time.monotonic() > deadline:
+                status = "deadline_exceeded"
+                break
+            outputs = []
+            for call in calls:
+                result = execute_tool(state, call.name, call.arguments)
+                state.tool_log.append({"tool": call.name, "ok": "error" not in result})
+                outputs.append({"type": "function_call_output", "call_id": call.call_id,
+                                "output": json.dumps(result, default=str)})
+            response = openai.responses.create(input=outputs, previous_response_id=response.id, extra_body=reference)
+            state.usage.add_response(response)
+        else:
+            status = "turn_limit_reached"
 
-    log.info("Run %s for %s: %d proposals, %d tool calls", state.run_id, name, len(state.submitted),
-             len(state.tool_log))
-    return {
-        "runId": state.run_id,
-        "agent": foundry_agent_name(spec),
-        "agentVersion": version,
-        "dataAsOf": state.watermark.get("as_of_date"),
-        "tablesRead": sorted(state.tables_read),
-        "toolCalls": state.tool_log,
-        "proposals": state.submitted,
-        "summary": (response.output_text or "")[:4000],
-        "aiGenerated": True,
-    }
+        log.info("Run %s for %s: %d proposals, %d tool calls", state.run_id, name, len(state.submitted),
+                 len(state.tool_log))
+        return {
+            "runId": state.run_id,
+            "agent": foundry_agent_name(spec),
+            "agentVersion": version,
+            "dataAsOf": state.watermark.get("as_of_date"),
+            "tablesRead": sorted(state.tables_read),
+            "toolCalls": state.tool_log,
+            "proposals": state.submitted,
+            "summary": (response.output_text or "")[:4000],
+            "usage": state.usage.as_dict(spec.model),
+            "aiGenerated": True,
+        }
+    finally:
+        event = {
+            "runId": state.run_id,
+            "agent": foundry_agent_name(spec),
+            "model": spec.model,
+            "status": status,
+            "durationMs": round((time.monotonic() - started) * 1000),
+            "toolCalls": len(state.tool_log),
+            "proposals": len(state.submitted),
+            **state.usage.as_dict(spec.model),
+        }
+        try:
+            telemetry.record_agent_request(event)
+        except Exception:
+            log.exception("Could not emit cost telemetry for run %s", state.run_id)

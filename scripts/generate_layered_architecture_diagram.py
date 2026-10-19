@@ -396,7 +396,7 @@ def build_svg(icons):
         ("keyvault", "Key Vault"),
         ("firewall", "Firewall and\nPrivate Link"),
         ("defender", "Defender for\nCloud"),
-        ("sentinel", "Monitor and\nSentinel"),
+        ("sentinel", "Monitor · Sentinel\nrequest tokens · cost"),
         ("policy", "Azure Policy"),
     ]
     for i, (key, label) in enumerate(sec):

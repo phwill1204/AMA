@@ -62,7 +62,7 @@ The solid path is the **batch medallion**, which is authoritative for statement-
 | Treasurer experience | Present liquidity, forecasts, proposals and evidence; capture approve/reject decisions from named users | Treasurer portal (custom web front end on Container Apps, built from the wireframes), embedded Power BI, Teams/Outlook notifications | Hold approval state, apply policy or call execution services directly (all actions go through the Control API) |
 | Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps (Control API, policy engine, workflow router, adapters), Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
 | Integration and execution | Provide narrow interfaces to TMS, RFQ venues, banks, SWIFT and trade repositories | Separate tool and execution API Management gateways, execution adapters, Firewall, Key Vault certificates | Accept an unversioned, unauthorised or duplicate command |
-| Governance and operations | Identity, data governance, immutable evidence, security monitoring and SLOs | Entra ID, managed identities, Purview, immutable Storage, Azure Monitor, Application Insights, Sentinel | Store sensitive transaction payloads in ordinary application logs |
+| Governance and operations | Identity, data governance, immutable evidence, security monitoring, SLOs and per-request AI cost/context telemetry | Entra ID, managed identities, Purview, immutable Storage, Azure Monitor, Application Insights, Sentinel | Store sensitive transaction payloads, prompts or completions in ordinary application logs |
 
 ## 3. Azure landing zone and environment structure
 
@@ -258,7 +258,7 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 
 Model choice per agent is in [ADR 0006](decisions/0006-per-agent-model-selection.md). The PoV runs the production models, all as EU Data Zone Standard deployments in Sweden Central: `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and `mistral-document-ai-2512` plus `gpt-5.4-mini` for Covenant and Fee. `text-embedding-3-small` serves retrieval. An agent is promoted from shadow to live only after it passes its evaluation gates.
 
-Agents run on **Foundry Agent Service, Standard setup with network injection** ([ADR 0008](decisions/0008-foundry-agent-network-injection.md)). The Foundry account in Sweden Central injects the agent runtime into `snet-foundry-agents` in the treasury spoke, so tool calls reach AI Search, APIM and other private endpoints without leaving the VNet. Threads are stored in a zone-redundant Cosmos DB account, files in a ZRS storage account, and vectors in the AI Search service. All three are owned by the treasury subscription, are Entra-only and private, and are bound to the project through a capability host. The project identity holds least-privilege roles only (container-scoped Blob Data Owner, and Cosmos DB data access limited to the `enterprise_memory` database).
+Agents run on **Foundry Agent Service, Standard setup with network injection** ([ADR 0008](decisions/0008-foundry-agent-network-injection.md)). The Foundry account in Sweden Central injects the agent runtime into `snet-foundry-agents` in the treasury spoke, so tool calls reach AI Search, APIM and other private endpoints without leaving the VNet. Foundry may persist the transient response chain used during one invocation in a zone-redundant Cosmos DB account, but the application starts a new chain for every run and never treats it as durable business state. Files use a ZRS storage account, and vectors use the AI Search service. All three are owned by the treasury subscription, are Entra-only and private, and are bound to the project through a capability host. The project identity holds least-privilege roles only (container-scoped Blob Data Owner, and Cosmos DB data access limited to the `enterprise_memory` database).
 
 Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../src/agents/shared/regulatory-guardrails.md):
 
@@ -306,7 +306,25 @@ The deterministic control service ignores any agent-supplied statement such as `
 
 Agents are stateless per invocation. Foundry thread state and uploaded evidence are not used for durable business context. Azure SQL, OneLake and the immutable archive are the only durable context stores.
 
-### 6.1 Production policy governance
+### 6.1 Request-level token and cost observability
+
+The agent runner aggregates the Responses API usage from the initial model call and every tool-call continuation in
+the same run. It records input, cached input, uncached input, output and total tokens, then estimates request cost
+from a dated model price card. The API returns the usage envelope to the caller and emits one
+`TreasuryAgentRequestCost` event plus low-cardinality token, cost and duration metrics to Application Insights.
+
+The event contains the random run ID, agent, model, status, token counts, duration, tool-call count, proposal count,
+pricing version and estimated USD cost. It deliberately excludes task text, prompts, completions, entities, account
+numbers and user identifiers. Operators can therefore investigate an individual expensive request, compare p50 and
+p95 input growth by agent, and replace planning estimates with measured pilot usage without creating a second
+sensitive-data store.
+
+The cost is an operational estimate rather than an invoice: the versioned price card uses public Azure retail
+prices and excludes discounts, taxes, Search, embeddings, Document Intelligence and platform hosting. Unknown model
+prices fail visibly as `pricingStatus: unavailable`; they are never treated as zero. Queries and limitations are in
+the [agent request cost observability runbook](runbooks/agent-request-cost-observability.md).
+
+### 6.2 Production policy governance
 
 The PoV deliberately keeps the agent catalogue, regulatory-check metadata and deterministic checks in the signed application image. That is reviewable and testable, but production separates **policy authorship**, **policy distribution** and **policy execution**:
 

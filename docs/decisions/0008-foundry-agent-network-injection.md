@@ -5,7 +5,7 @@
 
 ## Context
 
-The six treasury agents (forecast, funding, FX, covenant and fee, regulatory, supervisor) run on Foundry Agent Service in the `proj-treasury-agents` project. While they run, agents call tools such as AI Search policy indexes, the Control API through the internal APIM gateway, and file search. They also keep conversation threads.
+The six treasury agents (forecast, funding, FX, covenant and fee, regulatory, supervisor) run on Foundry Agent Service in the `proj-treasury-agents` project. While they run, agents call tools such as AI Search policy indexes, the Control API through the internal APIM gateway, and file search. Foundry retains the transient response chain required for an invocation, but the application starts a fresh chain for every run and does not use conversation threads as durable business state.
 
 The platform design is private by default: no public endpoints, Entra-only authentication, all traffic over private endpoints in Sweden Central (ADR 0004 and ADR 0005). DORA ICT risk and NIS2 expectations mean we must be able to show where agent traffic flows and where agent data is stored.
 

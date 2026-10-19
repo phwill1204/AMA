@@ -26,6 +26,11 @@ Use it to explain the core safety principle: agents analyse, explain and propose
 
 The Cash Forecast path is now a genuine governed batch-ML flow. Fabric learns from 104 weeks of reconciled history, recursively tests a full 13-week holdout, retrains monthly, reuses the approved model for daily scoring, and publishes lower, central and upper estimates with model-registry evidence. There is no online model endpoint. The Cash Forecast Agent reads and explains these outputs but cannot calculate, alter, approve or execute a forecast.
 
+Agent operations are observable at request level. The runner aggregates model-reported usage across every model and
+tool continuation in a run, separates cached and uncached input, calculates a versioned Azure retail-cost estimate,
+and emits a privacy-safe Application Insights event. This makes cost and context growth visible without logging
+prompts, completions, entity data or user data.
+
 ## Single-subscription PoV deployment
 
 [Open the full-size SVG](treasury-pov-single-subscription.svg) · [Edit the Excalidraw source](treasury-pov-single-subscription.excalidraw)
@@ -41,6 +46,7 @@ Use it when discussing:
 - which services are private or publicly reachable;
 - where data, workflow state and immutable evidence are stored;
 - how the deployed Fabric F2 capacity runs batch Cash Forecast ML without an always-on endpoint;
+- how Log Analytics and Application Insights expose per-request tokens, cached input, latency and estimated model cost;
 - which production controls are simplified for PoV cost and operability.
 
 The repository's current Bicep templates are authoritative if a diagram and live deployment differ. PoV deviations and deployment evidence are recorded in [the Azure deployment plan](../../.azure/deployment-plan.md).

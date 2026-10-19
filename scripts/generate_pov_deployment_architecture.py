@@ -158,8 +158,8 @@ def build_svg(icons):
             text(1415, 1140, "EMIR · GDPR · IFRS 9 evidence", 12, 500, "middle"),
             group_box(1630, 935, 390, 245, "rg-treasury-observability-pov-swc", "#605E5C"),
             icon_card(1665, 985, 150, 80, "Log Analytics", "Central logs", icons["logs"], "#605E5C", "#F3F2F1"),
-            icon_card(1835, 985, 150, 80, "App Insights", "Traces + SLOs", icons["appinsights"], "#605E5C", "#F3F2F1"),
-            icon_card(1665, 1090, 320, 62, "Alerts and budget", "Security · failures · spend", icons["sentinel"], "#605E5C", "#F3F2F1"),
+            icon_card(1835, 985, 150, 80, "App Insights", "Request traces + cost", icons["appinsights"], "#605E5C", "#F3F2F1"),
+            icon_card(1665, 1090, 320, 62, "Agent cost telemetry", "Per-run tokens · cached input · USD estimate", icons["sentinel"], "#605E5C", "#F3F2F1"),
         ]
     )
 
@@ -199,8 +199,8 @@ def build_svg(icons):
             rect(1680, 1275, 300, 145, "#605E5C", "#F3F2F1", 10, 1),
             text(1830, 1308, "PoV operations", 14, 700, "middle"),
             text(1830, 1337, "Synthetic data only", 12, 500, "middle"),
-            text(1830, 1363, "Cost alerts + pause F2", 12, 500, "middle"),
-            text(1830, 1389, "No production RTO claim", 12, 500, "middle"),
+            text(1830, 1363, "Per-request token + cost evidence", 12, 500, "middle"),
+            text(1830, 1389, "Pause F2 · no production RTO claim", 12, 500, "middle"),
             text(
                 45,
                 1545,

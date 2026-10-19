@@ -311,8 +311,8 @@ def build_svg(icons):
         img(icons["eventstream"], 1168, 638, 44),
         text(1190, 712, "Eventstream", 15, 600, "middle", TEAL_TEXT),
         poly([(1070, 660), (1155, 660)], GREEN),
-        poly([(1130, 840), (1130, 760), (1030, 760), (1030, 751)], GREEN, "10 7"),
-        poly([(1190, 625), (1190, 600), (1130, 600), (1130, 593)], GREEN, "10 7"),
+        poly([(1130, 840), (1130, 751)], GREEN, "10 7"),
+        poly([(1130, 625), (1130, 593)], GREEN, "10 7"),
         text(1142, 790, "seconds", 13, 600, "start", GREEN),
         # Data sources strip
         rect(20, 822, 1865, 182, PANEL_STROKE, "#FFFFFF", 18, 1.5),

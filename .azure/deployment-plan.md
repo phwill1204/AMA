@@ -1,8 +1,26 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — portal allow-list reapplied and verified 2026-10-19
+> **Status:** Deployed — shared-browser egress range deployed and verified 2026-10-19
 
 Generated: 2026-09-30
+
+## 0. Temporary shared-browser egress range (2026-10-19)
+
+### Confirmed scope
+
+- Allow the bounded range `20.236.10.0`–`20.236.11.255` through the Agent APIM `/portal` API.
+- Preserve the private `10.0.0.0/8` range and the five existing approved public addresses.
+- Do not change `/treasury` authentication, the private Execution APIM, Container Apps, identities or RBAC.
+- Gateway logs showed one page load distributed across `20.236.10.120`, `20.236.10.163` and `20.236.11.42`, causing the HTML to load while JavaScript assets failed with `403`.
+
+### Deployment plan
+
+1. Rebuild and lint `infra/apps.bicep`.
+2. Validate and preview the current application deployment with the shared-browser range supplied through `apimAllowedClientIpRanges`.
+3. Reapply the subscription-level application deployment without creating or deleting resources.
+4. Verify the live portal policy, authentication boundary, APIM topology and Container App health.
+
+---
 
 ## 0. Per-request agent cost observability (2026-10-16)
 
@@ -649,6 +667,16 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 3. Bicep lint
   - [x] 4. Azure Policy and static RBAC review
   - [x] 5. Record validation evidence
+- [x] Shared-browser egress allow-list validation, 2026-10-19
+  - [x] 1. Core validation: Azure CLI authentication, Bicep build, subscription validation and what-if
+  - [x] 2. Confirm `20.236.11.42` is appended with no resource creation or deletion
+  - [x] 3. Azure Policy and static RBAC review
+  - [x] 4. Record validation evidence
+- [x] Shared-browser egress range validation, 2026-10-19
+  - [x] 1. Core validation: Bicep build/lint, subscription validation and what-if
+  - [x] 2. Confirm `20.236.10.0`–`20.236.11.255` is added with no resource creation or deletion
+  - [x] 3. Azure Policy and static RBAC review
+  - [x] 4. Record validation evidence
 
 ### Phase 4: Deployment
 
@@ -669,6 +697,10 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command | Result | Timestamp |
 |-------|---------|--------|-----------|
+| Shared-browser egress range | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` with `apimAllowedClientIpRanges=[{from:'20.236.10.0',to:'20.236.11.255'}]` | Pass: validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:57 BST |
+| Shared-browser range policy/RBAC review | `az policy state summarize`; review `infra/apps.bicep` range-only policy change | Pass: no reported non-compliant policies/resources and no RBAC change | 2026-10-19 17:57 BST |
+| Shared-browser egress allow-list | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` with `20.236.11.42` appended to the live parameters | Pass: validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:35 BST |
+| Shared-browser policy/RBAC review | `az policy state summarize`; `git diff -- infra` | Pass: no reported non-compliant policies/resources and no infrastructure or RBAC source change | 2026-10-19 17:35 BST |
 | Portal allow-list reapplication | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` using the successful `treasury-apps-agent-cost-20261016` parameters | Pass: validation `Succeeded`; five approved addresses retained including `5.80.211.152`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:16 BST |
 | Portal allow-list policy/RBAC review | `az policy state summarize`; `git diff -- infra` | Pass: no reported non-compliant policies/resources and no infrastructure or RBAC source change | 2026-10-19 17:17 BST |
 | Agent cost observability core validation | `az account show`; `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` using the latest successful application parameters, the live Developer APIM names/settings and `imageTag=f959df5` | Pass: correct enabled subscription; Bicep lint and build clean; validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-16 15:43 BST |
@@ -729,6 +761,7 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Shared-browser egress range deployment | `az deployment sub create --name treasury-apps-portal-egress-range-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `bf661eee-1f5f-4423-9a0c-d983e15bc9c3`. The live portal policy contains `20.236.10.0`–`20.236.11.255`; the shared browser loaded the HTML, styles, application JavaScript and MSAL and reached the Entra sign-in screen without the previous `403`/`msal is not defined` failure. `/treasury` remains `401` without a token and all nine Container Apps remain Running/Succeeded. | 2026-10-19 18:02 BST |
 | Portal allow-list reapplication | `az deployment sub create --name treasury-apps-portal-allowlist-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `ce29ed0f-b9f9-4ab2-8600-52e209e12c42`. The live `/portal` policy contains the private `10.0.0.0/8` range and exactly the five approved public addresses, including `5.80.211.152`. | 2026-10-19 17:19 BST |
 | Portal allow-list post-deployment verification | ARM policy reads; unauthenticated `GET /treasury`; `az apim list`; `az containerapp list`; live `AcrPull` role query | Pass: `/treasury` remains `401`; the Agent and Execution gateways remain Developer tier in External/Internal VNet modes; all nine Container Apps are Running/Succeeded; the agent identity retains `AcrPull`. This runner receives the expected `403` for `/portal` because its egress IP is not in the approved list; browser verification must originate from `5.80.211.152`. | 2026-10-19 17:19 BST |
 | Cost-retirement cleanup | User-approved targeted `az resource delete` and Foundry REST deletes, followed by live inventory, DNS, RBAC, APIM, Container Apps, Service Bus and endpoint checks | Deleted both old Standard v2 APIM gateways and private endpoints; Search, Cosmos, agent-state Storage and their private endpoints; the Storage Event Grid system topic; all three Foundry state connections; and the temporary E2E job. The platform-managed account capability host is deleting and has no Storage, thread Storage, vector Store or AI Services connections. No stale scoped roles, private-endpoint NICs or retired-service DNS records remain. Replacement portal returns 200, unauthenticated `/treasury` returns 401, both Developer gateways are Succeeded in the approved External/Internal modes, all nine treasury Container Apps are Running at `minReplicas=1`, and all seven queues have zero active and dead-lettered messages. | 2026-10-14 |

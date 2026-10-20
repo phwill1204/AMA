@@ -30,7 +30,7 @@ The solution is built for a Swedish industrial group with **60 subsidiaries, 40 
 
 Treasury is a good fit for agents. The work is continuous and data-heavy, and much of it is explaining exceptions and drafting well-evidenced proposals. It is also high-risk, because mistakes move real money. The core design principle is therefore:
 
-> **Agents analyse evidence and propose actions. Deterministic services validate policy, obtain approval, execute and reconcile.**
+> **Agents analyse evidence and propose actions. Deterministic services validate policy, auto-approve and execute what is within delegated limits, route anything above them to the Treasurer, and reconcile every outcome.**
 
 See [ADR 0001](docs/decisions/0001-agents-propose-deterministic-services-execute.md).
 

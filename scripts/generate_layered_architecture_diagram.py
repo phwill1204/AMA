@@ -254,7 +254,7 @@ def build_svg(icons):
         img(icons["foundry"], 80, 28, 34),
         img(icons["rti"], 122, 28, 34),
         text(190, 58, "Agentic Treasury Platform Architecture", 36, 700),
-        text(900, 56, "Valeron Group · production reference · Sweden Central primary · agents propose, deterministic services execute", 16, 400, color="#605E5C"),
+        text(900, 56, "Valeron Group · production reference · Sweden Central primary · agents propose, in-limit actions auto-approved, Treasurer approves above limits, deterministic services execute", 16, 400, color="#605E5C"),
         # Main Fabric panel
         rect(20, 88, 1505, 722, PANEL_STROKE, "#FFFFFF", 18, 1.5),
         text(36, 230, "Insight", 19, 600),
@@ -392,7 +392,7 @@ def build_svg(icons):
         text(2020, 638, "Teams", 18, 700, "middle"),
         brand_tile(2020, 720, "O", "#0F6CBD"),
         text(2020, 803, "Outlook", 18, 700, "middle"),
-        text(2020, 900, "Cards deep-link to\nthe portal; approvals\nare recorded only\nby the Control API", 12, 400, "middle", "#605E5C"),
+        text(2020, 900, "Cards deep-link to\nthe portal; human approvals\nare recorded by the\nControl API; in-limit by\ndelegated authority", 12, 400, "middle", "#605E5C"),
         poly([(1875, 660), (1888, 660), (1888, 223), (1986, 223)]),
         poly([(1888, 583), (1986, 583)]),
         poly([(1888, 748), (1986, 748)]),

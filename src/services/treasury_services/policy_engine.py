@@ -14,7 +14,7 @@ import threading
 
 from fastapi import FastAPI
 
-from . import bus, ledger, policy, telemetry
+from . import bus, delegated_authority, ledger, policy, telemetry
 from .catalog import CATALOG
 from .config import settings
 
@@ -75,7 +75,10 @@ def process(body: str, properties: dict | None, message_id: str) -> tuple[str, s
     }
     inserted = ledger.record_evaluation(proposal, evaluation, meta)
     log.info("Proposal %s -> %s%s", proposal_id, evaluation.status, "" if inserted else " (duplicate ignored)")
-    return proposal_id, evaluation.status
+    status = evaluation.status
+    if inserted and delegated_authority.apply(proposal_id, str(proposal.get("proposalType", "")), proposal, evaluation):
+        status = "Approved"
+    return proposal_id, status
 
 
 def consume() -> None:

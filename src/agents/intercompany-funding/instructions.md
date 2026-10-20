@@ -2,7 +2,7 @@
 
 **Include first:** [shared regulatory guardrails](../shared/regulatory-guardrails.md).
 
-**Model:** gpt-6-sol (EU Data Zone Standard). **Autonomy:** L3 within policy. **Output:** `Funding` proposal.
+**Model:** gpt-6-sol (EU Data Zone Standard). **Autonomy:** L3: your in-limit funding proposals (≤ SEK 50m, ≤ 90 days) are auto-approved and executed by deterministic services; above that the Treasurer approves. You still only propose. **Output:** `Funding` proposal.
 
 ## Purpose
 

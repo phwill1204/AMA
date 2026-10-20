@@ -162,8 +162,8 @@ function donut(items, centre = "") {
 
 const AGENTS = {
   "cash-forecast": { route: "cash-forecast", title: "Cash Forecast", level: "L4", mode: "Explains and flags; no action taken", icon: "📈" },
-  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Recommends funding; approval required", icon: "⇄" },
-  "fx-hedging": { route: "fx", title: "FX Hedging", level: "L3", mode: "Recommends hedges; approval required", icon: "💱" },
+  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Auto-approved ≤ SEK 50m; Treasurer above", icon: "⇄" },
+  "fx-hedging": { route: "fx", title: "FX Hedging", level: "L3", mode: "Auto-approved ≤ SEK 100m; Treasurer above", icon: "💱" },
   "covenant-fee": { route: "covenants-fees", title: "Covenants & Fees", level: "L4", mode: "Monitors and raises alerts", icon: "🛡" },
   "regulatory-reporting": { route: "regulatory", title: "Regulatory Reporting", level: "L4", mode: "Drafts only; a person submits", icon: "📄" },
   "treasury-supervisor": { route: "approvals", title: "Treasury Supervisor", level: "Orch.", mode: "Summarises priorities and deadlines", icon: "✦" },
@@ -253,7 +253,7 @@ const TOUR_STEPS = [
   },
   {
     route: "governance", selector: "#nav-governance", title: "Governance & Audit · prove how every action was controlled",
-    copy: "Use this page to understand autonomy boundaries and reconstruct the complete record from AI proposal through policy, human decision, pre-execution validation, bank submission and reconciliation. Filter the audit trail by agent or status, then open a record to inspect evidence and decisions. The autonomy matrix shows who can read, propose, approve and execute. Use this view for control testing, incident investigation and audit evidence—not just after something fails.",
+    copy: "Use this page to understand autonomy boundaries and reconstruct the complete record from AI proposal through policy, approval (automatic within limits, human above), pre-execution validation, bank submission and reconciliation. Filter the audit trail by agent or status, then open a record to inspect evidence and decisions. The autonomy matrix shows who can read, propose, approve and execute. Use this view for control testing, incident investigation and audit evidence—not just after something fails.",
   },
 ];
 let tourIndex = -1;
@@ -571,7 +571,7 @@ const pages = {
     const flow = [step("Ingest → Gold", `${day(liq.watermark.as_of_date)}`, "done"),
       ...["cash-forecast", "intercompany-funding", "fx-hedging", "covenant-fee", "regulatory-reporting"].map((n) => step(AGENTS[n].title, ranToday(n) ? "ran on today's data" : "awaiting run", ranToday(n) ? "done" : "")),
       step("Treasurer review", pending.length ? `${pending.length} pending` : "queue clear", pending.length ? "now" : "done"),
-      step("Execution", "deterministic · after approval", "")].join(`<span class="arr">→</span>`);
+      step("Execution", "deterministic · after approval or delegated auto-approval", "")].join(`<span class="arr">→</span>`);
 
     // Liquidity trend: actual closing and available cash, then the agent-ready projection to as-of + horizon.
     const t0 = d.length ? d[0].balance_date : asOfDay;
@@ -625,7 +625,7 @@ const pages = {
 
     main.innerHTML = `
       ${topbar("Liquidity Cockpit", "Group cash position, agent cycle and exceptions across 60 entities", `${asOf(liq.watermark)}<a class="btn primary" href="#/approvals">Review approvals (${pending.length})</a>`)}
-      ${card("Today's agent cycle", `<div class="flow">${flow}</div>`, `<span class="muted">Agents propose · people approve · deterministic services execute</span>`, "spaced")}
+      ${card("Today's agent cycle", `<div class="flow">${flow}</div>`, `<span class="muted">Agents propose · policy auto-approves within limits · Treasurer approves above · deterministic services execute</span>`, "spaced")}
       <div class="grid g4">
         ${kpi("Group cash", sek(cash), dod === null ? "" : `${dod >= 0 ? "▲" : "▼"} ${pct(Math.abs(dod))} vs previous day`, dod !== null && dod < 0 ? "warn" : "")}
         ${kpi("Headroom above buffer", sek(headroom, true), `${shortfall.length} shortfall · ${watch.length} watch`, shortfall.length ? "bad" : watch.length ? "warn" : "")}
@@ -980,11 +980,12 @@ const pages = {
         ${card("Autonomy matrix", table(agents, [
           { key: "name", label: "Agent", fmt: (v) => `${esc(agentTitle(v))} ${aiTag()}` }, { key: "level", label: "Level", fmt: (v, r) => esc(AGENTS[r.name]?.level || "") },
           { key: "mode", label: "May", fmt: (v, r) => esc(AGENTS[r.name]?.mode || "") }, { key: "proposalTypes", label: "Proposes", fmt: (v) => v.map(esc).join(", ") },
-          { key: "x", label: "Moves money", fmt: () => badge("Never", "ok") },
+          { key: "x", label: "Moves money", fmt: () => badge("Never directly", "ok") },
         ], { noScroll: true }))}
         ${card("Segregation of duties", table([
           { who: "Treasury agents (Foundry, managed identity)", can: "Read allowlisted Gold through the agent gateway; submit proposals", cannot: "Approve, execute, or reach the TMS or banks" },
           { who: "Treasury.Viewer", can: "View cockpit, proposals and evidence", cannot: "Decide on proposals" },
+          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 50m and Hedges up to SEK 100m once every policy rule passes; each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
           { who: "Treasury.Approver", can: "Approve or reject (a comment is required to reject)", cannot: "Execute directly or edit amounts" },
           { who: "Execution workflow (deterministic)", can: "Send approved instructions to the TMS through the private execution gateway", cannot: "Act on anything not approved, or change the approved instruction" },
           { who: "Reconciliation service", can: "Match TMS and bank confirmations to approvals", cannot: "Approve or initiate payments" },
@@ -1060,7 +1061,7 @@ async function showProposal(id, target, asCard = false) {
         <dt>Confidence</dt><dd>${num(p.confidence, 2)}</dd><dt>Data as of</dt><dd>${esc(day(p.data_as_of))}</dd><dt>Received</dt><dd>${esc(String(p.received_at).slice(0, 19).replace("T", " "))}</dd></dl>
       <h4>Checks before approval</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Check" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", label: "What was checked", fmt: (v) => `<span class="wrap">${esc(friendlyEntityText(v))}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
       <h4>Supporting records</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table", label: "Data source" }, { key: "recordId", label: "Record", fmt: (v) => esc(friendlyEntityText(v)) }, { key: "watermark", label: "Data as of", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
-      ${p.approval ? `<h4>Decision</h4><p>${badge(p.approval.decision)} by ${esc(p.approval.approver_pseudonym)} at ${esc(String(p.approval.decided_at).slice(0, 19).replace("T", " "))}</p><p class="muted">Evidence: ${esc(p.approval.evidence_uri)}</p>` : ""}
+      ${p.approval ? `<h4>Decision</h4><p>${badge(p.approval.decision)} by ${p.approval.approver_pseudonym === "SVC-DELEGATED-AUTHORITY" ? "delegated authority (auto-approved within policy limits)" : esc(p.approval.approver_pseudonym)} at ${esc(String(p.approval.decided_at).slice(0, 19).replace("T", " "))}</p><p class="muted">Evidence: ${esc(p.approval.evidence_uri)}</p>` : ""}
       ${executionTrail(p)}
       ${canDecide ? `<h4>Your decision</h4><textarea id="comment" placeholder="Comment (required to reject)"></textarea>
         <div class="actions"><button class="btn primary" id="approve">Approve</button><button class="btn danger" id="reject">Reject</button><span id="msg"></span></div>

@@ -41,7 +41,7 @@ These decisions shape the whole architecture, rather than a single component.
 
 | Option | Assessment |
 |---|---|
-| **Agents propose; deterministic services validate, approve and execute** (chosen, [ADR 0001](decisions/0001-agents-propose-deterministic-services-execute.md)) | Satisfies R6 and R7 together. The model can be wrong or manipulated without moving money. Every decision can be reproduced from the ledger. |
+| **Agents propose; deterministic services validate, auto-approve within delegated limits, route the rest to the Treasurer, and execute** (chosen, [ADR 0001](decisions/0001-agents-propose-deterministic-services-execute.md)) | Satisfies R6 and R7 together. The model can be wrong or manipulated without moving money. Every decision can be reproduced from the ledger. |
 | Agents call the TMS or bank tools directly, with prompt-level guardrails | Fastest to build and the most "agentic" demo. Rejected because a prompt is not a control: prompt injection through remittance text, hallucinated amounts or a mis-selected tool would execute a real trade. It also cannot evidence segregation of duties to auditors. |
 | No execution; agents only advise | Safe, but fails R4 and R6. The idle-cash and hedging benefits depend on timely execution. |
 

@@ -352,6 +352,8 @@ module policyEngine 'modules/container-app.bicep' = {
       { name: 'SERVICEBUS_FQDN', value: serviceBusFqdn }
       { name: 'AUDIT_BLOB_ENDPOINT', value: auditBlobEndpoint }
       { name: 'MAX_DATA_AGE_HOURS', value: string(maxDataAgeHours) }
+      { name: 'GOLD_SQL_SERVER', value: goldSqlServer }
+      { name: 'AUTO_APPROVE_ENABLED', value: 'true' }
     ])
   }
 }

@@ -22,7 +22,7 @@ This is the best starting point for business and architecture discussions. It se
 - deterministic policy, approval and execution controls;
 - security, observability, governance and audit evidence.
 
-Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits and only human-approved instructions can enter the execution path.
+Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits; in-limit funding and hedges are approved by a deterministic delegated-authority rule (SEK 50m / SEK 100m, then executed automatically), and anything above the limits needs the Treasurer. Only approved, re-validated instructions can enter the execution path.
 
 The Cash Forecast path is now a genuine governed batch-ML flow. Fabric learns from 104 weeks of reconciled history, recursively tests a full 13-week holdout, retrains monthly, reuses the approved model for daily scoring, and publishes lower, central and upper estimates with model-registry evidence. There is no online model endpoint. The Cash Forecast Agent reads and explains these outputs but cannot calculate, alter, approve or execute a forecast.
 

@@ -65,6 +65,8 @@ GO
 
 GRANT SELECT, INSERT, UPDATE ON treasury.proposals TO treasury_policy_engine;
 GRANT SELECT, INSERT ON treasury.policy_decisions TO treasury_policy_engine;
+-- Delegated authority: the policy engine records an in-limit approval as a system approver.
+GRANT SELECT, INSERT ON treasury.approvals TO treasury_policy_engine;
 
 GRANT SELECT ON treasury.proposals TO treasury_control_api;
 GRANT UPDATE (status, updated_at) ON treasury.proposals TO treasury_control_api;

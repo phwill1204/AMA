@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated — AI capacity hardening validated 2026-10-20; deployment pending
+> **Status:** Deployed — AI capacity hardening deployed and verified 2026-10-20
 
 Generated: 2026-09-30
 
@@ -386,7 +386,7 @@ The regional packages are the ingestion sources. `Group_Wide` is used for reconc
 |-----------|---------------|-----------------------|
 | Agent project | Microsoft Foundry | One S0 AIServices account and one project |
 | Reasoning model (FX Hedging, Intercompany Funding) | Foundry model deployment | `gpt-6-sol` 2026-09-22, Data Zone Standard, initial 50 capacity units |
-| Reasoning model (Cash Forecast, Regulatory Reporting, Supervisor, Covenant reasoning) | Foundry model deployment | `gpt-5.4-mini` 2026-03-17, Data Zone Standard, initial 30 capacity units |
+| Reasoning model (Cash Forecast, Regulatory Reporting, Supervisor, Covenant reasoning) | Foundry model deployment | `gpt-5.4-mini` 2026-03-17, Data Zone Standard, 100 capacity units |
 | Document extraction (Covenant and Fee) | Foundry model deployment | `mistral-document-ai-2512` v1, Data Zone Standard, initial 10 capacity units |
 | Embeddings | Foundry model deployment | `text-embedding-3-small`, Data Zone Standard, initial 10 capacity units |
 | Policy retrieval | Azure AI Search | S1, one partition, **three replicas** (one per zone; required for zone spread and the read/write SLA) |
@@ -557,7 +557,7 @@ Not deployed for the PoV. Use this design if the customer needs to survive the l
 | Fabric capacities F2 | 1 | 0 | F2 SKU returned for Sweden Central | Capacity SKU available; Fabric user license blocked |
 | Foundry AIServices accounts | 1 | 0 | 30 S0 accounts | Pass; Cognitive Services regional usage |
 | `gpt-6-sol` Data Zone Standard | 50 capacity units | 0 | 333 available units | Pass; Cognitive Services regional usage |
-| `gpt-5.4-mini` Data Zone Standard | 30 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
+| `gpt-5.4-mini` Data Zone Standard | 100 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
 | `mistral-document-ai-2512` Data Zone Standard | 10 capacity units | 0 | 40 available units | Pass; Cognitive Services regional usage (AIServices) |
 | `text-embedding-3-small` Data Zone Standard | 10 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
 | Container Apps managed environments | 1 | 0 | Subscription-specific quota; quota API returned no numeric limit | One environment is the minimum deployment; recheck in portal/what-if before provision |
@@ -788,6 +788,13 @@ Fabric-dependent tests remain blocked until the account is licensed.
 - [x] Land synthetic data and run the medallion pipelines (2026-10-05; 25/25 reconciliation passed)
 - [x] Record deployment result and blocked/deferred items
 - [x] Set plan status to `Deployed` after the agreed resource-group-only scope was verified
+- [x] AI capacity hardening deployment, 2026-10-20
+  - [x] Build immutable image `treasury-services:110f03c`
+  - [x] Deploy `gpt-5.4-mini` at 100K TPM
+  - [x] Deploy the two private agent-run queues and queue-scoped RBAC
+  - [x] Deploy all nine Container Apps on image `110f03c`
+  - [x] Verify Container App health, portal availability, API authentication and empty dead-letter queues
+  - [x] Record deployment and live RBAC evidence
 
 ---
 
@@ -870,6 +877,12 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Capacity-hardening image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=110f03c -c src` | Succeeded as ACR task run `dtj`; image `treasury-services:110f03c` | 2026-10-20 11:29 BST |
+| AI capacity deployment | `az deployment sub create --name treasury-ai-capacity-20261020 ...` | Succeeded; correlation ID `fb3d0e3f-9c7d-4d69-89c2-da15de13f037`. Live `gpt-5.4-mini` is DataZoneStandard capacity 100 with 100K TPM and 100 RPM | 2026-10-20 11:29 BST |
+| Agent queue deployment | `az deployment sub create --name treasury-data-agent-queues-20261020 ...` | Succeeded; correlation ID `64d8dc81-8828-4114-893a-2ea16165eb8f`. `agent-run-requests` is active with a five-minute lock; session-enabled `agent-run-results` is active; both use a ten-minute TTL | 2026-10-20 11:29 BST |
+| Capacity-hardening application deployment | `az deployment sub create --name treasury-apps-capacity-hardening-20261020 ...` | Succeeded; correlation ID `b59d509e-7467-462d-9ffd-11798cb1d304`. All nine Container Apps are Running/Succeeded on `treasury-services:110f03c`; Control API and Agent Runner revisions are Healthy | 2026-10-20 11:34 BST |
+| Capacity-hardening live RBAC | `az role assignment list` at each new queue scope | Pass: Control API has Data Sender on requests and Data Receiver on results; Agent Runner has Data Receiver on requests and Data Sender on results; no broader role was added | 2026-10-20 11:31 BST |
+| Capacity-hardening endpoint and queue health | Portal/API probes; queue runtime properties; Container App logs and revisions | Pass: portal HTTP 200; unauthenticated `/treasury` remains 401; request/result queues have zero active and zero dead-letter messages; health probes return 200. An automated delegated-user run was not attempted because Azure CLI requires interactive consent for the portal API scope | 2026-10-20 11:43 BST |
 | Advanced Analytics portal image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=0d31025 -c src` | Succeeded as ACR task run `dtg`; image `treasury-services:0d31025` | 2026-10-20 10:05 BST |
 | Advanced Analytics portal deployment | `az deployment sub create --name treasury-apps-advanced-analytics-20261020 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `252c67af-6a59-46fb-b3fa-112c337ddeb3`. The live navigation places Advanced Analytics directly below Regulatory Reporting; Power BI is absent from the Liquidity Cockpit and present only on the dedicated route. All nine Container Apps run image `0d31025` and remain healthy; unauthenticated `/treasury` remains `401`. | 2026-10-20 10:12 BST |
 | Shared-browser egress range deployment | `az deployment sub create --name treasury-apps-portal-egress-range-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `bf661eee-1f5f-4423-9a0c-d983e15bc9c3`. The live portal policy contains `20.236.10.0`–`20.236.11.255`; the shared browser loaded the HTML, styles, application JavaScript and MSAL and reached the Entra sign-in screen without the previous `403`/`msal is not defined` failure. `/treasury` remains `401` without a token and all nine Container Apps remain Running/Succeeded. | 2026-10-19 18:02 BST |

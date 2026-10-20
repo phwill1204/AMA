@@ -509,22 +509,22 @@ China may require a separate Azure China/21Vianet architecture and identity boun
 
 Target: **99.9% service availability, RTO 4 hours, RPO 1 hour**.
 
-The production design is **zone-redundant in Sweden Central for every component that supports it**. Losing one of the three availability zones must cause no data loss and need no manual failover. Regional loss is handled by the optional standby DR region below.
+The production design is **zone-resilient for every component that supports availability zones** ([ADR 0012](decisions/0012-production-zone-resilience-and-backups.md)). Losing one availability zone must not lose acknowledged financial state or require a manual platform failover. Regional loss and backup recovery remain separate concerns. The live gaps, monthly cost estimates and backup controls are in [production-zone-resilience-assessment.md](production-zone-resilience-assessment.md).
 
 | Component | Availability approach (zone) | Recovery approach (region) |
 |---|---|---|
-| SQL workflow ledger | Business Critical, zone-redundant (replicas in 3 zones). Provisioned compute only: never serverless with auto-pause, because the ledger sits on every approval and portal read. Services treat transient SQL errors (40613 "database not currently available", 40197, 40501, 49918-49920) as retryable, with exponential backoff and jitter for up to 90 seconds; the portal shows a "reconnecting" state rather than an error while retries run. Writes are retried only under the proposal's idempotency key | PITR and approved EU geo-secondary/failover group |
+| SQL workflow ledger | Business Critical Gen5, two provisioned vCores, zone-redundant. Never serverless with auto-pause, because the ledger sits on every approval and portal read. Services treat transient SQL errors (40613 "database not currently available", 40197, 40501, 49918-49920) as retryable, with exponential backoff and jitter for up to 90 seconds; writes are retried only under the proposal's idempotency key | 35-day PITR using GeoZone backup storage where supported; immutable LTR after legal approval; approved EU geo-secondary/failover group |
 | Service Bus | Premium, zone-redundant by default | Geo-replication to the approved EU DR namespace; replay authoritative SQL state and reconcile with TMS/banks after promotion |
-| Container Apps | Zone-redundant VNet-integrated environment (creation-time); minimum **three** replicas (one per zone) for every control-plane app | Pilot-light environment in the DR region from signed images and IaC |
-| Workflow router (Container Apps) | Zone-redundant environment, ≥ 2 replicas; stateless, with state in Azure SQL and Service Bus | Redeploy from IaC; Service Bus redelivers unsettled messages; reconcile from SQL |
-| API Management | Premium, units spread across zones (99.99% SLA) | Premium multi-region gateway or second instance in the approved EU recovery region |
+| Container Apps | Zone-redundant VNet-integrated environment (creation-time); minimum **three** replicas for every production control-plane app | Pilot-light environment in the DR region from signed images and IaC |
+| Workflow router (Container Apps) | Included in the three-replica control-plane baseline; stateless, with state in Azure SQL and Service Bus | Redeploy from IaC; Service Bus redelivers unsettled messages; reconcile from SQL |
+| API Management | Separate agent and execution gateways, Standard v2 with zone redundancy and two units each | Deploy equivalent gateways in the approved EU recovery region; definitions and policies come from Git/IaC |
 | Application Gateway / Firewall | WAF_v2 and Firewall Premium across zones 1/2/3; zone-redundant public IPs (creation-time) | Pre-built DR hub; Front Door fails over between regional Application Gateways |
 | Storage archive | ZRS (runtime), GZRS with immutability (evidence) | Customer-initiated GZRS failover to Sweden South, or an independent immutable copy in Sweden South. Accounting evidence stays in Sweden (Bokföringslagen; ADR 0005) |
 | Key Vault / Container Registry | Platform zone-redundant; ACR Premium | Separate DR vault from IaC; ACR geo-replication |
-| AI Search | Three replicas (one per zone) | Second service; rebuild indexes from governed source |
+| AI Search | Three S1 replicas for the read/write SLA; Azure distributes replicas across zones where supported on a best-effort basis | Second service; rebuild indexes from governed source |
 | Foundry | Data Zone deployments; timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
-| Fabric | Platform zone-redundant (OneLake ZRS); Spark/Warehouse retries | Capacity DR setting (async OneLake replication to Sweden South); rebuild items in an approved region with `deploy_fabric_medallion.py` |
-| Fabric Real-Time Intelligence | Eventhouse and Eventstream zone resilience in Sweden Central [verify]; upstream Event Hubs Premium buffers events during an outage | Hot path is rebuildable. Re-point sources to a DR Eventstream; the batch path and immutable archive remain authoritative. During an outage, execution falls back to fail-closed freshness checks |
+| Fabric | Platform-managed zone redundancy for OneLake-backed workloads; failed Spark jobs and Warehouse queries are safely retried | Enable the capacity DR setting where the regional pairing supports Fabric. Retain independent GZRS reconstruction data and rebuild items in an approved region with `deploy_fabric_medallion.py` |
+| Fabric Real-Time Intelligence | Fabric-managed zone resilience for supported Eventstream and Eventhouse items; source retries, idempotent ingestion and freshness monitoring remain application responsibilities | Recreate item definitions from source control and replay from the durable source or GZRS archive. The batch path and immutable archive remain authoritative; execution fails closed on stale data |
 
 ### Zone-failure behaviour
 

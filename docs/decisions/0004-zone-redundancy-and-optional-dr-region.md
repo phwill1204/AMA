@@ -1,6 +1,6 @@
 # 0004. Zone-redundant by default, standby DR region optional
 
-- Status: Accepted
+- Status: Superseded by 0012
 - Date: 2026-09-30
 
 ## Context

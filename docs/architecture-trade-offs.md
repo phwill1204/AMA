@@ -80,7 +80,7 @@ These decisions shape the whole architecture, rather than a single component.
 
 ### 2.5 Security posture versus cost and complexity
 
-The production design uses private endpoints, Azure Firewall Premium, two API Management Premium gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
+The production design uses private endpoints, Azure Firewall Premium, two zone-redundant API Management Standard v2 gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
 
 ### 2.6 Resilience versus regional limitations
 
@@ -345,7 +345,7 @@ demonstrate measurable incremental value. The agent explains the forecast; it do
 | Application Gateway only | Layer 7 load balancing and WAF, but no API products, policies, subscriptions or token validation per operation. |
 | Azure Front Door | Global edge routing. Not needed for private, regional, server-to-server traffic. |
 
-**SKU trade-off:** Standard v2 is used for the PoV (fast provisioning and lower cost). Production specifies Premium for VNet injection, multiple zone-redundant units and multi-region deployment. Premium v2 should be evaluated if it offers the required isolation and zone features in Sweden Central at lower cost (open decision 9).
+**SKU trade-off:** Developer is used for the PoV because it preserves the separate gateway policies and network paths at low standing cost, but it has no production SLA or zone support. Production uses Standard v2 with zone redundancy and two units per gateway. Premium classic is discounted unless native APIM multi-region deployment becomes a requirement; the accepted design can redeploy the Git/IaC-managed gateways in the recovery region.
 
 ### 6.2 Execution safety pattern
 
@@ -374,7 +374,7 @@ Instead of relying on a single service to be exactly-once, the design combines s
 
 | Decision | Trade-off |
 |---|---|
-| Zone-redundant SKUs for SQL, Service Bus, APIM, Container Apps and Storage in production | Higher cost; necessary for 99.9% within the region. |
+| Zone-resilient production baseline in [ADR 0012](decisions/0012-production-zone-resilience-and-backups.md): Business Critical SQL, Standard v2 APIM with two units, three minimum Container Apps replicas, three AI Search replicas and resilient storage | Higher standing cost, but removes avoidable zone-level single points of failure. Detailed pricing is in the [zone-resilience assessment](production-zone-resilience-assessment.md). |
 | Approved EU recovery region with SQL failover group and Service Bus geo-secondary | Data leaves Sweden for another EU region, which requires approval (open decision 4). |
 | Fabric recovered by tested rebuild and reload, not native failover | Accepts the Sweden Central BCDR limitation (GAP-09); RTO for analytics is not claimed until tested. |
 | AI Search rebuilt from the governed source in a second service | Search is never authoritative, so loss is recoverable. |
@@ -398,7 +398,7 @@ The PoV proves the design with synthetic data and simulated endpoints. These dif
 | AI Search | S1, one replica | S1, three replicas | Read-write SLA needs three replicas; the PoV does not claim an SLA. |
 | Container Apps | Consumption | Zone-redundant workload profiles | Scale to zero for cost. |
 | SQL | General Purpose serverless | Business Critical, zone redundant, failover group | Auto-pause for cost; production needs the HA and RPO. |
-| APIM | 2 × Standard v2 | 2 × Premium (or Premium v2 if validated) | Two gateways are kept even in the PoV to prove the trust separation. |
+| APIM | 2 × Developer | 2 × Standard v2, two units each, zone redundancy enabled | Two gateways preserve the trust separation; Developer has no zone support. |
 | Firewall | Basic | Premium | No real bank egress in the PoV. |
 | Container Registry | Basic | Premium | Private endpoints are not needed for the PoV supply chain. |
 | Execution endpoints | Simulated TMS, bank, SWIFT, RFQ and trade repository | Real, through the execution gateway | Safety boundary: the PoV must never touch a real financial institution. |
@@ -444,7 +444,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 | Banks provide real-time payment events and intraday decisions need them | Add Event Hubs or Fabric Real-Time Intelligence |
 | Signed country assessment restricts export | Create a regional landing zone (DEC-04); possibly Azure operated by 21Vianet for China |
 | Workflow complexity grows beyond explicit queue transitions and scheduled enqueue | Reconsider Dapr Workflow or Durable Functions |
-| APIM Premium v2 meets isolation and zone requirements in Sweden Central | Replace Premium classic gateways |
+| Regional API gateway RTO requires Azure-native automatic multi-region failover | Reconsider Premium classic or an active-active pair of Standard v2 instances behind Front Door |
 | Production token volume is stable and high | Provisioned throughput for agents |
 | Bank mandates require dedicated HSM-backed keys | Managed HSM and a separate execution Key Vault |
 | Cross-workspace Spark overhead on the capacity | Consolidate to one schema-enabled lakehouse per environment (ADR 0003) |

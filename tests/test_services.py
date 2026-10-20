@@ -396,6 +396,18 @@ class DelegatedAuthorityTests(unittest.TestCase):
         return delegated_authority.assess(kind, payload, evaluation or self.evaluation(), rates or {"EUR": 11.0},
                                           {"Funding": 50e6, "Hedge": 100e6}, enabled)
 
+    def test_apply_records_approval_and_notifies(self):
+        with mock.patch.object(delegated_authority, "_fx_to_sek", return_value={"EUR": 11.0}), \
+                mock.patch.object(delegated_authority, "limits_sek", return_value={"Funding": 50e6, "Hedge": 100e6}), \
+                mock.patch.object(delegated_authority.evidence, "write", return_value={"uri": "u", "sha256": "s"}) as write, \
+                mock.patch.object(delegated_authority.ledger, "record_approval") as approve, \
+                mock.patch.object(delegated_authority.bus, "send") as send:
+            ok = delegated_authority.apply("P1", "Hedge", self.payload(2_000_000, "EUR"), self.evaluation())
+        self.assertTrue(ok)
+        write.assert_called_once()
+        approve.assert_called_once()
+        send.assert_called_once()
+
     def test_in_limit_funding_and_hedge_are_eligible(self):
         self.assertTrue(self.assess("Funding", self.payload(50_000_000))[0])
         self.assertTrue(self.assess("Hedge", self.payload(100_000_000))[0])

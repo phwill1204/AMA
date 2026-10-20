@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-
+from dataclasses import asdict
 from . import bus, evidence, ledger, policy
 from .config import settings
 

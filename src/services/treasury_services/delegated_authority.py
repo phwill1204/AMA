@@ -22,9 +22,27 @@ RULE_ID = "DA-LIMIT-01"
 ELIGIBLE_TYPES = ("Funding", "Hedge")
 
 
+POLICY_IDS = {"Funding": "POL-FUND-001", "Hedge": "POL-FX-003"}
+
+
 def limits_sek() -> dict[str, float]:
+    """Limits from the Gold policy table (POL-FUND-001, POL-FX-003); configured defaults if Gold has no usable row."""
     cfg = settings()
-    return {"Funding": cfg.auto_approve_funding_limit_sek, "Hedge": cfg.auto_approve_hedge_limit_sek}
+    limits = {"Funding": cfg.auto_approve_funding_limit_sek, "Hedge": cfg.auto_approve_hedge_limit_sek}
+    from . import gold
+    try:
+        rows = gold.query("treasury_policy", {}, 100)["rows"]
+    except Exception as error:
+        log.warning("Policy table unavailable, using configured limits: %s", error.__class__.__name__)
+        return limits
+    for kind, policy_id in POLICY_IDS.items():
+        for row in rows:
+            if row.get("policy_id") == policy_id and row.get("operator") == "<=" and row.get("unit") == "SEK":
+                try:
+                    limits[kind] = float(row["threshold"])
+                except (TypeError, ValueError):
+                    pass
+    return limits
 
 
 def is_delegated(approver: str | None) -> bool:
@@ -81,7 +99,8 @@ def apply(proposal_id: str, kind: str, payload: dict, evaluation: policy.Evaluat
     rates = _fx_to_sek()
     if rates is None:
         return False
-    eligible, reason = assess(kind, payload, evaluation, rates)
+    limits = limits_sek()
+    eligible, reason = assess(kind, payload, evaluation, rates, limits)
     if not eligible:
         log.info("Proposal %s stays with the Treasurer: %s", proposal_id, reason)
         return False
@@ -91,7 +110,7 @@ def apply(proposal_id: str, kind: str, payload: dict, evaluation: policy.Evaluat
         "recordType": "TreasuryDecision", "approvalType": "DelegatedAuthority", "proposalId": proposal_id,
         "decision": "Approved", "comment": f"{RULE_ID}: {reason}", "approverPseudonym": SYSTEM_APPROVER,
         "approverRoles": ["DelegatedAuthority"], "decidedAtUtc": decided_at.isoformat(),
-        "policyVersion": cfg.policy_version, "delegatedLimitsSek": limits_sek(),
+        "policyVersion": cfg.policy_version, "delegatedLimitsSek": limits,
         "policyDecisions": [asdict(d) for d in evaluation.decisions], "proposal": payload, "aiGenerated": True,
     }
     path = f"{decided_at:%Y/%m/%d}/{proposal_id}/approved-{decided_at:%H%M%S%f}.json"

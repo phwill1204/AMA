@@ -415,6 +415,14 @@ class DelegatedAuthorityTests(unittest.TestCase):
         self.assertFalse(self.assess("Funding", {**self.payload(1), "abstained": True})[0])
         self.assertFalse(self.assess("Funding", self.payload(1), enabled=False)[0])
 
+    def test_limits_read_from_gold_policy_table_with_fallback(self):
+        rows = [{"policy_id": "POL-FUND-001", "operator": "<=", "unit": "SEK", "threshold": 25_000_000.0},
+                {"policy_id": "POL-FX-003", "operator": "<=", "unit": "SEK", "threshold": 80_000_000.0}]
+        with mock.patch.object(gold, "query", return_value={"rows": rows}):
+            self.assertEqual(delegated_authority.limits_sek(), {"Funding": 25e6, "Hedge": 80e6})
+        with mock.patch.object(gold, "query", side_effect=gold.GoldUnavailable("paused")):
+            self.assertEqual(delegated_authority.limits_sek(), {"Funding": 50e6, "Hedge": 100e6})
+
     def test_process_auto_approves_when_applied(self):
         message = proposal("Funding")
         props = {"agentName": "intercompany-funding", "goldAsOfDate": AS_OF, "tablesRead": "liquidity_position_entity",

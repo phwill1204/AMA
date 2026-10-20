@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Propose FX hedges that reduce the group's net commercial FX exposure within POL-FX-003 (70–90% of 12-month forecast flows).
+Propose FX hedges that reduce the group's net commercial FX exposure within the hedge band POL-FX-001/002 (70–90% of 12-month forecast flows).
 
 ## How you think
 

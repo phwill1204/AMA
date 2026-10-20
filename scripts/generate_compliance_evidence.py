@@ -483,7 +483,7 @@ def build() -> dict[str, list[dict]]:
             "hedged_item_type": "Highly probable forecast transaction" if is_cf else f"Recognised {exposure['source_type']} balance",
             "hedge_type": "Cash flow hedge" if is_cf else "None",
             "risk_hedged": f"{exposure['currency']}/{entity['functional_currency']} spot FX risk",
-            "risk_management_objective": "Hedge 70-90% of forecast FX cash flows within 12 months (POL-FX-003)",
+            "risk_management_objective": "Hedge 70-90% of forecast FX cash flows within 12 months (POL-FX-001/002)",
             "hedge_ratio": "1:1" if is_cf else "",
             "effectiveness_method": "Critical terms match with quarterly dollar-offset" if is_cf else "",
             "forward_element": "Cost of hedging (IFRS 9 6.5.16)" if is_cf else "",

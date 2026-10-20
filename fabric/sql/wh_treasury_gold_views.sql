@@ -7,6 +7,8 @@ IF SCHEMA_ID('treasury') IS NULL EXEC('CREATE SCHEMA treasury');
 GO
 CREATE OR ALTER VIEW treasury.dim_entity AS SELECT * FROM lh_treasury_gold.dbo.dim_entity;
 GO
+CREATE OR ALTER VIEW treasury.treasury_policy AS SELECT * FROM lh_treasury_gold.dbo.treasury_policy;
+GO
 CREATE OR ALTER VIEW treasury.dim_bank AS SELECT * FROM lh_treasury_gold.dbo.dim_bank;
 GO
 CREATE OR ALTER VIEW treasury.fact_liquidity_daily AS SELECT * FROM lh_treasury_gold.dbo.fact_liquidity_daily;

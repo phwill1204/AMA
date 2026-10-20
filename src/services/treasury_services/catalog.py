@@ -23,6 +23,9 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
     "dim_entity": GoldProduct(
         "Legal entities: country, region, functional currency, cash-pool membership, ERP and risk tier.",
         "entity_id", ("entity_id", "country", "region")),
+    "treasury_policy": GoldProduct(
+        "Written policy limits (delegated-authority limits, hedge bands, utilisation); read by the control plane only.",
+        "policy_id", ("policy_id", "domain")),
     "dim_bank": GoldProduct(
         "Relationship banks: country, SWIFT BIC, tier, API connectivity and counterparty limit in SEK.",
         "bank_id", ("bank_id", "country")),

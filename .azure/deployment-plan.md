@@ -1,8 +1,27 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — shared-browser egress range deployed and verified 2026-10-19
+> **Status:** Approved — Advanced Analytics portal navigation approved 2026-10-20; validation pending
 
 Generated: 2026-09-30
+
+## 0. Advanced Analytics portal page (2026-10-20)
+
+### Confirmed scope
+
+- Remove the embedded Power BI control-tower report from the Liquidity Cockpit.
+- Add a dedicated **Advanced Analytics** page directly below Regulatory Reporting in the portal navigation.
+- Keep Power BI read-only and clearly separate from proposals, approvals and execution.
+- Preserve the existing report, reporting workspace, semantic model, portal authentication and API boundaries.
+
+### Deployment plan
+
+1. Run the portal tests and JavaScript syntax check.
+2. Build and validate `infra/apps.bicep` with a new immutable service image tag.
+3. Build the current `src` tree through the existing trusted ACR task.
+4. Deploy the application template without changing networking, identities, RBAC or data services.
+5. Verify the live navigation order, dedicated report route, authentication boundary and Container App health.
+
+---
 
 ## 0. Temporary shared-browser egress range (2026-10-19)
 
@@ -677,6 +696,11 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 2. Confirm `20.236.10.0`–`20.236.11.255` is added with no resource creation or deletion
   - [x] 3. Azure Policy and static RBAC review
   - [x] 4. Record validation evidence
+- [ ] Advanced Analytics portal validation, 2026-10-20
+  - [ ] 1. Portal tests and JavaScript syntax check
+  - [ ] 2. Bicep build/lint, subscription validation and what-if
+  - [ ] 3. Azure Policy and static RBAC review
+  - [ ] 4. Record validation evidence
 
 ### Phase 4: Deployment
 

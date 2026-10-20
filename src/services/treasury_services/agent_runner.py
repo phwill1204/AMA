@@ -21,7 +21,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from openai import RateLimitError
 from pydantic import BaseModel, Field
 
-from . import bus, proposals, telemetry
+from . import bus, proposals, telemetry, worker
 from .agent_cost import RequestUsage
 from .auth import Caller, authenticate
 from .azure_clients import credential
@@ -35,12 +35,15 @@ app = FastAPI(title="Treasury Agent Runner", docs_url=None, redoc_url=None)
 PROMPT_VERSION = "2026.10-pov.2"
 MAX_TURNS = 12
 RUN_DEADLINE_SECONDS = 200
+AGENT_GOLD_DEFAULT_ROWS = 25
+AGENT_GOLD_MAX_ROWS = 40
 TYPE_PREFIX = {
     "Funding": "FUND", "Hedge": "HEDGE", "Alert": "ALERT", "RegulatoryDraft": "REG",
     "BankReportReconciliation": "RECON", "ForecastReview": "FCST", "Escalation": "ESC",
 }
 _ensured: dict[str, str] = {}
 _ensure_lock = threading.Lock()
+_run_consumer: worker.Consumer | None = None
 
 
 # ---------- agent definitions ----------
@@ -99,7 +102,7 @@ def tool_definitions(spec: AgentSpec) -> list[dict]:
                     "product": {"type": "string", "enum": list(spec.products)},
                     "filters": {"type": "object", "additionalProperties": {"type": "string"},
                                 "description": "Equality filters on the product's filter columns."},
-                    "top": {"type": "integer", "minimum": 1, "maximum": 100},
+                    "top": {"type": "integer", "minimum": 1, "maximum": AGENT_GOLD_MAX_ROWS},
                 },
                 "required": ["product"],
             },
@@ -176,8 +179,18 @@ def _ensure_all() -> None:
 
 @app.on_event("startup")
 def startup() -> None:
+    global _run_consumer
     if settings().foundry_project_endpoint:
         threading.Thread(target=_ensure_all, daemon=True).start()
+    if settings().servicebus_fqdn:
+        _run_consumer = worker.Consumer(bus.AGENT_RUN_REQUESTS, process_queued_run, log)
+        _run_consumer.start()
+
+
+@app.on_event("shutdown")
+def shutdown() -> None:
+    if _run_consumer:
+        _run_consumer.stop()
 
 
 # ---------- tool execution ----------
@@ -199,7 +212,7 @@ def query_gold(state: RunState, args: dict) -> dict:
     cfg = settings()
     token = credential().get_token(cfg.api_scope).token
     params = {k: str(v) for k, v in (args.get("filters") or {}).items()}
-    params["top"] = str(min(int(args.get("top") or 50), 100))
+    params["top"] = str(min(max(int(args.get("top") or AGENT_GOLD_DEFAULT_ROWS), 1), AGENT_GOLD_MAX_ROWS))
     response = httpx.get(
         f"{cfg.gateway_url.rstrip('/')}/gold/{product}",
         params=params,
@@ -299,16 +312,20 @@ def control_api_only(caller: Caller = Depends(authenticate)) -> Caller:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "agent-runner", "agents": {k: v.split(":")[0] for k, v in _ensured.items()}}
+    return {
+        "status": "ok",
+        "service": "agent-runner",
+        "agents": {k: v.split(":")[0] for k, v in _ensured.items()},
+        "runQueue": _run_consumer.status if _run_consumer else {"running": False},
+    }
 
 
-@app.post("/runs/{name}")
-def run(name: str, body: RunRequest, caller: Caller = Depends(control_api_only)) -> dict:
+def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
     spec = CATALOG.get(name)
     if spec is None:
         raise HTTPException(status_code=404, detail="Unknown agent.")
     version = ensure_agent(spec)
-    state = RunState(spec, version, uuid.uuid4().hex, body.requestedBy)
+    state = RunState(spec, version, run_id or uuid.uuid4().hex, body.requestedBy)
     task = body.task or "Run your standard daily review and submit proposals or abstentions."
     if body.entityIds:
         task += f" Focus on entities: {', '.join(body.entityIds)}."
@@ -376,3 +393,48 @@ def run(name: str, body: RunRequest, caller: Caller = Depends(control_api_only))
             telemetry.record_agent_request(event)
         except Exception:
             log.exception("Could not emit cost telemetry for run %s", state.run_id)
+
+
+def process_queued_run(raw_body: str, _properties: dict | None, message_id: str) -> str:
+    """Execute one trusted Service Bus request and publish its correlated result."""
+    request: dict = {}
+    try:
+        request = json.loads(raw_body)
+        if not isinstance(request, dict):
+            raise ValueError("Agent run request must be a JSON object.")
+        name = str(request.get("agent") or "")
+        run_id = str(request.get("runId") or message_id)
+        body = RunRequest.model_validate(request.get("body") or {})
+        result = execute_run(name, body, run_id=run_id)
+        response = {"statusCode": 200, "body": result}
+    except HTTPException as error:
+        response = {
+            "statusCode": error.status_code,
+            "body": {"detail": error.detail},
+            "headers": error.headers or {},
+        }
+        run_id = str((request if isinstance(request, dict) else {}).get("runId") or message_id)
+    except (json.JSONDecodeError, ValueError) as error:
+        response = {"statusCode": 400, "body": {"detail": str(error)}}
+        run_id = message_id
+    except Exception as error:
+        log.exception("Queued agent run %s failed", message_id)
+        response = {
+            "statusCode": 502,
+            "body": {"detail": "The agent service is temporarily unavailable. Please try again shortly."},
+        }
+        run_id = str((request if isinstance(request, dict) else {}).get("runId") or message_id)
+    bus.send(
+        bus.AGENT_RUN_RESULTS,
+        response,
+        message_id=f"{run_id}-result",
+        correlation_id=run_id,
+        session_id=run_id,
+        subject="agent-run-result",
+    )
+    return run_id
+
+
+@app.post("/runs/{name}")
+def run(name: str, body: RunRequest, caller: Caller = Depends(control_api_only)) -> dict:
+    return execute_run(name, body)

@@ -7,7 +7,7 @@ param location string
 param tags object
 param namespaceName string
 
-@description('Array of { name, senders: [principalId], receivers: [principalId] }.')
+@description('Array of { name, senders: [principalId], receivers: [principalId], requiresSession?: bool, lockDuration?: string, defaultMessageTimeToLive?: string }.')
 param queues array
 
 param privateEndpointSubnetId string
@@ -44,12 +44,13 @@ resource serviceBusQueues 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-pre
     parent: namespace
     name: q.name
     properties: {
-      lockDuration: 'PT1M'
+      lockDuration: q.?lockDuration ?? 'PT1M'
       maxDeliveryCount: 5
       deadLetteringOnMessageExpiration: true
-      defaultMessageTimeToLive: 'P14D'
+      defaultMessageTimeToLive: q.?defaultMessageTimeToLive ?? 'P14D'
       requiresDuplicateDetection: true
       duplicateDetectionHistoryTimeWindow: 'PT1H'
+      requiresSession: q.?requiresSession ?? false
     }
   }
 ]

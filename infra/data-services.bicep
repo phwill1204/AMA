@@ -245,6 +245,20 @@ module serviceBus 'modules/servicebus.bicep' = {
     logAnalyticsWorkspaceId: logAnalyticsWorkspaceId
     queues: [
       {
+        name: 'agent-run-requests'
+        senders: [idControlApi.properties.principalId]
+        receivers: [idAgents.properties.principalId]
+        lockDuration: 'PT5M'
+        defaultMessageTimeToLive: 'PT10M'
+      }
+      {
+        name: 'agent-run-results'
+        senders: [idAgents.properties.principalId]
+        receivers: [idControlApi.properties.principalId]
+        requiresSession: true
+        defaultMessageTimeToLive: 'PT10M'
+      }
+      {
         name: 'agent-proposals'
         senders: [idAgents.properties.principalId]
         receivers: [idPolicyEngine.properties.principalId]

@@ -362,9 +362,9 @@ def build_svg(icons):
     ]
     items = [
         ("apim", "API\nManagement"),
-        ("containerapps", "Control API\nand policy"),
+        ("containerapps", "Control API\nqueued runs"),
         ("containerapps", "Workflow\nrouter"),
-        ("servicebus", "Service\nBus"),
+        ("servicebus", "Service Bus\nrun + control"),
         ("sql", "SQL\nledger"),
         ("storage", "WORM\nevidence"),
     ]

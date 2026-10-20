@@ -66,7 +66,7 @@ def build_svg(icons):
         text(
             1100,
             143,
-            "Agents propose · deterministic services validate and approve · simulators execute · authoritative state is reconciled",
+            "Agents propose · in-limit auto-approved, Treasurer above limits · deterministic services validate · simulators execute · authoritative state is reconciled",
             19,
             650,
             "middle",
@@ -152,7 +152,7 @@ def build_svg(icons):
             rect(1455, 760, 525, 92, "#107C10", "#EAF7E8", 10, 1.5),
             text(1717, 790, "Deterministic authority boundary", 15, 700, "middle"),
             text(1717, 817, "Policy validation · approval · idempotency · reconciliation", 12, 500, "middle"),
-            text(1717, 840, "Agents cannot approve or execute", 12, 700, "middle"),
+            text(1717, 840, "Policy engine: delegated auto-approval ≤ limits", 12, 700, "middle"),
             group_box(180, 935, 600, 245, "rg-treasury-integration-pov-swc", "#008575"),
             icon_card(215, 985, 240, 80, "Agent Tool APIM", "Data and proposal APIs", icons["apim"], "#008575", "#E5F6F4"),
             icon_card(490, 985, 250, 80, "Execution APIM", "Separate high-trust boundary", icons["apim"], "#008575", "#E5F6F4"),

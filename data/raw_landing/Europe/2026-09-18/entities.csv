@@ -1,0 +1,39 @@
+﻿entity_id;legal_name;country;region;functional_currency;annual_revenue_sek_m;cash_pool_member;erp_system;risk_tier;active
+ENT001;Valeron Group Stockholm AB;Sweden;Europe;SEK;8200,0;Y;Oracle ERP;Medium;Y
+ENT002;Valeron Germany Stuttgart Ltd;Germany;Europe;EUR;1242,6;Y;Oracle ERP;Medium;Y
+ENT003;Valeron France Paris Ltd;France;EUROPE;EUR;664,0;true;SAP S/4HANA;Low;Y
+ENT004;Valeron United Kingdom London Ltd;United Kingdom;Europe;GBP;2587,2;Y;Oracle ERP;Low;Y
+ENT005;Valeron Norway Oslo Ltd;Norway;Europe;NOK;2094,6;Y;	Oracle ERP;High;Y
+ENT006;Valeron Denmark Copenhagen Ltd;Denmark;Europe;DKK;1694,6;Y;SAP S/4HANA;Low;1
+ENT007;Valeron Finland Helsinki Ltd;Finland;Europe;EUR;1771,5;Y;Oracle ERP;Medium;Y
+ENT008;Valeron Netherlands Amsterdam Ltd;Netherlands;Europe;EUR;860,2;Y;SAP S/4HANA;Medium;y
+ENT009;Valeron Belgium Brussels Ltd;Belgium;Europe;EUR;1675,2;Y;SAP S/4HANA;Medium;Y
+ENT010;Valeron Switzerland Zurich Ltd;Switzerland;Europe;CHF;2 439,8;Y ;SAP S/4HANA;Low;Y
+ENT011;Valeron Poland Warsaw Ltd;Poland;Europe;PLN;1705,6; Y;  SAP S/4HANA;Low;Y
+ENT012;Valeron Czechia Prague Ltd;Czechia;Europe;CZK;1714,7	;Y;SAP S/4HANA;Medium;Y
+ENT013;Valeron Hungary Budapest Ltd;Hungary;Europe;HUF;2767,1;Y;Oracle ERP;Medium;Y
+ENT014;Valeron Romania Bucharest Ltd;Romania;Europe;RON;1.150,9;Y;SAP S/4HANA;Low;Y
+ENT015;Valeron Spain Madrid Ltd;Spain;Europe;EUR;804,8;Y;SAP S/4HANA;Medium;Y
+ENT016;Valeron Italy Milan Ltd;Italy;Europe;EUR;1285,3;Y;Oracle ERP;Low;Y
+ent017;Valeron Austria Vienna Ltd;Austria;Europe;EUR;576,5;Y;Dynamics 365 Finance;Low;y
+ENT018;Valeron Ireland Dublin Ltd;Ireland;Europe;EUR;2393,2;Y;Oracle ERP;Low;Y 
+ENT019;Valeron Portugal Lisbon Ltd;Portugal;Europe;EUR;2748,8;Y;  SAP S/4HANA;Medium;Y
+  ENT037;Valeron Sweden Gothenburg Ltd;Sweden;Europe;SEK;2656,7;Y;Oracle ERP;Medium;Y
+ENT038;Valeron Germany Berlin Ltd;Germany;Europe;EUR;671,0;Y;SAP S/4HANA; Medium;Y
+ENT039;Valeron France Lyon Ltd;France;Europe;eur;2460,6;Y;Oracle ERP;High;Y
+ENT040;Valeron United Kingdom Manchester Ltd;United Kingdom;Europe;GBP;2654,3;Y;Dynamics 365 Finance;High;Y
+ENT041;Valeron Norway Bergen Ltd;Norway;Europe;NOK;556,8;y;SAP S/4HANA;Low; Y
+ENT042;Valeron Denmark Aarhus Ltd;Denmark;Europe;dkk;1141,6;Y;SAP S/4HANA;Low;Y
+ENT043;Valeron Finland Tampere Ltd;Finland;Europe;EUR;1241,4;Y;Dynamics 365 Finance;Low;Y
+ENT044;Valeron Netherlands Rotterdam Ltd;Netherlands;Europe;EUR;1 414,1;Y;SAP S/4HANA;Low;Y
+ENT045;Valeron Belgium Antwerp Ltd;Belgium;Europe;EUR;977,8;Y;Dynamics 365 Finance;Medium;Y
+ENT046;Valeron Switzerland Geneva Ltd;Switzerland;Europe;CHF;2 905,0;Y;Oracle ERP;Low;Y
+ENT047;Valeron Poland Krakow Ltd;Poland;Europe;PLN;1968,3;Y;Dynamics 365 Finance;Low;true
+ENT048;Valeron Czechia Brno Ltd;Czechia;Europe;CZK;  2 718,8;Y;Dynamics 365 Finance; Low;Y
+ENT049;Valeron Hungary Debrecen Ltd;Hungary;Europe;HUF;2 421,6;Y; Dynamics 365 Finance;Low;Y
+ENT050;Valeron Romania Cluj-Napoca Ltd;Romania;Europe;RON;2259,5;Y;Dynamics 365 Finance;Medium;Y
+ENT051;Valeron Spain Barcelona Ltd;Spain;EUROPE;EUR;1468,3;Y; Dynamics 365 Finance;Low;Y
+ENT052;Valeron Italy Rome Ltd;Italy;Europe;EUR;2036,4;Y;Oracle ERP;Medium;x
+ent053;Valeron Austria Graz Ltd;Austria;Europe;EUR;662,2;Y;Dynamics 365 Finance;Low;Y
+ENT054;Valeron Ireland Cork Ltd;Ireland;Europe;EUR;1379,4;Y;Oracle ERP;Medium;Y
+ENT055;Valeron Portugal Porto Ltd;Portugal; Europe;EUR;2834,9;Y;Dynamics 365 Finance;Low;Y

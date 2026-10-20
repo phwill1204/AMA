@@ -1,0 +1,10 @@
+provider_id,provider,service,criticality,data_location,esa_designated_ctpp,subcontractors,supports_function,last_security_assessment,exit_plan_ref,exit_plan_status,nis2_supply_chain_reviewed
+ICT-01,Microsoft Ireland Operations Ltd,"Azure platform (compute, SQL, Storage, APIM)",Critical,Sweden Central; Sweden South (DR),Y,Microsoft subprocessors list,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-01,Drafted,Y
+ICT-02,Microsoft Ireland Operations Ltd,"Microsoft Fabric (OneLake, Spark, Warehouse)",Critical,Sweden Central,Y,Microsoft subprocessors list,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-02,Drafted,Y
+ICT-03,Microsoft Ireland Operations Ltd,Microsoft Foundry models (EU Data Zone),Important,EU Data Zone,Y,Model providers via Microsoft,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-03,Not started,N
+ICT-04,Synthetic TMS Vendor AB,Treasury management system (book of record),Critical,Sweden,N,Hosting provider,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-04,Drafted,Y
+ICT-05,Synthetic SWIFT Bureau Ltd,"SWIFT service bureau (MT300, MT940)",Critical,Belgium,N,SWIFT SCRL,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-05,Drafted,Y
+ICT-06,Synthetic Trade Repository SA,EMIR trade repository access,Important,EU,N,None declared,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-06,Not started,N
+ICT-07,Synthetic Market Data Ltd,FX rates and independent mid benchmark,Important,United Kingdom,N,Exchange data vendors,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-07,Not started,N
+ICT-08,Oracle / SAP (per entity),ERP source systems,Important,Per entity,N,Per contract,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-08,Not started,N
+ICT-09,40 relationship banks,"Bank APIs, host-to-host, SWIFT connectivity",Critical,Per bank,N,Bank-specific,"Treasury liquidity, FX execution and regulatory reporting",2026-06-30,EXIT-ICT-09,Drafted,Y

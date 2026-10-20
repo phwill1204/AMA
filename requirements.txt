@@ -2,3 +2,4 @@
 # Fabric notebooks run on the Fabric Spark runtime and do not use this file.
 openpyxl>=3.1
 requests>=2.31
+mssql-python>=1.15

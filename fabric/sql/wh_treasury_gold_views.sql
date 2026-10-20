@@ -17,6 +17,12 @@ CREATE OR ALTER VIEW treasury.fact_cash_forecast_accuracy AS SELECT * FROM lh_tr
 GO
 CREATE OR ALTER VIEW treasury.agg_forecast_model_accuracy AS SELECT * FROM lh_treasury_gold.dbo.agg_forecast_model_accuracy;
 GO
+CREATE OR ALTER VIEW treasury.fact_cash_forecast_13_week AS SELECT * FROM lh_treasury_gold.dbo.fact_cash_forecast_13_week;
+GO
+CREATE OR ALTER VIEW treasury.cash_forecast_model_registry AS SELECT * FROM lh_treasury_gold.dbo.cash_forecast_model_registry;
+GO
+CREATE OR ALTER VIEW treasury.cash_forecast_model_driver AS SELECT * FROM lh_treasury_gold.dbo.cash_forecast_model_driver;
+GO
 CREATE OR ALTER VIEW treasury.fx_hedge_coverage AS SELECT * FROM lh_treasury_gold.dbo.fx_hedge_coverage;
 GO
 CREATE OR ALTER VIEW treasury.counterparty_exposure AS SELECT * FROM lh_treasury_gold.dbo.counterparty_exposure;
@@ -28,4 +34,6 @@ GO
 CREATE OR ALTER VIEW treasury.guarantee_expiry AS SELECT * FROM lh_treasury_gold.dbo.guarantee_expiry;
 GO
 CREATE OR ALTER VIEW treasury.emir_submission_status AS SELECT * FROM lh_treasury_gold.dbo.emir_submission_status;
+GO
+CREATE OR ALTER VIEW treasury.fx_rate_latest AS SELECT * FROM lh_treasury_gold.dbo.fx_rate_latest;
 GO

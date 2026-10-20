@@ -1,0 +1,39 @@
+{
+  "source_system": "Regional SAP S/4HANA treasury extract (SE16N/ALV export)",
+  "region": "Europe",
+  "extract_id": "EUROPE-TRSY-20260918-01",
+  "extracted_at_utc": "2026-09-18T04:45:00Z",
+  "load_date": "2026-09-18",
+  "synthetic": true,
+  "format": {
+    "delimiter": ";",
+    "encoding": "utf-8-sig",
+    "decimal_separator": ",",
+    "date_style": "dd.MM.yyyy (mostly), ISO for some tables",
+    "timestamp_style": "dd.MM.yyyy HH:mm:ss UTC",
+    "line_terminator": "CRLF"
+  },
+  "tables": {
+    "ap_open_items": 955,
+    "approvals": 10,
+    "ar_open_items": 955,
+    "audit_log": 12,
+    "bank_accounts": 76,
+    "bank_balances": 4960,
+    "bank_fees": 276,
+    "bank_transactions": 3819,
+    "banks": 40,
+    "cash_forecasts": 22297,
+    "covenants": 4,
+    "demo_scenarios": 12,
+    "emir_reports": 55,
+    "entities": 38,
+    "funding_proposals": 12,
+    "fx_exposures": 114,
+    "fx_rates": 1625,
+    "fx_trades": 55,
+    "guarantees": 52,
+    "hedge_proposals": 57,
+    "treasury_policy": 9
+  }
+}

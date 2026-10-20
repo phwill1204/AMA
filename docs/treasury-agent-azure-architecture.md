@@ -4,6 +4,9 @@
 
 This is a production-grade reference architecture for a Swedish industrial group operating 60 entities, 40 banks and 25 currencies across Europe, MEA and Asia. Sweden Central is the primary processing and consolidation region. Regional landing zones are created only where a signed country assessment prevents raw data from being processed centrally.
 
+![Agentic treasury platform architecture: data sources feed Fabric ingestion, OneLake and insight; Foundry agents send typed proposals to deterministic control services, which execute through TMS and banks](architecture/treasury-agent-platform-layered.svg)
+
+The diagram reads bottom-up. Solid green flows are the authoritative batch path. Dashed green flows are the provisional real-time path (Fabric RTI). Blue flows are agent, control and application traffic. The source is `scripts/generate_layered_architecture_diagram.py`.
 The most important design decision is the authority boundary:
 
 > **Agents analyse evidence and propose actions. Deterministic services validate policy, persist state, obtain approval, execute through the TMS/bank boundary, and reconcile.**
@@ -14,38 +17,52 @@ Microsoft Fabric is the analytical system of insight. Azure SQL Database is the 
 
 ```mermaid
 flowchart LR
-    S[ERP / AR / AP / payroll / banks / market data / TMS] --> I[Fabric Data Factory and governed ingestion]
-    I --> O[OneLake Bronze / Silver / Gold]
-    O --> M[Forecasting and treasury models]
-    M --> A[Foundry treasury agents]
-    O --> A
-    K[Policies / mandates / regulation in AI Search] --> A
-    A --> P[Structured proposal API]
-    P --> D[Deterministic policy engine]
-    D --> X[(Azure SQL workflow ledger)]
-    D --> G{Approval required?}
-    G -- No --> Q[Service Bus execution command]
-    G -- Yes --> H[Treasurer approval portal]
-    H --> X
+    S["ERP / AR / AP / payroll / banks / market data / TMS"] --> I["Fabric Data Factory and governed ingestion"]
+    I --> O["OneLake Bronze / Silver"]
+    O --> RG{"Reconciliation gate"}
+    RG --> M["Fabric Cash Forecast ML<br/>104-week history · monthly train · daily reuse<br/>recursive 13-week backtest"]
+    M --> MR[("Versioned model artifact and registry")]
+    M --> GD["Gold lower / central / upper forecast"]
+    GD --> DL["Warehouse / Direct Lake / Power BI / portal"]
+    GD --> A
+    K["Policies / mandates / regulation in AI Search"] --> A
+    A -.->|"explains forecast evidence only"| DL
+    A --> P["Structured proposal API"]
+    P --> D["Deterministic policy engine"]
+    D --> X[("Azure SQL workflow ledger")]
+    D --> G{"Approval required?"}
+    G -->|No| Q["Service Bus execution command"]
+    G -->|Yes| H["Treasurer portal (Container App)"]
+    H --> C["Control API via APIM"]
+    C --> X
     X --> Q
-    Q --> E[Execution adapter through APIM]
-    E --> T[TMS / bank API / SWIFT]
-    T --> R[Reconciliation]
+    Q --> E["Execution adapter through APIM"]
+    E --> T["TMS / bank API / SWIFT"]
+    T --> R["Reconciliation"]
     R --> X
     R --> O
-    X --> W[Immutable evidence archive]
-    O --> B[Same-day liquidity and outcome dashboards]
+    X --> W["Immutable evidence archive"]
+    O --> B["Same-day liquidity and outcome dashboards"]
+    S -.->|"intraday push / streaming"| ES["Fabric Eventstream"]
+    ES -.-> EH["Eventhouse (live position, quotes, freshness)"]
+    EH -.-> AC["Activator (freshness and limit alerts)"]
+    EH -.->|"live re-check at dequeue"| E
+    EH -.-> B
+    R -.->|"batch reconciles provisional intraday"| EH
 ```
+
+The solid path is the **batch medallion**, which is authoritative for statement-based products. The dotted path is the **real-time hot path** (Fabric Real-Time Intelligence). It gives intraday balances, FX rates and quote freshness within seconds, but its figures are provisional. See section 4.4 and [ADR 0010](decisions/0010-real-time-intelligence-hot-path.md).
 
 ## 2. Architecture planes
 
 | Plane | Responsibilities | Principal components | Must not do |
 |---|---|---|---|
-| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views | Fabric Data Factory, OneLake Lakehouse, Warehouse, Data Science/MLflow, semantic models, Power BI | Own approval state or execute trades |
+| Data and insight | Ingest, reconcile, standardise, forecast, calculate exposures and publish liquidity views. The batch medallion is authoritative; the real-time path publishes provisional intraday position and freshness | Fabric Data Factory, OneLake Lakehouse, Warehouse, Spark ML/Data Science, versioned model artifacts, semantic models, Power BI; Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) | Own approval state or execute trades; present provisional intraday figures as reconciled |
 | Agent intelligence | Interpret evidence, explain exceptions, retrieve policy, draft proposals and reports | Microsoft Foundry projects and models, Azure AI Search | Change policy, approve a request, write authoritative workflow state or access bank endpoints |
-| Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps, Logic Apps Standard, Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
+| Treasurer experience | Present liquidity, forecasts, proposals and evidence; capture approve/reject decisions from named users | Treasurer portal (custom web front end on Container Apps, built from the wireframes), embedded Power BI, Teams/Outlook notifications | Hold approval state, apply policy or call execution services directly (all actions go through the Control API) |
+| Deterministic control | Validate schemas, calculate limits, enforce policy, manage durable state, approvals, idempotency and reconciliation | Container Apps (Control API, policy engine, workflow router, adapters), Azure SQL, Service Bus Premium | Infer approval from free text or trust an agent calculation without recomputing it |
 | Integration and execution | Provide narrow interfaces to TMS, RFQ venues, banks, SWIFT and trade repositories | Separate tool and execution API Management gateways, execution adapters, Firewall, Key Vault certificates | Accept an unversioned, unauthorised or duplicate command |
-| Governance and operations | Identity, data governance, immutable evidence, security monitoring and SLOs | Entra ID, managed identities, Purview, immutable Storage, Azure Monitor, Application Insights, Sentinel | Store sensitive transaction payloads in ordinary application logs |
+| Governance and operations | Identity, data governance, immutable evidence, security monitoring, SLOs and per-request AI cost/context telemetry | Entra ID, managed identities, Purview, immutable Storage, Azure Monitor, Application Insights, Sentinel | Store sensitive transaction payloads, prompts or completions in ordinary application logs |
 
 ## 3. Azure landing zone and environment structure
 
@@ -67,9 +84,29 @@ Tenant root
 Production and nonproduction use separate subscriptions, data stores, identities, keys and network boundaries. Production workloads use a hub-and-spoke network:
 
 - **Connectivity hub:** Azure Firewall Premium, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
-- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, Logic Apps integration and private endpoints.
-- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Foundry and Purview use Private Link where supported.
+- **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
+- **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Container Registry (Premium), Foundry and Purview use Private Link where supported. Log Analytics and Application Insights ingestion and queries go through an Azure Monitor Private Link Scope. The Fabric workspace uses inbound private link with public internet access blocked.
 - **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
+
+### 3.1 Treasurer portal
+
+The Treasurer portal is a custom web front end built from the eight Valeron wireframes: Cockpit, Approvals, Cash Forecast, Intercompany, FX, Covenants & Fees, Regulatory, and Governance & Audit. It runs as its own Container App (`treasury-portal`) in the internal, zone-redundant Container Apps environment in Sweden Central, with at least 3 replicas.
+
+- **Presentation only.** The portal stores no record of any decision. It reads Gold and workflow status through the **Control API**, and sends approve and reject commands to it. The portal reaches the Control API through the internal APIM gateway, using the signed-in user's Entra token.
+- **Control API owns approvals.** The Control API applies the approval matrix and segregation of duties. It binds each approval to the exact request version, quote, amount, expiry, data watermark and policy version. It writes the SQL ledger and immutable evidence, and only then publishes to Service Bus.
+- **Analytics.** Analytics are embedded Power BI reports using user-owns-data, so Fabric row-level security and sensitivity labels apply to each user. Approval actions are never placed in Power BI.
+- **Notifications.** Teams and Outlook cards only deep-link to the portal. They are never the record of an approval.
+- **AI Act Art. 50.** Content generated by an agent is labelled in every view.
+
+Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview with no SLA, and it has no documented private networking. Because all logic sits behind the Control API, a Fabric App can be added later without changing the control plane. The alternatives and the triggers for revisiting this choice are in [ADR 0007](decisions/0007-treasurer-portal-front-end.md).
+
+> This document describes the production architecture. The PoV differs in a few places:
+> - The Firewall and Application Gateway are not deployed, because the PoV subscription blocks public IPs.
+> - Some redundancy is reduced to fit the demo budget, for example AI Search runs 1 replica instead of 3.
+> - The Container Apps environment runs temporarily in Norway East, because Sweden Central had no capacity for new environments. In production it runs in **Sweden Central**, like every other component.
+> - Fabric Real-Time Intelligence (section 4.4) is **not deployed** in the PoV. The PoV refreshes the batch medallion once per simulated day, and agents fail closed on stale Gold (`PX-GOLD-01`).
+>
+> Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../.azure/deployment-plan.md).
 
 ## 4. Data platform
 
@@ -79,10 +116,10 @@ Production and nonproduction use separate subscriptions, data stores, identities
 |---|---|---|
 | ERP systems | General ledger, intercompany, purchase orders, journals | Fabric Data Factory connectors or self-hosted/VNet gateway |
 | AR/AP | Open invoices, due dates, disputes, payment priorities | Incremental pipelines and CDC where available |
-| Banks | Intraday statements, balances, transactions, fees | Bank APIs, SWIFT statement files, SFTP through approved adapters |
-| TMS | Positions, trades, confirmations, limits and settlements | Governed APIs/events through APIM |
+| Banks | End-of-day statements (MT940/camt.053), intraday reports (MT942/camt.052), balances, transactions, fees | **Batch:** SWIFT statement files and SFTP through approved adapters into Data Factory. **Real-time:** bank API webhooks or intraday reports parsed by an adapter and published to Eventstream |
+| TMS | Positions, trades, confirmations, limits and settlements | Governed APIs/events through APIM; trade and confirmation events also published to Eventstream |
 | Payroll and tax | Dated expected outflows | Minimised aggregate feeds; personal data excluded where possible |
-| Market data | FX rates, forward points, yield curves and volatility | Licensed provider API with usage and redistribution controls |
+| Market data | FX rates, forward points, yield curves and volatility | **Real-time:** licensed streaming feed into Eventstream. **Batch:** end-of-day fixings and curves into Data Factory. Usage and redistribution controls apply to both |
 | Policies and mandates | Limits, authorities, counterparties, instrument rules | Approved document store plus structured policy tables |
 | Regulatory sources | EMIR schemas, validation rules and guidance | Versioned regulatory knowledge store |
 
@@ -113,6 +150,67 @@ The group view is produced through intraday micro-batches, not one overnight bat
 5. The semantic model exposes data-freshness and completeness alongside every balance.
 
 The dashboard must not present stale data as current. Each view shows source cutoff, missing accounts, unreconciled value and forecast confidence.
+
+Between micro-batches, the intraday position comes from the real-time path (section 4.4). The view labels each figure as **reconciled** (Gold) or **provisional** (Eventhouse), and shows its age.
+
+### 4.4 Real-time path (Fabric Real-Time Intelligence)
+
+A batch medallion that takes tens of minutes is right for end-of-day statements, forecasts and covenant tests. It is too slow for intraday funding, FX quotes and pre-execution checks. The platform therefore uses **two speeds**:
+
+| Path | Components | Latency | Authority | Used for |
+|---|---|---|---|---|
+| Batch (warm) | Data Factory → OneLake Bronze/Silver/Gold → Warehouse and semantic models | Minutes to hours | **Authoritative.** Reconciled to the prior close and to the TMS | Cash forecast, exposures, hedge coverage, covenants, fees, regulatory extracts, outcome measurement |
+| Real-time (hot) | Eventstream → Eventhouse (KQL database) → Activator and Real-Time Dashboards | Seconds | **Provisional.** Reconciled later by the batch path | Intraday balances, FX rates and quote freshness, trade and confirmation events, feed-freshness monitoring |
+
+**What flows on the hot path**
+
+- Intraday bank reports (MT942/camt.052) and bank API balance or transaction notifications. These are parsed by the bank adapter and published as events.
+- Streaming FX spot rates and forward points from the licensed market-data provider.
+- TMS trade, confirmation and settlement events, and execution-adapter outcomes.
+- A heartbeat event per expected feed, so a silent feed is detected rather than assumed current.
+
+**Eventhouse tables and views**
+
+- `live_balance`: the latest provisional balance per account. It is opening balance plus intraday movements, with the source and event time.
+- `live_fx_quote`: the latest rate per currency pair, with the provider timestamp.
+- `feed_freshness`: the age of the last event per source, bank and account, against its SLO.
+- Materialized views provide "latest per key" values, so lookups take milliseconds.
+
+**Freshness SLOs (initial targets, to be agreed with Treasury)**
+
+| Data product | Target age | When breached |
+|---|---|---|
+| FX spot / forward points for execution | ≤ 5 seconds | Quote re-request; execution blocked |
+| Intraday account balance for funding | ≤ 15 minutes, or last MT942 cycle | Funding proposal routed to approval; automatic execution blocked |
+| TMS trade and confirmation events | ≤ 60 seconds | Reconciliation alert |
+| Gold daily liquidity (batch) | Published by the agreed regional cutoff | Dashboard shows stale banner; agents fail closed (`PX-GOLD-01`) |
+
+**Activator rules**
+
+- A feed is silent or past its freshness SLO: alert Treasury Ops.
+- A provisional balance falls below an entity minimum-cash buffer: open a funding exception for the Liquidity Agent to analyse.
+- A currency's live rate moves beyond a configured band: re-evaluate open FX proposals before approval.
+
+Activator raises **alerts and exceptions only**. It never approves or executes. Any action still goes through the proposal API, the policy engine and the approval workflow.
+
+**Reconciliation between the paths**
+
+When the end-of-day statement (MT940/camt.053) lands, Silver reconciles the day's provisional intraday movements to the statement. Differences become reconciliation breaks. The Gold balance then supersedes the provisional figure. Eventhouse data is exposed in OneLake (OneLake availability), so Silver can read it without a second copy.
+
+**Agents and the hot path**
+
+- Agents read Eventhouse through read-only KQL tools that are exposed via the tool APIM gateway. Every response carries the event time and the freshness status.
+- The policy engine rejects a proposal whose `dataAsOf` is beyond the freshness SLO for that data product. This is consistent with the FX agent abstaining when hedge-coverage data is stale.
+- At dequeue, the execution adapter re-checks the live balance and quote freshness against Eventhouse (section 7.2 step 11).
+
+**Platform constraints** ([verify] against current Fabric documentation before build)
+
+- Workspace-level private link supports Eventstream, Eventhouse and Activator. Event sources must also be reached privately, for example Event Hubs through a managed private endpoint or the bank adapter inside the VNet.
+- While OneLake availability is enabled on an Eventhouse table, that table cannot use row-level security, and its schema cannot be renamed, altered or deleted. Entity-level security is therefore enforced in the Gold semantic model and in the KQL tool functions, not on the replicated tables.
+- RTI shares the Fabric capacity with batch workloads. Use a separate RTI capacity, or size the shared one so that Spark batch jobs cannot throttle ingestion. Keep Eventhouse always-on, with no cold start, during treasury trading hours.
+- Retention: keep 30–90 days hot in Eventhouse. The immutable archive and OneLake hold the long-term record.
+
+**Fallback.** If the hot path is unavailable, the platform falls back to the latest batch Gold. Views show a stale banner, automatic execution is blocked, and the Treasurer can approve against a manually obtained quote that is recorded as evidence.
 
 ## 5. Forecasting architecture
 
@@ -152,33 +250,93 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 | Agent | Inputs | Output | Autonomy | Deterministic guardrail |
 |---|---|---|---|---|
 | Cash Forecast | Forecast tables, actuals, quality signals and drivers | Explanation, confidence, anomaly and forecast-review recommendation | L4 analysis | Forecast generated and evaluated in Fabric; agent cannot alter actuals |
-| Intercompany Funding | Entity surplus/gap, pool rules, tax/legal constraints and facilities | Structured loan or sweep proposal | L3 within policy | Policy engine recalculates amount, tenor, entities, currency, authority and limits |
-| FX Hedging | Net exposure, existing hedges, policy bands, market data and counterparties | Hedge instrument, notional, tenor, rationale and confidence | L3 under threshold | Policy engine recomputes exposure and coverage; execution adapter enforces allowlist and idempotency |
-| Covenant and Fee | Facilities, financial measures, fee contracts and bank invoices | Alerts, evidence and dispute recommendations | L4 alerts | Covenant formula and contract comparison are deterministic and versioned |
-| Regulatory Reporting | Confirmed trades, lifecycle events, collateral and counterparty data | Validated EMIR/audit draft and exceptions | L4 drafts | Schema validator and reconciliation must pass before submission |
-| Treasury Supervisor | Cycle calendar and agent/workflow status | Coordinates work and escalates exceptions | No direct execution | Logic Apps owns the durable cycle and state transitions |
+| Intercompany Funding | Entity surplus/gap, pool rules, tax/legal constraints, facilities and transfer-pricing benchmarks | Structured loan or sweep proposal with arm's-length evidence | L3 within policy | Policy engine recalculates amount, tenor, entities, currency, authority, limits and the arm's-length range (RC-TP-01/02) |
+| FX Hedging | Net exposure, existing hedges, policy bands, market data, counterparties, LEI status and forecast-accuracy evidence | Exposure-linked hedge with draft IFRS 9 designation and EMIR scope | L3 under threshold | Policy engine recomputes exposure and coverage, blocks lapsed LEIs, speculative trades and trades without a prior designation (RC-EMIR-03/04, RC-MIF-01, RC-IFRS-01/02) |
+| Covenant and Fee | Facilities, financial measures, fee contracts and bank invoices | Alerts, evidence and dispute recommendations | L4 alerts | Covenant formula and contract comparison are deterministic and versioned; breaches route only to the Disclosure Committee (RC-MAR-01) |
+| Regulatory Reporting | Confirmed trades, bank EMIR reports, LEIs, confirmations, reconciliations and disputes | Bank-report reconciliation, self-report drafts under the **entity** LEI, and exceptions | L4 drafts | Scope recalculated (RC-EMIR-01); entity LEI enforced (RC-EMIR-02); validator, human approval and reconciliation before the submission service sends anything |
+| Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | The workflow router and Azure SQL own the durable cycle and state transitions |
 
-Each agent emits a typed proposal:
+Model choice per agent is in [ADR 0006](decisions/0006-per-agent-model-selection.md). The PoV runs the production models, all as EU Data Zone Standard deployments in Sweden Central: `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and `mistral-document-ai-2512` plus `gpt-5.4-mini` for Covenant and Fee. `text-embedding-3-small` serves retrieval. An agent is promoted from shadow to live only after it passes its evaluation gates.
+
+Agents run on **Foundry Agent Service, Standard setup with network injection** ([ADR 0008](decisions/0008-foundry-agent-network-injection.md)). The Foundry account in Sweden Central injects the agent runtime into `snet-foundry-agents` in the treasury spoke, so tool calls reach AI Search, APIM and other private endpoints without leaving the VNet. Foundry may persist the transient response chain used during one invocation in a zone-redundant Cosmos DB account, but the application starts a new chain for every run and never treats it as durable business state. Files use a ZRS storage account, and vectors use the AI Search service. All three are owned by the treasury subscription, are Entra-only and private, and are bound to the project through a capability host. The project identity holds least-privilege roles only (container-scoped Blob Data Owner, and Cosmos DB data access limited to the `enterprise_memory` database).
+
+Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../src/agents/shared/regulatory-guardrails.md):
+
+- propose, never execute;
+- never assert compliance;
+- never assess natural persons;
+- cite evidence or abstain;
+- treat fenced fields as untrusted data;
+- pseudonymise users;
+- keep inside information restricted;
+- label output as AI-generated.
+
+Each agent emits a typed proposal validated against [`proposal.schema.json`](../src/agents/schemas/proposal.schema.json):
 
 ```json
 {
   "proposalId": "immutable identifier",
-  "proposalType": "Funding | Hedge | Alert | RegulatoryDraft",
+  "proposalType": "Funding | Hedge | Alert | RegulatoryDraft | BankReportReconciliation | ForecastReview | Escalation",
   "entityIds": ["ENT001"],
   "amounts": [{"currency": "EUR", "amount": 1000000}],
-  "evidenceReferences": ["versioned records"],
-  "modelVersion": "forecast model version",
+  "evidenceReferences": [{"table": "exposures", "recordId": "EXP-0001", "watermark": "..."}],
   "policyVersionRequested": "current version known to agent",
   "dataAsOf": "source data watermark",
   "confidence": 0.87,
   "rationale": "human-readable explanation",
-  "expiresAt": "timestamp"
+  "expiresAt": "timestamp",
+  "abstained": false,
+  "regulatoryContext": {
+    "hedgedExposureIds": ["EXP-0001"],
+    "emirScope": "EU EMIR",
+    "expectedReportingResponsibility": "Bank (FC) - mandatory delegated reporting",
+    "reportingCounterpartyLei": "entity LEI, never the group LEI",
+    "hedgeAccounting": {"intendedDesignation": "Cash flow hedge", "highlyProbableEvidenceRef": "FAE-ENT001-A"},
+    "potentialInsideInformation": false
+  },
+  "provenance": {
+    "aiGenerated": true, "agentName": "FX Hedging", "agentVersion": "0.3",
+    "modelDeployment": "gpt-6-sol-dz-2026-09-22", "promptVersion": "v0.3", "evaluationId": "EVAL-...",
+    "generatedAtUtc": "NTP-synchronised UTC", "requestedByPseudonym": "USR-..."
+  }
 }
 ```
 
-The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true` and recalculates policy independently. It rejects stale `dataAsOf` watermarks. Agent confidence is displayed as context but is never an execution or approval gate.
+The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true`. It recalculates policy independently and rejects stale `dataAsOf` watermarks. It treats `regulatoryContext` as claims to verify against the [regulatory checks](../src/control-plane/policy/regulatory-checks.json); a disagreement is logged as an agent-quality signal. Agent confidence is displayed as context but is never an execution or approval gate. An agent version is promoted only after it passes its evaluation gate (RC-AI-01).
 
 Agents are stateless per invocation. Foundry thread state and uploaded evidence are not used for durable business context. Azure SQL, OneLake and the immutable archive are the only durable context stores.
+
+### 6.1 Request-level token and cost observability
+
+The agent runner aggregates the Responses API usage from the initial model call and every tool-call continuation in
+the same run. It records input, cached input, uncached input, output and total tokens, then estimates request cost
+from a dated model price card. The API returns the usage envelope to the caller and emits one
+`TreasuryAgentRequestCost` event plus low-cardinality token, cost and duration metrics to Application Insights.
+
+The event contains the random run ID, agent, model, status, token counts, duration, tool-call count, proposal count,
+pricing version and estimated USD cost. It deliberately excludes task text, prompts, completions, entities, account
+numbers and user identifiers. Operators can therefore investigate an individual expensive request, compare p50 and
+p95 input growth by agent, and replace planning estimates with measured pilot usage without creating a second
+sensitive-data store.
+
+The cost is an operational estimate rather than an invoice: the versioned price card uses public Azure retail
+prices and excludes discounts, taxes, Search, embeddings, Document Intelligence and platform hosting. Unknown model
+prices fail visibly as `pricingStatus: unavailable`; they are never treated as zero. Queries and limitations are in
+the [agent request cost observability runbook](runbooks/agent-request-cost-observability.md).
+
+### 6.2 Production policy governance
+
+The PoV deliberately keeps the agent catalogue, regulatory-check metadata and deterministic checks in the signed application image. That is reviewable and testable, but production separates **policy authorship**, **policy distribution** and **policy execution**:
+
+- Treasury Risk and Compliance own declarative policy-as-code rules and the agent catalogue; Engineering owns the evaluator and deployment pipeline. A change requires both approvals through protected branches and `CODEOWNERS`.
+- CI tests every rule against fixed positive, negative and boundary cases, then signs a versioned policy bundle. The bundle is published to an immutable, private Blob container. Container Apps use managed identity to read it and reject an unsigned bundle, an unexpected digest or a rollback to an unapproved version.
+- A dedicated policy evaluator (for example Open Policy Agent beside the policy-engine service) evaluates the signed bundle. The service still performs treasury calculations that need transactional data; policy-as-code decides the permitted outcome from those calculated facts.
+- The evaluator, policy engine and approval API use separate managed identities. Only the policy engine can call the ledger procedure that records a policy decision; neither an agent nor the agent runner can change proposal status.
+- Azure SQL stored procedures enforce the permitted state transitions. A proposal cannot enter `PendingApproval` without a successful, version-bound policy evaluation, even if application code is bypassed.
+- Every decision records the rule IDs, bundle version, bundle digest, evaluator version, input-evidence hashes and result in Azure SQL and the immutable evidence archive.
+- Missing, unavailable, invalid or expired policy fails closed. The previous bundle is used only while it remains explicitly approved and within its validity window.
+
+The application image is also deployed by immutable digest, signed in CI and admitted only when its signature is valid. This matters because protecting an external policy bundle alone is insufficient if an attacker can replace the code that interprets it.
 
 ## 7. Funding and FX execution
 
@@ -186,17 +344,20 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 
 1. Fabric calculates projected entity cash gaps and surpluses after minimum buffers.
 2. The Funding Agent proposes donor, borrower, amount, currency, tenor and rationale.
-3. The policy engine checks legal-entity eligibility, cash pool, trapped cash, tax/legal restrictions, limits, tenor, rate and available balance.
+3. The policy engine checks legal-entity eligibility, cash pool, trapped cash, tax/legal restrictions, limits, tenor and available balance. It also recalculates the arm's-length rate range from the base rate and borrower risk tier, rejecting rates outside it (RC-TP-01). Swedish interest-deduction and IAS 21 FX effects are flagged to Tax and Group Accounting (RC-TP-02).
 4. Azure SQL atomically reserves the required entity, currency and counterparty limits. Checks use **utilised plus reserved** amounts to prevent concurrent proposals consuming the same capacity.
 5. Azure SQL records a versioned proposal and policy decision.
 6. In-policy proposals can progress automatically if the policy explicitly permits it.
-7. Logic Apps issues an idempotent command to the TMS through the isolated execution APIM.
+7. The workflow router hands only the validated instruction to the execution adapter, which issues an idempotent command to the TMS through the isolated execution APIM.
 8. TMS confirmation is reconciled to the proposal; only confirmed actions update Fabric. Reservations are converted to utilisation or released on reject, expiry or confirmed non-execution.
 
 ### 7.2 FX hedge
 
 1. Fabric nets exposures by entity, currency and maturity bucket.
 2. The FX Agent proposes instrument, amount, tenor and eligible counterparties.
+   - Every proposal names the exposures it hedges. Speculative trades and non-FX instruments are rejected, which protects NFC− status and the MiFID exemption (RC-EMIR-04, RC-MIF-01).
+   - Trades are blocked if either LEI has lapsed (RC-EMIR-03).
+   - For hedge-accounted trades, the agent attaches a draft IFRS 9 designation. Group Accounting approves it **before** execution (RC-IFRS-01), and only where forecast-accuracy evidence meets the highly-probable threshold (RC-IFRS-02).
 3. A deterministic RFQ service requests and timestamps quotes from approved banks through the isolated execution gateway. The agent cannot select or alter dealer responses.
 4. Deterministic services recalculate exposure, hedge ratio, over-hedge risk, counterparty utilisation, reserved limits, instrument eligibility and notional threshold.
 5. Azure SQL atomically reserves the selected counterparty/entity/currency limit.
@@ -205,10 +366,16 @@ Agents are stateless per invocation. Foundry thread state and uploaded evidence 
 8. Approval is accepted only from a currently authorised Treasurer or named deputy using MFA. Authority, limit, effective dates and absences are versioned in an approval matrix.
 9. Agent-originated above-threshold proposals require a human exposure attestation distinct from the final approver. A second, higher notional threshold requires two human approvals.
 10. Approval is bound to the exact request version, selected quote ID, amount, quote expiry, data watermark and policy version.
-11. At dequeue, policy version, quote freshness, SSI version, available balance and reserved limits are checked again.
+11. At dequeue, policy version, quote freshness, SSI version, available balance and reserved limits are checked again. Quote freshness and the provisional available balance are read from Eventhouse (section 4.4). If either is beyond its freshness SLO, the command is held and not executed.
 12. Service Bus publishes a single idempotent execution command.
 13. The adapter calls the TMS/bank endpoint. Timeouts create an `UnknownExecutionState`; they never cause blind retry.
 14. Reconciliation queries the authoritative TMS/bank before retrying or closing the request.
+15. After confirmation, the trade is classified for EMIR. Then:
+    - the confirmation is tracked against T+2;
+    - the bank's delegated report, or the entity's self-report, is reconciled by the Regulatory Reporting agent;
+    - quarter-end effectiveness tests trigger rebalancing reviews outside 80–125% (RC-EMIR-05, RC-IFRS-03).
+
+RFQ, approval and execution events carry NTP-synchronised UTC timestamps (RC-MIF-02). Approvers must have current AI literacy training (RC-AI-03).
 
 Standing settlement instructions are separately governed master data. SSI changes require a four-eyes process outside the agent proposal and can never be supplied or altered by an agent.
 
@@ -239,6 +406,19 @@ stateDiagram-v2
     SettlementFailed --> BreakOrCorrectionCase
 ```
 
+### 7.3 Proof-of-value implementation of the execution lane
+
+The PoV implements steps 6–8 with these components. The flow and controls are the production ones; only the bank/TMS at the end is simulated (deployment plan 6.5.1).
+
+| Step | Component | What it does |
+|---|---|---|
+| Approval | `control-api` | Records the Treasurer decision and WORM evidence, then sends to `approval-requests` |
+| Orchestration | `workflow-router` (Container App, managed identity only) | Routes approvals to validation, only `Pass` results to execution, and schedules confirmation re-checks |
+| Pre-execution checks | `regulatory-validator` | Re-checks approval, evidence hash, four-eyes, clock, policy, mandate, liquidity headroom and counterparty utilisation against current Gold; builds the instruction and its SHA-256 |
+| Execution | `execution-adapter` → execution APIM → `bank-simulator` | The only `Treasury.Execute` identity; idempotent submit (`Idempotency-Key = executionId`); refuses hash mismatches |
+| Reconciliation | `reconciliation` | Compares the bank confirmation with the instruction: Matched, PartialFill or Break (RC-EMIR-05 after the time budget) |
+| Display | Portal proposal detail and Governance "Executions & reconciliation" | Shows the checks, instruction hash, bank reference and differences |
+
 ## 8. Covenant, fee and guarantee monitoring
 
 - Covenant definitions are structured, versioned calculations; the agent explains results but does not calculate the authoritative ratio.
@@ -247,17 +427,26 @@ stateDiagram-v2
 - Fee invoices are compared to contracted tariffs, volumes, minimums and negotiated spreads.
 - Exceptions create a case with estimated recoverable value and bank relationship owner.
 - Guarantee expiry monitoring starts at configurable lead times and records renewal/release decisions.
+- **Inside information (MAR).** Covenant breaches, and early warnings with headroom below 10%, are flagged as potential inside information.
+  - They go only to the Disclosure Committee channel. Recipients are added to the insider list, and the item is excluded from general summaries and other agents' context (RC-MAR-01).
+  - The committee, not the agent, decides on disclosure or delay.
+- Bank documents are processed as untrusted input. The Covenant agent's prompt-injection evaluation must pass before promotion.
 
 ## 9. Regulatory and accounting reporting
 
-The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records:
+The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The full applicability and gap analysis is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md). How the design responds is recorded in [ADR 0005](decisions/0005-regulatory-controls-by-design.md) and enforced by the [regulatory checks](../src/control-plane/policy/regulatory-checks.json). The [compliance evidence package](../data/synthetic_treasury/Compliance_Evidence/README.md) provides the synthetic data to demonstrate each control.
 
 - **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow.
+  - If the group is NFC−, its EU banks report OTC trades under Article 9(1a). The agent's main role is therefore reconciling bank reports and evidencing confirmation, portfolio reconciliation, disputes and LEI renewals.
+  - Self-reports, for third-country banks, ETDs and non-exempt intragroup trades, use the **entity** LEI, never the group LEI (RC-EMIR-02).
+  - A deterministic clearing-threshold monitor evidences NFC− status (RC-EMIR-04).
 - **MiFID II:** enabled only after a legal scope determination; retain order, decision, execution, communication and clock-synchronisation evidence if applicable.
 - **DORA:** maintain ICT third-party register, criticality, subcontractors, processing locations, incidents, recovery tests and exit plans where an in-scope financial entity exists.
 - **GDPR:** purpose, lawful basis, minimisation, retention, data-subject class, transfer mechanism, DPIA and processor/subprocessor metadata.
 - **Swedish accounting:** authoritative vouchers and accounting records remain in an approved archive/system with readability, retrievability and retention controls.
 - **IFRS 9:** store hedge designation at inception, risk objective, hedged item/instrument, hedge ratio, effectiveness evidence, ineffectiveness, rebalancing, discontinuation and accounting entries.
+- **NIS2 (Cybersäkerhetslagen 2025:1506):** likely the binding ICT-resilience regime for Swedish manufacturing entities from 15 January 2026, including 24-hour, 72-hour and one-month incident reporting.
+- **EU AI Act:** the group is provider and deployer of a non-high-risk AI system. AI literacy (Art. 4) and transparency (Art. 50) apply; agents must never assess natural persons.
 
 Regulatory output follows `Draft → Validated → Approved where required → Submitted → Acknowledged/Reconciled`. A rejected submission creates a correction case rather than silently changing the source trade.
 
@@ -278,6 +467,11 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Key Vault has RBAC, soft delete, purge protection and private access.
 - Logs exclude account numbers, full payment payloads, prompts and secrets.
 - Immutable storage retains policy decisions, approvals, payload hashes, acknowledgements and report evidence.
+  - Each object has a version-level retention period: the later of seven years after the end of the calendar year (Bokföringslagen) and five years after trade termination (EMIR), with legal hold (RC-ACC-01).
+  - Evidence copies stay in Sweden.
+- **Pseudonymisation (GDPR).** Immutable evidence stores a keyed pseudonym (`USR-…`) instead of names or emails. The mapping lives in a mutable, access-controlled SQL table. At the end of retention its key is destroyed (crypto-shredding), so the immutable record can no longer be linked to a person.
+- Payroll and salary lines are classified in Silver and excluded or aggregated in agent-visible Gold views (RC-GDPR-01).
+- Records of processing, the retention schedule and the ICT third-party register are maintained as governed data (see the compliance evidence package).
 
 ### AI safety
 
@@ -288,6 +482,10 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Treat all external narrative fields—including remittance text, invoice descriptions, dispute notes and counterparty names—as untrusted data. Exclude or fence them before agent grounding.
 - Allowlist tools per agent and apply amount, entity and counterparty constraints in deterministic code.
 - Record prompt template, model, grounding references, tool calls and output hash without logging unnecessary sensitive content.
+- **Transparency (AI Act Art. 50).** Every proposal carries `provenance.aiGenerated = true`, the agent and model versions, the evaluation ID and grounding references. The portal, reports and EMIR drafts label agent-generated content.
+- **Prohibited use.** No agent may score, rank or decide on natural persons. An output classifier and the tool allowlist enforce this (RC-AI-02).
+- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01).
+- **Abuse monitoring.** Apply for modified abuse monitoring on Foundry deployments so that prompts are not retained for human review (GDPR-5).
 
 ## 11. Geographic topology
 
@@ -311,17 +509,40 @@ China may require a separate Azure China/21Vianet architecture and identity boun
 
 Target: **99.9% service availability, RTO 4 hours, RPO 1 hour**.
 
-| Component | Availability approach | Recovery approach |
+The production design is **zone-resilient for every component that supports availability zones** ([ADR 0012](decisions/0012-production-zone-resilience-and-backups.md)). Losing one availability zone must not lose acknowledged financial state or require a manual platform failover. Regional loss and backup recovery remain separate concerns. The live gaps, monthly cost estimates and backup controls are in [production-zone-resilience-assessment.md](production-zone-resilience-assessment.md).
+
+| Component | Availability approach (zone) | Recovery approach (region) |
 |---|---|---|
-| SQL workflow ledger | Business Critical zone redundancy | PITR and approved EU geo-secondary/failover group |
-| Service Bus | Premium zone redundancy | Provision the approved EU geo-secondary at creation; replay authoritative SQL state and reconcile with TMS/banks after promotion |
-| Container Apps | Minimum two replicas across zones | Redeploy from signed images and IaC in recovery region |
-| Logic Apps Standard | Zone-redundant plan and ZRS state | Redeploy definitions; restore state where supported; reconcile from SQL |
-| API Management | Multiple Premium units across zones | Redeploy/synchronise to approved EU recovery region |
-| Storage archive | ZRS and immutability | Approved geo-copy or independent immutable recovery copy |
-| AI Search | Three replicas | Second service; rebuild indexes from governed source |
-| Foundry | Timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
-| Fabric | Platform zone handling and reloadable definitions | Explicit exception: Sweden Central paired-region limitation requires tested rebuild/reload in an approved EU region |
+| SQL workflow ledger | Business Critical Gen5, two provisioned vCores, zone-redundant. Never serverless with auto-pause, because the ledger sits on every approval and portal read. Services treat transient SQL errors (40613 "database not currently available", 40197, 40501, 49918-49920) as retryable, with exponential backoff and jitter for up to 90 seconds; writes are retried only under the proposal's idempotency key | 35-day PITR using GeoZone backup storage where supported; immutable LTR after legal approval; approved EU geo-secondary/failover group |
+| Service Bus | Premium, zone-redundant by default | Geo-replication to the approved EU DR namespace; replay authoritative SQL state and reconcile with TMS/banks after promotion |
+| Container Apps | Zone-redundant VNet-integrated environment (creation-time); minimum **three** replicas for every production control-plane app | Pilot-light environment in the DR region from signed images and IaC |
+| Workflow router (Container Apps) | Included in the three-replica control-plane baseline; stateless, with state in Azure SQL and Service Bus | Redeploy from IaC; Service Bus redelivers unsettled messages; reconcile from SQL |
+| API Management | Separate agent and execution gateways, Standard v2 with zone redundancy and two units each | Deploy equivalent gateways in the approved EU recovery region; definitions and policies come from Git/IaC |
+| Application Gateway / Firewall | WAF_v2 and Firewall Premium across zones 1/2/3; zone-redundant public IPs (creation-time) | Pre-built DR hub; Front Door fails over between regional Application Gateways |
+| Storage archive | ZRS (runtime), GZRS with immutability (evidence) | Customer-initiated GZRS failover to Sweden South, or an independent immutable copy in Sweden South. Accounting evidence stays in Sweden (Bokföringslagen; ADR 0005) |
+| Key Vault / Container Registry | Platform zone-redundant; ACR Premium | Separate DR vault from IaC; ACR geo-replication |
+| AI Search | Three S1 replicas for the read/write SLA; Azure distributes replicas across zones where supported on a best-effort basis | Second service; rebuild indexes from governed source |
+| Foundry | Data Zone deployments; timeouts, circuit breakers and safe degradation | Approved alternate deployment; execution control continues without AI |
+| Fabric | Platform-managed zone redundancy for OneLake-backed workloads; failed Spark jobs and Warehouse queries are safely retried | Enable the capacity DR setting where the regional pairing supports Fabric. Retain independent GZRS reconstruction data and rebuild items in an approved region with `deploy_fabric_medallion.py` |
+| Fabric Real-Time Intelligence | Fabric-managed zone resilience for supported Eventstream and Eventhouse items; source retries, idempotent ingestion and freshness monitoring remain application responsibilities | Recreate item definitions from source control and replay from the durable source or GZRS archive. The batch path and immutable archive remain authoritative; execution fails closed on stale data |
+
+### Zone-failure behaviour
+
+| Failure | Expected behaviour |
+|---|---|
+| One zone lost | Control plane, gateways and ingress keep serving from the other two zones. SQL and Service Bus fail over internally with no data loss. Clients retry transient errors. Fabric Spark jobs on the lost zone are resubmitted by pipeline retry. |
+| Two zones lost | Treated as a regional event: execution fails closed and the DR runbook is invoked |
+| Control-plane dependency unavailable | Execution fails closed. Agents may still produce proposals, which queue durably in Service Bus. |
+
+### Optional: standby DR region (if higher availability is needed at a regional level)
+
+Use this only if the customer needs to survive the loss of the whole of Sweden Central.
+
+- **Region.** Sweden South (Azure pair, keeps data in Sweden, restricted access: compute needs a Microsoft access request; Fabric DR replicates here by default) or an approved EU region such as North Europe or Norway East after residency sign-off.
+- **Pattern.** Warm standby for data (SQL failover group, Service Bus geo-replication, GZRS evidence, ACR geo-replication, Fabric DR setting) and pilot light for compute (Container Apps, APIM, Search and Foundry deployed from the same IaC at minimum scale). Azure Front Door Premium sits in front of both regions' Application Gateways.
+- **Fabric.** After a regional failover, create a capacity and workspaces in the DR region, then rerun the repository deployer to recreate items. Copy Lakehouse tables, including `_delta_log`, from the replicated OneLake. There is no automatic failback, and recent writes may be lost.
+- **Runbook.** Execution fails closed. Fail over SQL, Service Bus and storage. Scale up DR compute. Rebuild Fabric. Run the Governance reconciliation. Switch Front Door. Re-enable execution only after treasury sign-off.
+- **Indicative tiers.** Pilot light: RTO about 4 h, data RPO under 15 min (Fabric about 1 day), +25–40% cost. Warm standby: RTO about 1 h, +60–90% cost.
 
 The execution plane must fail safely when Fabric or Foundry is unavailable. Existing approved actions can be reconciled, but no new action is inferred from stale or incomplete analytical data.
 
@@ -337,6 +558,7 @@ For each journey, the service-level design must calculate the composite availabi
 Quarterly exercises cover:
 
 - missing bank feed and stale liquidity;
+- real-time path outage, silent streaming feed and stale quote at dequeue;
 - duplicate Service Bus delivery;
 - approval timeout or revoked Treasurer role;
 - bank timeout after a potentially successful trade;
@@ -376,12 +598,13 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 
 - Ingest bank, ERP and TMS data for selected pilot entities.
 - Deliver same-day liquidity with completeness and freshness.
+- Stand up the real-time path for pilot banks and FX rates: Eventstream, Eventhouse, freshness SLOs and Activator feed alerts.
 - Build and validate 13-week forecasts.
 - Deploy Cash Forecast and Covenant/Fee agents in read-only mode.
 
 ### Phase 2 — propose with human control
 
-- Add policy engine, SQL ledger, Service Bus and approval portal.
+- Add policy engine, Control API, SQL ledger, Service Bus and the Treasurer portal (ADR 0007).
 - Enable funding and hedge recommendations without execution.
 - Shadow current treasury decisions and measure false positives, overrides and forecast uplift.
 
@@ -389,6 +612,7 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 
 - Enable automated intercompany funding within approved limits.
 - Enable under-threshold FX execution through the TMS.
+- Enforce freshness gates at dequeue, using the live quote and balance from Eventhouse.
 - Require Treasurer approval for all above-threshold external trades.
 - Run controlled failure, duplicate and reconciliation tests.
 
@@ -404,16 +628,24 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 1. Exact TMS, ERP, SWIFT service bureau, bank API and trade repository interfaces.
 2. Treasury policy thresholds by entity, instrument, currency, tenor and counterparty.
 3. Authoritative definition of the 30-point forecast uplift and 15% hedging-cost reduction.
-4. Approved EU disaster-recovery region and permitted replication datasets.
+4. Whether the optional standby DR region is required; if so, Sweden South (access request) versus another approved EU region, and the permitted replication datasets.
 5. Signed country assessments for High and Very High cross-border risks.
 6. Whether MiFID II and DORA apply to any legal entity or only counterparties.
 7. EMIR classification and reporting responsibility for each entity.
-8. RTO/RPO exception or remediation plan for Fabric in Sweden Central.
+8. Whether to enable the Fabric capacity Disaster Recovery setting, and acceptance of Fabric's asynchronous RPO and manual rebuild RTO.
 9. Initial Fabric and APIM capacity validation in the target subscription.
 10. Model-risk governance, override authority and production promotion criteria.
 11. Composite SLO calculation for each critical user journey, including external-dependency exclusions.
 12. Approval authority matrix, deputy model, dual-approval threshold and human exposure-attestation role.
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
-14. Validate Logic Apps Standard host storage with private endpoints and shared-key access disabled; retain a documented Durable Functions or protected-key fallback.
+14. Keep orchestration keyless: the workflow router is a Container App using managed identity only, because Logic Apps Standard and Durable Functions both need host storage that the tenant blocks (`allowSharedKeyAccess=false`). See ADR 0009.
+15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §13](compliance/regulatory-assessment.md#13-decisions-required)).
+16. Sign-off of the thresholds in the [regulatory checks](../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
+17. Re-assess Rayfin / Fabric Apps for the Treasurer interface in November 2026 and at its general availability: SLA, private networking, Conditional Access, and a DORA third-party assessment ([ADR 0007](decisions/0007-treasurer-portal-front-end.md)).
+18. Real-time path ([ADR 0010](decisions/0010-real-time-intelligence-hot-path.md)):
+    - which banks can push intraday data (API webhooks or MT942/camt.052 frequency);
+    - market-data streaming licence and redistribution terms;
+    - freshness SLOs for each data product;
+    - a dedicated RTI capacity or a shared one.
 
-The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. No Azure resources or infrastructure-as-code have been created.
+The machine-readable draft infrastructure plan is in `.azure/infrastructure-plan.json`. The PoV deployment plan, including the per-component zone-redundancy settings, is in `.azure/deployment-plan.md`.

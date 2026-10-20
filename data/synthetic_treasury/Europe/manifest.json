@@ -46,7 +46,7 @@
     "bank_transactions": 3800,
     "ar_open_items": 950,
     "ap_open_items": 950,
-    "cash_forecasts": 5510,
+    "cash_forecasts": 22230,
     "fx_rates": 1625,
     "fx_exposures": 114,
     "treasury_policy": 9,
@@ -60,6 +60,6 @@
     "emir_reports": 55,
     "demo_scenarios": 12,
     "audit_log": 12,
-    "data_dictionary": 226
+    "data_dictionary": 228
   }
 }

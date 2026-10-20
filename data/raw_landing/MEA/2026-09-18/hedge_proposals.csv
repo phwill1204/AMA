@@ -1,0 +1,20 @@
+proposal_id,proposal_date,exposure_id,entity_id,buy_currency,sell_currency,notional_sek,target_hedge_ratio,instrument,value_date,policy_id,approval_required,status,rationale
+HEDGE-0020,18/09/2026,EXP0020,ENT020,SEK,zar,83647577.31, 0.7624,FX Forward,22/11/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0021,18/09/2026,EXP0021,ENT021,SEK,MYR  ,29841747.51,0.7489,FX Forward,16/10/2026,POL-FX-003,NO,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0022,18/09/2026,EXP0022,ENT022,NOK,SEK,"50,284,982.84",0.7619,FX Forward,06/12/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0023,18/09/2026,EXP0023,ENT023,SEK,TRY," 68,502,548.31",0.815,FX Forward,02/11/2026,POL-FX-003,N,executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0024,18/09/2026,EXP0024,ENT024,SEK	,SGD,"8,920,997.48",0.8541,FX Forward,2026-11-09,	POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0025,18/09/2026,EXP0025,ENT025,EUR,SEK ,50081707.3,0.8604,FX Forward,28/11/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0026,2026-09-18,EXP0026,ENT026,SEK,CZK,"8,249,665.2",0.7876,FX Forward,29/09/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0056,18/09/2026,EXP0056,ENT056,SEK,USD,25581770.56,0.7341,FX Forward,11/10/2026,POL-FX-003,N,executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0057,18/09/2026,EXP0057,ENT057,SEK,HUF,49394423.08,0.7211,FX Forward,14/01/2027,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0058,18/09/2026,EXP0058,ENT058,JPY,SEK,"10,191,279.57",0.8746,FX Forward,06/11/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0059,18/09/2026,EXP0059,ENT059,SEK,VND,16114570.24,0.7452, FX Forward,18/11/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+	HEDGE-0060,18/09/2026,EXP0060,ENT060,SEK,CHF,68598850.72,0.8528,FX Forward,13/12/2026 ,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0080,18/09/2026,EXP0080,ENT020,SEK, USD,"7,331,288.78",0.8855,FX FORWARD,28/11/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0081,18/09/2026,EXP0081,ENT021,SEK,HUF,112040429.67,0.7999,FX Forward,13/10/2026,POL-FX-003,x,Pending approval,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0082,18/09/2026,EXP0082,ENT022,JPY,SEK,"36,019,636.09",0.7676,FX Forward,2027-01-04,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0083,18/09/2026,EXP0083,ENT023,SEK,vnd,	47807901.92,0.7616,FX Forward,06/10/2026,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0084,18/09/2026,EXP0084,ENT024,SEK,CHF,"104,110,137.63",0.7518 ,FX Forward,01/10/2026,POL-FX-003,x,pending approval,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0085	,18/09/2026,EXP0085,ENT025,SAR,SEK,"120,623,799.47",0.8996,FX Forward,17/12/2026,POL-FX-003,Y,Executed,Bring net forecast exposure within 70%-90% policy band
+HEDGE-0086,18/09/2026,EXP0086,ENT026,SEK,THB,"	64,782,217.79",0.8189,FX Forward,01/01/2027,POL-FX-003,N,Executed,Bring net forecast exposure within 70%-90% policy band

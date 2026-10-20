@@ -1,0 +1,86 @@
+confirmation_id,trade_id,counterparty_bank_id,method,execution_timestamp_utc,clock_source,deadline_date,confirmed_timestamp_utc,business_days_to_confirm,match_status,within_deadline
+CNF-00001,TRD-00001,BNK001,SWIFT MT300,2026-09-18T08:30:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:44:00Z,0,Matched,Y
+CNF-00002,TRD-00002,BNK006,Electronic confirmation platform,2026-09-18T08:33:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T08:52:00Z,0,Matched,Y
+CNF-00003,TRD-00003,BNK011,Electronic confirmation platform,2026-09-18T08:36:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:14:00Z,0,Matched,Y
+CNF-00004,TRD-00004,BNK016,SWIFT MT300,2026-09-18T08:39:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:46:00Z,0,Matched,Y
+CNF-00005,TRD-00005,BNK021,SWIFT MT300,2026-09-18T08:42:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:59:00Z,0,Matched,Y
+CNF-00006,TRD-00006,BNK026,Electronic confirmation platform,2026-09-18T08:45:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:00:00Z,0,Matched,Y
+CNF-00007,TRD-00007,BNK031,SWIFT MT300,2026-09-18T08:48:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T09:00:00Z,1,Matched,Y
+CNF-00008,TRD-00008,BNK036,Electronic confirmation platform,2026-09-18T08:51:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:02:00Z,0,Matched,Y
+CNF-00009,TRD-00009,BNK001,SWIFT MT300,2026-09-18T08:54:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,,,Unmatched,N
+CNF-00010,TRD-00010,BNK006,Electronic confirmation platform,2026-09-18T08:57:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T10:14:00Z,0,Matched,Y
+CNF-00011,TRD-00011,BNK011,Electronic confirmation platform,2026-09-18T09:00:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:06:00Z,0,Matched,Y
+CNF-00012,TRD-00012,BNK016,SWIFT MT300,2026-09-18T09:03:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T10:15:00Z,0,Matched,Y
+CNF-00013,TRD-00013,BNK021,SWIFT MT300,2026-09-18T09:06:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T11:00:00Z,1,Matched,Y
+CNF-00014,TRD-00014,BNK026,Electronic confirmation platform,2026-09-18T09:09:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00015,TRD-00015,BNK031,SWIFT MT300,2026-09-18T09:12:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-24T12:00:00Z,4,Matched,N
+CNF-00016,TRD-00016,BNK036,Electronic confirmation platform,2026-09-18T09:15:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00017,TRD-00017,BNK001,SWIFT MT300,2026-09-18T09:18:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T09:37:00Z,0,Matched,Y
+CNF-00018,TRD-00018,BNK006,Electronic confirmation platform,2026-09-18T09:21:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T09:00:00Z,1,Matched,Y
+CNF-00019,TRD-00019,BNK011,Electronic confirmation platform,2026-09-18T09:24:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00020,TRD-00020,BNK016,SWIFT MT300,2026-09-18T09:27:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T10:57:00Z,0,Matched,Y
+CNF-00021,TRD-00021,BNK021,SWIFT MT300,2026-09-18T09:30:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T10:36:00Z,0,Matched,Y
+CNF-00022,TRD-00022,BNK026,Electronic confirmation platform,2026-09-18T09:33:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T10:25:00Z,0,Matched,Y
+CNF-00023,TRD-00023,BNK031,SWIFT MT300,2026-09-18T09:36:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T11:00:00Z,1,Matched,Y
+CNF-00024,TRD-00024,BNK036,Electronic confirmation platform,2026-09-18T09:39:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T16:00:00Z,1,Matched,Y
+CNF-00025,TRD-00025,BNK001,SWIFT MT300,2026-09-18T09:42:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:01:00Z,0,Matched,Y
+CNF-00026,TRD-00026,BNK006,Electronic confirmation platform,2026-09-18T09:45:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00027,TRD-00027,BNK011,Electronic confirmation platform,2026-09-18T09:48:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T09:00:00Z,1,Matched,Y
+CNF-00028,TRD-00028,BNK016,SWIFT MT300,2026-09-18T09:51:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00030,TRD-00030,BNK026,Electronic confirmation platform,2026-09-18T09:57:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:16:00Z,0,Matched,Y
+CNF-00031,TRD-00031,BNK031,SWIFT MT300,2026-09-18T10:00:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:06:00Z,0,Matched,Y
+CNF-00032,TRD-00032,BNK036,Electronic confirmation platform,2026-09-18T10:03:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:07:00Z,0,Matched,Y
+CNF-00033,TRD-00033,BNK001,SWIFT MT300,2026-09-18T10:06:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:30:00Z,0,Matched,Y
+CNF-00034,TRD-00034,BNK006,Electronic confirmation platform,2026-09-18T10:09:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:26:00Z,0,Matched,Y
+CNF-00035,TRD-00035,BNK011,Electronic confirmation platform,2026-09-18T10:12:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-23T14:00:00Z,3,Matched,N
+CNF-00036,TRD-00036,BNK016,SWIFT MT300,2026-09-18T10:15:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T13:00:00Z,1,Matched,Y
+CNF-00037,TRD-00037,BNK021,SWIFT MT300,2026-09-18T10:18:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T10:37:00Z,0,Matched,Y
+CNF-00038,TRD-00038,BNK026,Electronic confirmation platform,2026-09-18T10:21:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:19:00Z,0,Matched,Y
+CNF-00039,TRD-00039,BNK031,SWIFT MT300,2026-09-18T10:24:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T12:00:00Z,1,Matched,Y
+CNF-00040,TRD-00040,BNK036,Electronic confirmation platform,2026-09-18T10:27:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T09:00:00Z,1,Matched,Y
+CNF-00041,TRD-00041,BNK001,SWIFT MT300,2026-09-18T10:30:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00042,TRD-00042,BNK006,Electronic confirmation platform,2026-09-18T10:33:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:01:00Z,0,Matched,Y
+CNF-00043,TRD-00043,BNK011,Electronic confirmation platform,2026-09-18T10:36:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T12:00:00Z,1,Matched,Y
+CNF-00044,TRD-00044,BNK016,SWIFT MT300,2026-09-18T10:39:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T11:00:00Z,1,Matched,Y
+CNF-00045,TRD-00045,BNK021,SWIFT MT300,2026-09-18T10:42:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T16:00:00Z,1,Matched,Y
+CNF-00046,TRD-00046,BNK026,Electronic confirmation platform,2026-09-18T10:45:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:30:00Z,0,Matched,Y
+CNF-00047,TRD-00047,BNK031,SWIFT MT300,2026-09-18T10:48:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:11:00Z,0,Matched,Y
+CNF-00048,TRD-00048,BNK036,Electronic confirmation platform,2026-09-18T10:51:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00049,TRD-00049,BNK001,SWIFT MT300,2026-09-18T10:54:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:39:00Z,0,Matched,Y
+CNF-00050,TRD-00050,BNK006,Electronic confirmation platform,2026-09-18T10:57:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T14:00:00Z,1,Matched,Y
+CNF-00051,TRD-00051,BNK011,Electronic confirmation platform,2026-09-18T11:00:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:14:00Z,0,Matched,Y
+CNF-00052,TRD-00052,BNK016,SWIFT MT300,2026-09-18T11:03:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:26:00Z,0,Matched,Y
+CNF-00054,TRD-00054,BNK026,Electronic confirmation platform,2026-09-18T11:09:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:06:00Z,0,Matched,Y
+CNF-00055,TRD-00055,BNK031,SWIFT MT300,2026-09-18T11:12:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:08:00Z,0,Matched,Y
+CNF-00056,TRD-00056,BNK036,Electronic confirmation platform,2026-09-18T11:15:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T12:00:00Z,1,Matched,Y
+CNF-00057,TRD-00057,BNK001,SWIFT MT300,2026-09-18T11:18:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T11:38:00Z,0,Matched,Y
+CNF-00058,TRD-00058,BNK006,Electronic confirmation platform,2026-09-18T11:21:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:50:00Z,0,Matched,Y
+CNF-00059,TRD-00059,BNK011,Electronic confirmation platform,2026-09-18T11:24:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00060,TRD-00060,BNK016,SWIFT MT300,2026-09-18T11:27:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00061,TRD-00061,BNK021,SWIFT MT300,2026-09-18T11:30:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:37:00Z,0,Matched,Y
+CNF-00062,TRD-00062,BNK026,Electronic confirmation platform,2026-09-18T11:33:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:19:00Z,0,Matched,Y
+CNF-00064,TRD-00064,BNK036,Electronic confirmation platform,2026-09-18T11:39:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-23T15:00:00Z,3,Matched,N
+CNF-00065,TRD-00065,BNK001,SWIFT MT300,2026-09-18T11:42:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:14:00Z,0,Matched,Y
+CNF-00066,TRD-00066,BNK006,Electronic confirmation platform,2026-09-18T11:45:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T16:00:00Z,1,Matched,Y
+CNF-00067,TRD-00067,BNK011,Electronic confirmation platform,2026-09-18T11:48:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T14:00:00Z,1,Matched,Y
+CNF-00068,TRD-00068,BNK016,SWIFT MT300,2026-09-18T11:51:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:20:00Z,0,Matched,Y
+CNF-00069,TRD-00069,BNK021,SWIFT MT300,2026-09-18T11:54:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:15:00Z,0,Matched,Y
+CNF-00070,TRD-00070,BNK026,Electronic confirmation platform,2026-09-18T11:57:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:24:00Z,0,Matched,Y
+CNF-00071,TRD-00071,BNK031,SWIFT MT300,2026-09-18T12:00:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T13:20:00Z,0,Matched,Y
+CNF-00072,TRD-00072,BNK036,Electronic confirmation platform,2026-09-18T12:03:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T10:00:00Z,1,Matched,Y
+CNF-00073,TRD-00073,BNK001,SWIFT MT300,2026-09-18T12:06:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T13:18:00Z,0,Matched,Y
+CNF-00074,TRD-00074,BNK006,Electronic confirmation platform,2026-09-18T12:09:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T11:00:00Z,1,Matched,Y
+CNF-00075,TRD-00075,BNK011,Electronic confirmation platform,2026-09-18T12:12:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T09:00:00Z,1,Matched,Y
+CNF-00076,TRD-00076,BNK016,SWIFT MT300,2026-09-18T12:15:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T13:21:00Z,0,Matched,Y
+CNF-00077,TRD-00077,BNK021,SWIFT MT300,2026-09-18T12:18:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T10:00:00Z,1,Matched,Y
+CNF-00078,TRD-00078,BNK026,Electronic confirmation platform,2026-09-18T12:21:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T10:00:00Z,1,Matched,Y
+CNF-00079,TRD-00079,BNK031,SWIFT MT300,2026-09-18T12:24:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:54:00Z,0,Matched,Y
+CNF-00080,TRD-00080,BNK036,Electronic confirmation platform,2026-09-18T12:27:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T13:04:00Z,0,Matched,Y
+CNF-00082,TRD-00082,BNK006,Electronic confirmation platform,2026-09-18T12:33:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T13:17:00Z,0,Matched,Y
+CNF-00083,TRD-00083,BNK011,Electronic confirmation platform,2026-09-18T12:36:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T15:00:00Z,1,Matched,Y
+CNF-00085,TRD-00085,BNK021,SWIFT MT300,2026-09-18T12:42:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T14:00:00Z,0,Matched,Y
+CNF-00086,TRD-00086,BNK026,Electronic confirmation platform,2026-09-18T12:45:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T14:05:00Z,0,Matched,Y
+CNF-00087,TRD-00087,BNK031,SWIFT MT300,2026-09-18T12:48:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-21T09:00:00Z,1,Matched,Y
+CNF-00088,TRD-00088,BNK036,Electronic confirmation platform,2026-09-18T12:51:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T12:57:00Z,0,Matched,Y
+CNF-00089,TRD-00089,BNK001,SWIFT MT300,2026-09-18T12:54:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-23T10:00:00Z,3,Matched,N
+CNF-00090,TRD-00090,BNK006,Electronic confirmation platform,2026-09-18T12:57:00Z,NTP-synchronised UTC (Azure time service),2026-09-22,2026-09-18T14:20:00Z,0,Matched,Y

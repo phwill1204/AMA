@@ -1,0 +1,69 @@
+"""Runtime settings read from environment variables set by infra/apps.bicep."""
+
+from __future__ import annotations
+
+import os
+import pathlib
+from dataclasses import dataclass, field
+
+PACKAGE_ROOT = pathlib.Path(__file__).resolve().parent
+
+
+def _resolve_assets() -> pathlib.Path:
+    """Agent instructions and policy files: /app/assets in the image, the repository's src/ folder locally."""
+    configured = os.getenv("TREASURY_ASSETS")
+    if configured:
+        return pathlib.Path(configured)
+    image_path = pathlib.Path("/app/assets")
+    if image_path.exists():
+        return image_path
+    return PACKAGE_ROOT.parents[1]
+
+
+ASSETS = _resolve_assets()
+
+
+def _flag(name: str, default: bool) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes")
+
+
+@dataclass(frozen=True)
+class Settings:
+    tenant_id: str = field(default_factory=lambda: os.getenv("TENANT_ID", ""))
+    api_client_id: str = field(default_factory=lambda: os.getenv("API_CLIENT_ID", ""))
+    managed_identity_client_id: str = field(default_factory=lambda: os.getenv("AZURE_CLIENT_ID", ""))
+    sql_server: str = field(default_factory=lambda: os.getenv("SQL_SERVER", ""))
+    sql_database: str = field(default_factory=lambda: os.getenv("SQL_DATABASE", "sqldb-treasury-ledger"))
+    gold_sql_server: str = field(default_factory=lambda: os.getenv("GOLD_SQL_SERVER", ""))
+    gold_database: str = field(default_factory=lambda: os.getenv("GOLD_DATABASE", "wh_treasury_gold"))
+    servicebus_fqdn: str = field(default_factory=lambda: os.getenv("SERVICEBUS_FQDN", ""))
+    audit_blob_endpoint: str = field(default_factory=lambda: os.getenv("AUDIT_BLOB_ENDPOINT", ""))
+    control_api_client_id: str = field(default_factory=lambda: os.getenv("CONTROL_API_IDENTITY_CLIENT_ID", ""))
+    gateway_url: str = field(default_factory=lambda: os.getenv("AGENT_GATEWAY_URL", ""))
+    foundry_project_endpoint: str = field(default_factory=lambda: os.getenv("FOUNDRY_PROJECT_ENDPOINT", ""))
+    app_insights_connection_string: str = field(
+        default_factory=lambda: os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING", "")
+    )
+    # Four-eyes: the person who asked the agent to run may not approve its proposal. Production: true.
+    require_distinct_approver: bool = field(default_factory=lambda: _flag("REQUIRE_DISTINCT_APPROVER", True))
+    max_data_age_hours: int = field(default_factory=lambda: int(os.getenv("MAX_DATA_AGE_HOURS", "36")))
+    policy_version: str = field(default_factory=lambda: os.getenv("POLICY_VERSION", "2026.09-draft"))
+    # Task 5 execution lane.
+    execution_gateway_url: str = field(default_factory=lambda: os.getenv("EXECUTION_GATEWAY_URL", ""))
+    execution_api_client_id: str = field(default_factory=lambda: os.getenv("EXECUTION_API_CLIENT_ID", ""))
+    runtime_blob_endpoint: str = field(default_factory=lambda: os.getenv("RUNTIME_BLOB_ENDPOINT", ""))
+    simulator_container: str = field(default_factory=lambda: os.getenv("SIMULATOR_CONTAINER", "bank-simulator"))
+    confirm_delay_seconds: float = field(default_factory=lambda: float(os.getenv("CONFIRM_DELAY_SECONDS", "45")))
+    max_recon_attempts: int = field(default_factory=lambda: int(os.getenv("MAX_RECON_ATTEMPTS", "6")))
+
+    @property
+    def api_scope(self) -> str:
+        return f"api://{self.api_client_id}/.default"
+
+    @property
+    def execution_scope(self) -> str:
+        return f"api://{self.execution_api_client_id}/.default"
+
+
+def settings() -> Settings:
+    return Settings()

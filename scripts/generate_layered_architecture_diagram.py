@@ -14,8 +14,7 @@ OUT = ROOT / "docs" / "architecture"
 AZURE_ICONS = "https://arch-center.azureedge.net/icons/Azure_Public_Service_Icons_V24.zip"
 FABRIC_ICONS = "https://github.com/microsoft/fabric-samples/raw/refs/heads/main/docs-samples/Icons.zip"
 
-W, H = 2000, 1480
-AZURE_X, AZURE_Y, AZURE_W, AZURE_H = 190, 190, 1620, 1180
+W, H = 2160, 1180
 FONT = "Segoe UI, Arial, sans-serif"
 
 COLORS = {
@@ -104,109 +103,331 @@ def card(x, y, w, h, label, icon, tone="blue", subtitle=None):
     return "".join(out)
 
 
+GREEN = "#13A538"
+BLUE = "#0F6CBD"
+ORANGE = "#F7630C"
+TEAL_TEXT = "#0B6A53"
+PANEL_STROKE = "#E3E3E8"
+
+
+def poly(points, color=BLUE, dash=None, width=3, start=False, end=True):
+    d = "M" + " L".join(f"{x},{y}" for x, y in points)
+    dashed = f' stroke-dasharray="{dash}"' if dash else ""
+    key = {GREEN: "g", BLUE: "b", ORANGE: "o"}.get(color, "k")
+    ms = f' marker-start="url(#s-{key})"' if start else ""
+    me = f' marker-end="url(#e-{key})"' if end else ""
+    return (
+        f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" '
+        f'stroke-linejoin="round"{dashed}{ms}{me}/>'
+    )
+
+
+def img(icon, x, y, size):
+    return f'<image href="{svg_href(icon)}" x="{x}" y="{y}" width="{size}" height="{size}"/>'
+
+
+def tile(cx, y, icon, label, size=84):
+    out = [
+        rect(cx - size / 2 + 3, y + 4, size, size, "none", "#D6D6DC", 12, 0),
+        rect(cx - size / 2, y, size, size, "#C8C8D0", "#FFFFFF", 12, 1.2),
+        img(icon, cx - 26, y + size / 2 - 26, 52),
+        text(cx, y + size + 26, label, 17, 400, "middle", "#323130"),
+    ]
+    return "".join(out)
+
+
+def small_tile(cx, y, icon, label, size=64, color=TEAL_TEXT):
+    return "".join(
+        [
+            rect(cx - size / 2 + 2, y + 3, size, size, "none", "#C9D6E2", 10, 0),
+            rect(cx - size / 2, y, size, size, "#BFD3E6", "#FFFFFF", 10, 1.2),
+            img(icon, cx - 20, y + size / 2 - 20, 40),
+            text(cx, y + size + 24, label, 15, 600, "middle", color),
+        ]
+    )
+
+
+def pill(x, y, w, h, icon, label, stroke, color):
+    return "".join(
+        [
+            rect(x, y, w, h, stroke, "#FFFFFF", h / 2, 3),
+            img(icon, x + 16, y + (h - 34) / 2, 34),
+            text(x + 60, y + h / 2 + 8, label, 24, 600, "start", color),
+        ]
+    )
+
+
+def glyph(kind, cx, cy, color):
+    s = 23
+    x0, y0 = cx - s, cy - s
+    if kind == "ledger":
+        return (
+            f'<rect x="{x0 + 4}" y="{y0 + 6}" width="38" height="34" rx="4" fill="#FFFFFF" stroke="{color}" stroke-width="3"/>'
+            f'<path d="M{x0 + 4},{y0 + 16} H{x0 + 42} M{x0 + 4},{y0 + 26} H{x0 + 42} M{x0 + 18},{y0 + 6} V{y0 + 40}" stroke="{color}" stroke-width="2.5"/>'
+        )
+    if kind == "invoice":
+        return (
+            f'<path d="M{x0 + 8},{y0 + 2} H{x0 + 30} L{x0 + 40},{y0 + 12} V{y0 + 44} H{x0 + 8} Z" fill="#FFFFFF" stroke="{color}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<text x="{cx}" y="{cy + 10}" font-family="{FONT}" font-size="20" font-weight="700" text-anchor="middle" fill="{color}">€</text>'
+        )
+    if kind == "bank":
+        cols = "".join(
+            f'<rect x="{x0 + 9 + i * 10}" y="{y0 + 18}" width="5" height="18" fill="{color}"/>' for i in range(4)
+        )
+        return (
+            f'<path d="M{x0 + 3},{y0 + 15} L{cx},{y0 + 2} L{x0 + 43},{y0 + 15} Z" fill="{color}"/>'
+            f'{cols}<rect x="{x0 + 3}" y="{y0 + 38}" width="40" height="6" fill="{color}"/>'
+        )
+    if kind == "chart":
+        return (
+            f'<path d="M{x0 + 4},{y0 + 4} V{y0 + 42} H{x0 + 44}" fill="none" stroke="{color}" stroke-width="3"/>'
+            f'<path d="M{x0 + 8},{y0 + 34} L{x0 + 18},{y0 + 22} L{x0 + 28},{y0 + 28} L{x0 + 42},{y0 + 10}" fill="none" stroke="{color}" stroke-width="3.5" stroke-linejoin="round"/>'
+        )
+    if kind == "waves":
+        arcs = "".join(
+            f'<path d="M{cx - r * 0.7},{cy - r * 0.7} A{r},{r} 0 0 0 {cx - r * 0.7},{cy + r * 0.7} '
+            f'M{cx + r * 0.7},{cy - r * 0.7} A{r},{r} 0 0 1 {cx + r * 0.7},{cy + r * 0.7}" '
+            f'fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round" opacity="{1 - i * 0.25}"/>'
+            for i, r in enumerate((10, 16, 22))
+        )
+        return f'<circle cx="{cx}" cy="{cy}" r="5" fill="{color}"/>{arcs}'
+    if kind == "fx":
+        return (
+            f'<circle cx="{cx}" cy="{cy}" r="21" fill="#FFFFFF" stroke="{color}" stroke-width="3"/>'
+            f'<text x="{cx}" y="{cy + 7}" font-family="{FONT}" font-size="18" font-weight="700" text-anchor="middle" fill="{color}">FX</text>'
+        )
+    if kind == "events":
+        return (
+            f'<path d="M{cx + 4},{y0 + 2} L{x0 + 10},{cy + 3} H{cx} L{cx - 4},{y0 + 44} L{x0 + 38},{cy - 3} H{cx} Z" '
+            f'fill="{color}" stroke="{color}" stroke-width="1.5" stroke-linejoin="round"/>'
+        )
+    if kind == "mandate":
+        return (
+            f'<path d="M{x0 + 8},{y0 + 2} H{x0 + 30} L{x0 + 40},{y0 + 12} V{y0 + 44} H{x0 + 8} Z" fill="#FFFFFF" stroke="{color}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M{x0 + 14},{y0 + 20} H{x0 + 34} M{x0 + 14},{y0 + 28} H{x0 + 34} M{x0 + 14},{y0 + 36} H{x0 + 26}" stroke="{color}" stroke-width="2.5"/>'
+        )
+    if kind == "rules":
+        return (
+            f'<path d="M{x0 + 8},{y0 + 2} H{x0 + 30} L{x0 + 40},{y0 + 12} V{y0 + 44} H{x0 + 8} Z" fill="#FFFFFF" stroke="{color}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M{x0 + 15},{cy + 2} L{x0 + 22},{cy + 9} L{x0 + 34},{cy - 6}" fill="none" stroke="{color}" stroke-width="3.5" stroke-linecap="round"/>'
+        )
+    raise ValueError(kind)
+
+
+def source(cx, kind, color, label, icons=None):
+    top = 848
+    if kind == "people":
+        g = img(icons["users"], cx - 23, top + 4, 46)
+    else:
+        g = glyph(kind, cx, top + 27, color)
+    return g + text(cx, top + 78, label, 14, 400, "middle", TEAL_TEXT)
+
+
+def group(x, w, caption):
+    return rect(x, 840, w, 132, GREEN, "#FFFFFF", 8, 2.2, "9 6") + text(
+        x + w / 2, 993, caption, 16, 600, "middle", "#1B3A57"
+    )
+
+
+def brand_tile(cx, y, letter, fill):
+    return (
+        f'<rect x="{cx - 28}" y="{y}" width="56" height="56" rx="12" fill="{fill}"/>'
+        f'<text x="{cx}" y="{y + 39}" font-family="{FONT}" font-size="30" font-weight="700" text-anchor="middle" fill="#FFFFFF">{letter}</text>'
+    )
+
+
 def build_svg(icons):
+    markers = "".join(
+        f'<marker id="e-{k}" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">'
+        f'<path d="M0,0 L9,4 L0,8 z" fill="{c}"/></marker>'
+        f'<marker id="s-{k}" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse">'
+        f'<path d="M9,0 L0,4 L9,8 z" fill="{c}"/></marker>'
+        for k, c in (("g", GREEN), ("b", BLUE), ("o", ORANGE), ("k", "#605E5C"))
+    )
     s = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
-        "<defs>",
-        '<marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#605E5C"/></marker>',
-        '<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".13"/></filter>',
-        "</defs>",
-        '<rect width="100%" height="100%" fill="#FFFFFF"/>',
-        text(42, 52, "Agentic Treasury Platform on Azure", 30, 700),
-        text(42, 82, "Production reference architecture · Sweden Central primary · gated regional landing zones", 16, 400, color="#605E5C"),
-        rect(42, 104, 1916, 62, "#0078D4", "#EAF4FC", 8, 1.5),
-        text(1000, 142, "Agents analyse evidence and propose actions. Deterministic services validate, approve, execute and reconcile.", 20, 600, "middle"),
-        rect(AZURE_X, AZURE_Y, AZURE_W, AZURE_H, "#0078D4", "transparent", 18, 3),
-        text(AZURE_X + 20, AZURE_Y + 34, "Azure landing zone · Treasury production", 19, 700),
+        f"<defs>{markers}</defs>",
+        rect(0, 0, W, H, "none", "#F6F6FA", 0, 0),
+        # Title
+        rect(22, 16, 150, 58, "#2BAA8C", "#FFFFFF", 29, 3),
+        img(icons["fabric"], 38, 28, 34),
+        img(icons["foundry"], 80, 28, 34),
+        img(icons["rti"], 122, 28, 34),
+        text(190, 58, "Agentic Treasury Platform Architecture", 36, 700),
+        text(900, 56, "Valeron Group · production reference · Sweden Central primary · agents propose, deterministic services execute", 16, 400, color="#605E5C"),
+        # Main Fabric panel
+        rect(20, 88, 1505, 722, PANEL_STROKE, "#FFFFFF", 18, 1.5),
+        text(36, 230, "Insight", 19, 600),
+        text(36, 485, "Storage", 19, 600),
+        text(36, 693, "Transform", 19, 600),
+        text(36, 778, "Ingestion", 19, 600),
+        # Fabric insight layer
+        rect(130, 120, 1370, 210, "#2BAA8C", "#FFFFFF", 14, 3),
+        rect(380, 150, 1095, 165, "none", "#EFEFF2", 12, 0),
+        img(icons["fabric"], 195, 150, 96),
+        text(243, 278, "Microsoft\nFabric", 21, 700, "middle", TEAL_TEXT),
+        tile(490, 160, icons["datascience"], "Cash Forecast ML\nmonthly train · daily reuse\n13-week ranges"),
+        tile(700, 160, icons["semantic"], "Semantic\nmodels"),
+        tile(910, 160, icons["powerbi"], "Power BI\nsame-day liquidity"),
+        tile(1130, 160, icons["rtdash"], "Real-Time\nDashboard"),
+        tile(1350, 160, icons["rti"], "Activator\nfreshness alerts"),
+        poly([(744, 202), (864, 202)]),
+        pill(650, 97, 330, 48, icons["fabric"], "Fabric · insight", "#2BAA8C", TEAL_TEXT),
+        # Connector band and OneLake
+        rect(140, 330, 1350, 50, "none", "#E4E4E8", 0, 0),
+        poly([(760, 380), (760, 334)]),
+        poly([(1130, 380), (1130, 334)], ORANGE, "7 5"),
+        rect(130, 380, 1370, 208, "#1B76C2", "#DDEEF8", 16, 3),
+        small_tile(340, 418, icons["lakehouse"], "Lakehouse\nBronze · Silver"),
+        rect(565, 410, 390, 140, "#C8C8D0", "#FFFFFF", 10, 1.2),
+        img(icons["warehouse"], 736, 422, 48),
+        text(760, 500, "Gold data products", 18, 700, "middle", TEAL_TEXT),
+        text(760, 520, "liquidity · exposure · covenants\nforecast · backtest · model registry", 13, 400, "middle", "#323130"),
+        poly([(376, 482), (559, 482)], GREEN),
+        text(468, 470, "reconciliation gate", 13, 600, "middle", TEAL_TEXT),
+        small_tile(1130, 418, icons["eventhouse"], "Eventhouse\nlive balance · quotes"),
+        poly([(1094, 482), (961, 482)], ORANGE, "7 5"),
+        text(1027, 470, "EOD reconcile", 13, 600, "middle", "#B34700"),
+        rect(1255, 440, 220, 70, "#A19F9D", "#F3F2F1", 10, 1.2),
+        text(1365, 469, "Real-time: provisional", 14, 600, "middle"),
+        text(1365, 493, "Batch: authoritative", 14, 600, "middle"),
+        pill(130, 358, 178, 48, icons["onelake"], "OneLake", "#1B76C2", "#1B76C2"),
+        # Transform / ingestion lanes
+        rect(130, 625, 430, 122, "none", "#F0F0F3", 10, 0),
+        img(icons["datafactory"], 183, 638, 44),
+        text(205, 712, "Data Factory", 15, 600, "middle", TEAL_TEXT),
+        img(icons["pipeline"], 323, 638, 44),
+        text(345, 712, "Pipelines", 15, 600, "middle", TEAL_TEXT),
+        img(icons["notebook"], 463, 638, 44),
+        text(485, 712, "Notebooks", 15, 600, "middle", TEAL_TEXT),
+        poly([(345, 625), (345, 593)], GREEN),
+        poly([(345, 840), (345, 751)], GREEN),
+        rect(585, 625, 335, 122, "none", "#F0F0F3", 10, 0),
+        img(icons["storage"], 642, 640, 40),
+        text(662, 705, "Immutable\nlanding (WORM)", 14, 600, "middle", TEAL_TEXT),
+        img(icons["eventgrid"], 810, 638, 44),
+        text(832, 712, "Event Grid", 15, 600, "middle", TEAL_TEXT),
+        poly([(700, 660), (797, 660)], GREEN),
+        poly([(760, 840), (760, 751)], GREEN),
+        poly([(760, 625), (760, 593)], GREEN),
+        rect(945, 625, 370, 122, "none", "#F0F0F3", 10, 0),
+        img(icons["eventhubs"], 1008, 638, 44),
+        text(1030, 712, "Event Hubs", 15, 600, "middle", TEAL_TEXT),
+        img(icons["eventstream"], 1168, 638, 44),
+        text(1190, 712, "Eventstream", 15, 600, "middle", TEAL_TEXT),
+        poly([(1070, 660), (1155, 660)], GREEN),
+        poly([(1130, 840), (1130, 751)], GREEN, "10 7"),
+        poly([(1130, 625), (1130, 593)], GREEN, "10 7"),
+        text(1142, 790, "seconds", 13, 600, "start", GREEN),
+        # Data sources strip
+        rect(20, 822, 1865, 182, PANEL_STROKE, "#FFFFFF", 18, 1.5),
+        text(30, 900, "Data\nSources", 15, 600),
+        group(100, 475, "Finance systems"),
+        source(205, "ledger", "#0F6CBD", "ERP\nGL · intercompany"),
+        source(345, "invoice", "#008575", "AR / AP\nopen invoices"),
+        source(485, "people", None, "Payroll and tax\naggregates", icons),
+        group(600, 320, "Banking and treasury (end of day)"),
+        source(680, "bank", "#1B3A57", "Bank statements\nMT940 · camt.053"),
+        source(840, "chart", "#5C2D91", "TMS\npositions · trades"),
+        group(945, 370, "Real-time streaming sources"),
+        source(1010, "waves", "#E8473B", "Intraday bank\nMT942 · camt.052"),
+        source(1130, "fx", "#F7630C", "FX spot and\nforward points"),
+        source(1250, "events", "#5C2D91", "TMS events\ntrades · confirms"),
+        group(1338, 172, "Policy and regulation"),
+        source(1382, "mandate", "#605E5C", "Mandates\nand limits"),
+        source(1466, "rules", "#107C10", "EMIR ·\nIFRS 9"),
+        poly([(1424, 840), (1424, 815), (1537, 815), (1537, 447), (1567, 447)], GREEN, "10 7"),
+        # Agent layer
+        rect(1545, 88, 330, 472, PANEL_STROKE, "#FFFFFF", 18, 1.5),
+        text(1710, 126, "Agent layer", 24, 700, "middle"),
+        img(icons["foundry"], 1678, 140, 64),
+        text(1710, 236, "Microsoft Foundry", 24, 600, "middle", "#2B59C3"),
+        img(icons["foundry"], 1577, 260, 34),
+        text(1624, 284, "Six treasury agents", 17, 600),
+        img(icons["contentsafety"], 1577, 309, 34),
+        text(1624, 333, "Content Safety", 17, 600),
+        img(icons["openai"], 1577, 358, 34),
+        text(1624, 382, "Models · EU Data Zone", 17, 600),
+        rect(1565, 415, 292, 64, "none", "#ECEFFB", 10, 0),
+        img(icons["search"], 1577, 427, 40),
+        text(1628, 445, "Azure AI Search", 20, 600, "start", "#2B59C3"),
+        text(1628, 467, "policy and regulatory grounding", 13, 400, color="#605E5C"),
+        text(1710, 520, "read-only tools via agent APIM", 13, 400, "middle", "#605E5C"),
+        poly([(1500, 226), (1528, 226), (1528, 277), (1570, 277)]),
+        # Deterministic control
+        poly([(1710, 563), (1710, 577)], BLUE, None, 3, True),
+        text(1722, 574, "typed proposals", 12, 600, "start", BLUE),
+        rect(1545, 580, 330, 230, PANEL_STROKE, "#FFFFFF", 18, 1.5),
+        text(1710, 614, "Deterministic control", 22, 700, "middle"),
     ]
-
-    layers = [
-        ("Experience and decision layer", 235, 145, "blue"),
-        ("Agentic intelligence layer", 400, 170, "purple"),
-        ("Deterministic control and workflow layer", 590, 205, "green"),
-        ("Data and analytical foundation", 815, 200, "orange"),
-        ("Integration, execution and reconciliation layer", 1035, 180, "teal"),
-        ("Cross-cutting security, governance and operations", 1235, 105, "gray"),
+    items = [
+        ("apim", "API\nManagement"),
+        ("containerapps", "Control API\nqueued runs"),
+        ("containerapps", "Workflow\nrouter"),
+        ("servicebus", "Service Bus\nrun + control"),
+        ("sql", "SQL\nledger"),
+        ("storage", "WORM\nevidence"),
     ]
-    for name, y, h, tone in layers:
-        stroke, _ = COLORS[tone]
-        s.append(rect(220, y, 1560, h, stroke, "transparent", 12, 1.5))
-        s.append(text(240, y + 29, name, 17, 700))
-
-    s.extend(
-        [
-            card(300, 285, 300, 74, "Treasurer portal", icons["appgw"], "blue", "Approval, override and exception UX"),
-            card(760, 285, 300, 74, "Same-day liquidity", icons["powerbi"], "blue", "Power BI with freshness indicators"),
-            card(1220, 285, 300, 74, "Regulatory review", icons["purview"], "blue", "Evidence and submission review"),
-            card(335, 460, 330, 82, "Foundry Agent Service", icons["foundry"], "purple", "Six stateless treasury agents"),
-            card(835, 460, 330, 82, "Azure AI Search", icons["search"], "purple", "Policy and regulatory grounding"),
-            card(1335, 460, 330, 82, "Fabric forecasting", icons["fabric"], "purple", "P10 / P50 / P90 and MLflow"),
-            card(250, 665, 260, 82, "Agent tool APIM", icons["apim"], "green", "Proposal and policy APIs"),
-            card(540, 665, 260, 82, "Container Apps", icons["containerapps"], "green", "Policy, RFQ and controls"),
-            card(830, 665, 260, 82, "Logic Apps", icons["logicapps"], "green", "Durable approvals and cycle"),
-            card(1120, 665, 260, 82, "Service Bus", icons["servicebus"], "green", "Commands, events and DLQ"),
-            card(1410, 665, 260, 82, "Azure SQL", icons["sql"], "green", "ACID workflow and limits"),
-            card(250, 885, 260, 82, "Fabric Data Factory", icons["datafactory"], "orange", "Regional and source ingestion"),
-            card(560, 885, 260, 82, "OneLake Lakehouse", icons["lakehouse"], "orange", "Bronze and Silver treasury data"),
-            card(870, 885, 260, 82, "Warehouse + models", icons["warehouse"], "orange", "Gold, exposure and forecast"),
-            card(1180, 885, 260, 82, "Immutable archive", icons["storage"], "orange", "Primary and approved EU copy"),
-            card(1490, 885, 240, 82, "Knowledge store", icons["storage"], "orange", "Approved policy sources"),
-            card(300, 1100, 300, 82, "Execution APIM", icons["apim"], "teal", "Isolated RFQ and trade gateway"),
-            card(690, 1100, 300, 82, "Execution adapters", icons["containerapps"], "teal", "Quote binding and SSI lookup"),
-            card(1080, 1100, 300, 82, "Reconciliation", icons["logicapps"], "teal", "Confirmations, fills and breaks"),
-            card(1470, 1100, 240, 82, "Regulatory validator", icons["purview"], "teal", "EMIR schemas and evidence"),
-        ]
-    )
-
-    security = [
-        (250, "Network", icons["vnet"]),
-        (470, "Firewall + Private Link", icons["firewall"]),
-        (760, "Managed identities", icons["identity"]),
-        (1010, "Key Vault", icons["keyvault"]),
-        (1225, "Purview", icons["purview"]),
-        (1430, "Monitor + Sentinel", icons["sentinel"]),
+    for i, (key, label) in enumerate(items):
+        x = 1568 + (i % 2) * 158
+        y = 634 + (i // 2) * 57
+        s.append(img(icons[key], x, y, 38))
+        s.append(text(x + 46, y + 16, label, 14, 600))
+    s += [
+        poly([(1710, 812), (1710, 852)], BLUE, None, 3, True),
+        text(1722, 838, "execute · confirm", 12, 600, "start", BLUE),
+        glyph("bank", 1608, 912, "#1B3A57"),
+        text(1650, 896, "Execution boundary", 18, 700, "start", "#1B76C2"),
+        text(1650, 920, "TMS · Banks / SWIFT\nTrade repository", 14, 400, "start", "#323130"),
+        text(1710, 993, "Systems of record", 16, 600, "middle", "#1B3A57"),
+        # Application layer
+        rect(1900, 88, 240, 916, PANEL_STROKE, "#FFFFFF", 18, 1.5),
+        text(2020, 124, "Application\nlayer", 24, 700, "middle"),
+        rect(1915, 170, 210, 820, "none", "#EFEFF2", 12, 0),
+        img(icons["containerapps"], 1992, 195, 56),
+        text(2020, 278, "Treasurer\nportal", 18, 700, "middle"),
+        img(icons["powerbi"], 1992, 375, 56),
+        text(2020, 458, "Power BI\nembedded", 18, 700, "middle"),
+        brand_tile(2020, 555, "T", "#5B5FC7"),
+        text(2020, 638, "Teams", 18, 700, "middle"),
+        brand_tile(2020, 720, "O", "#0F6CBD"),
+        text(2020, 803, "Outlook", 18, 700, "middle"),
+        text(2020, 900, "Cards deep-link to\nthe portal; approvals\nare recorded only\nby the Control API", 12, 400, "middle", "#605E5C"),
+        poly([(1875, 660), (1888, 660), (1888, 223), (1986, 223)]),
+        poly([(1888, 583), (1986, 583)]),
+        poly([(1888, 748), (1986, 748)]),
+        poly([(1888, 403), (1986, 403)]),
+        # Security and governance
+        rect(20, 1018, 2120, 104, "none", "#E6F0FA", 16, 0),
+        text(40, 1062, "Security and\nGovernance", 20, 700, "start", "#1B76C2"),
     ]
-    for x, label, icon in security:
-        s.append(f'<image href="{svg_href(icon)}" x="{x}" y="1270" width="38" height="38"/>')
-        s.append(text(x + 48, 1295, label, 14, 600))
-
-    s.extend(
-        [
-            text(18, 240, "Authoritative\nsources", 17, 700),
-            rect(12, 300, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(92, 332, "ERP · AR/AP", 16, 600, "middle"),
-            text(92, 359, "Payroll · tax", 14, 400, "middle"),
-            rect(12, 415, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(92, 447, "Banks · TMS", 16, 600, "middle"),
-            text(92, 474, "Intraday feeds", 14, 400, "middle"),
-            rect(12, 530, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(92, 562, "Market data", 16, 600, "middle"),
-            text(92, 589, "Policy · regulation", 14, 400, "middle"),
-            text(1820, 850, "Systems of\nrecord", 17, 700),
-            rect(1825, 920, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(1905, 952, "TMS", 17, 700, "middle"),
-            text(1905, 979, "Positions · trades", 14, 400, "middle"),
-            rect(1825, 1030, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(1905, 1062, "Banks · SWIFT", 17, 700, "middle"),
-            text(1905, 1089, "RFQ · settlement", 14, 400, "middle"),
-            rect(1825, 1140, 160, 88, "#605E5C", "#F3F2F1", 10, 1.5),
-            text(1905, 1172, "Trade repository", 16, 700, "middle"),
-            text(1905, 1199, "Regulatory receipt", 14, 400, "middle"),
-            arrow(172, 458, 250, 916, label="governed ingestion", label_y=690),
-            arrow(380, 885, 480, 747),
-            arrow(670, 885, 520, 542),
-            arrow(1000, 885, 1500, 542),
-            arrow(500, 542, 670, 665, label="typed proposal", label_y=600),
-            arrow(1060, 542, 760, 665, dash="8 5"),
-            arrow(450, 359, 760, 359, label="approve / review", label_y=345),
-            arrow(940, 747, 450, 1100, label="approved command", label_y=950),
-            arrow(1380, 1141, 1825, 1074, label="execute / report", label_y=1080),
-            arrow(1825, 990, 1240, 1100, dash="8 5", label="confirmations", label_y=1015),
-            arrow(1170, 1100, 1100, 967, color="#008575", label="reconcile", label_y=1035),
-            text(42, 1438, "Official Microsoft Azure and Fabric icons · Diagram source remains editable in Excalidraw", 13, 400, color="#605E5C"),
-            "</svg>",
-        ]
-    )
+    sec = [
+        ("purview", "Microsoft\nPurview"),
+        ("identity", "Entra ID and\nmanaged identities"),
+        ("keyvault", "Key Vault"),
+        ("firewall", "Firewall and\nPrivate Link"),
+        ("defender", "Defender for\nCloud"),
+        ("sentinel", "Monitor · Sentinel\nrequest tokens · cost"),
+        ("policy", "Azure Policy"),
+    ]
+    for i, (key, label) in enumerate(sec):
+        x = 250 + i * 270
+        s.append(rect(x - 8, 1040, 64, 64, "none", "#FFFFFF", 32, 0))
+        s.append(img(icons[key], x, 1048, 48))
+        lines = label.count("\n") + 1
+        s.append(text(x + 66, 1080 - (lines - 1) * 10, label, 16, 600, "start", "#1B3A57"))
+    s += [
+        poly([(40, 1150), (100, 1150)], GREEN),
+        text(110, 1155, "Batch, authoritative", 14),
+        poly([(290, 1150), (350, 1150)], GREEN, "10 7"),
+        text(360, 1155, "Real-time hot path, provisional (seconds)", 14),
+        poly([(650, 1150), (710, 1150)], ORANGE, "7 5"),
+        text(720, 1155, "Real-time to insight and reconciliation", 14),
+        poly([(1000, 1150), (1060, 1150)]),
+        text(1070, 1155, "Agent, control and application flows", 14),
+        text(2140, 1155, "Official Microsoft Azure and Fabric icons · Teams and Outlook shown as simplified tiles", 13, 400, "end", "#605E5C"),
+        "</svg>",
+    ]
     return "".join(s)
 
 
@@ -240,12 +461,12 @@ def ex_base(kind, element_id, x, y, w, h):
     }
 
 
-def build_excalidraw(svg, icons):
+def build_excalidraw(svg, icons, width=W, height=H):
     elements = []
     files = {}
     elements.append(
         {
-            **ex_base("image", "full-layered-architecture", 0, 0, W, H),
+            **ex_base("image", "full-layered-architecture", 0, 0, width, height),
             "fileId": "layered-architecture-svg",
             "status": "saved",
             "scale": [1, 1],
@@ -280,7 +501,6 @@ def main():
         "fabric": find_icon(cache, r"fabric_48_color\.svg$", True),
         "apim": find_icon(cache, r"API-Management-Services\.svg$"),
         "containerapps": find_icon(cache, r"Container-Apps-Environments\.svg$"),
-        "logicapps": find_icon(cache, r"Logic-Apps\.svg$"),
         "servicebus": find_icon(cache, r"Azure-Service-Bus\.svg$"),
         "sql": find_icon(cache, r"SQL-Database\.svg$"),
         "datafactory": find_icon(cache, r"data_factory_48_color\.svg$", True),
@@ -292,6 +512,22 @@ def main():
         "identity": find_icon(cache, r"Entra-Managed-Identities\.svg$"),
         "keyvault": find_icon(cache, r"Key-Vaults\.svg$"),
         "sentinel": find_icon(cache, r"Azure-Sentinel\.svg$"),
+        "eventgrid": find_icon(cache, r"icon-service-Event-Grid-Topics\.svg$"),
+        "eventhubs": find_icon(cache, r"Event-Hubs\.svg$"),
+        "eventstream": find_icon(cache, r"^eventstream_48_item\.svg$", True),
+        "eventhouse": find_icon(cache, r"^event_house_48_item\.svg$", True),
+        "rti": find_icon(cache, r"^real_time_intelligence_48_color\.svg$", True),
+        "onelake": find_icon(cache, r"^one_lake_48_color\.svg$", True),
+        "pipeline": find_icon(cache, r"^pipeline_48_item\.svg$", True),
+        "notebook": find_icon(cache, r"^notebook_48_item\.svg$", True),
+        "semantic": find_icon(cache, r"^semantic_model_48_item\.svg$", True),
+        "rtdash": find_icon(cache, r"^real_time_dashboard_48_item\.svg$", True),
+        "datascience": find_icon(cache, r"^data_science_48_color\.svg$", True),
+        "contentsafety": find_icon(cache, r"Content-Safety\.svg$"),
+        "openai": find_icon(cache, r"Azure-OpenAI\.svg$"),
+        "defender": find_icon(cache, r"Microsoft-Defender-for-Cloud\.svg$"),
+        "policy": find_icon(cache, r"icon-service-Policy\.svg$"),
+        "users": find_icon(cache, r"icon-service-Users\.svg$"),
     }
     svg = build_svg(icons)
     OUT.mkdir(parents=True, exist_ok=True)

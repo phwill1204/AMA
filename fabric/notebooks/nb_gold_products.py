@@ -33,7 +33,7 @@ accounts = silver("bank_accounts")
 balances = silver("bank_balances")
 ar = silver("ar_open_items")
 ap = silver("ap_open_items")
-forecasts = silver("cash_forecasts")
+
 fx_rates = silver("fx_rates")
 exposures = silver("fx_exposures")
 policies = silver("treasury_policy")
@@ -98,6 +98,9 @@ publish("dim_bank", banks.select(
     (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).cast("decimal(28,2)").alias("counterparty_limit_sek")),
     "Relationship bank dimension with counterparty limits in SEK.")
 
+publish("fx_rate_latest", latest_rates.select("currency", F.col("rate_to_sek").cast("decimal(28,6)").alias("rate_to_sek")),
+        "Latest validated rate to SEK per currency on or before the as-of date (execution limit checks).")
+
 # %% Liquidity
 fact_liquidity_daily = balances.groupBy("balance_date", "entity_id").agg(
     F.sum("closing_balance_sek").alias("closing_balance_sek"),
@@ -143,26 +146,6 @@ position = (
 )
 publish("liquidity_position_entity", position,
         "As-of liquidity per entity: cash + expected AR - AP due within horizon versus minimum buffer.")
-
-# %% Forecast accuracy
-accuracy = (
-    forecasts.filter(F.col("actual_amount_local").isNotNull())
-    .withColumn("error_local", F.col("forecast_amount_local") - F.col("actual_amount_local"))
-    .withColumn("abs_error_local", F.abs("error_local"))
-    .withColumn("abs_pct_error", F.when(F.col("actual_amount_local") != 0,
-                                        F.col("abs_error_local") / F.abs("actual_amount_local")))
-    .select("forecast_id", "entity_id", "week_start", "category", "model_version", "currency",
-            "forecast_amount_local", "actual_amount_local", "error_local", "abs_error_local", "abs_pct_error", "confidence")
-)
-publish("fact_cash_forecast_accuracy", accuracy, "Forecast versus actual per entity, week and category.")
-
-model_accuracy = accuracy.groupBy("model_version", "category").agg(
-    F.count("*").alias("observations"),
-    (F.sum("abs_error_local") / F.sum(F.abs("actual_amount_local"))).alias("wape"),
-    F.avg("abs_pct_error").alias("mape"),
-    (F.sum("error_local") / F.sum(F.abs("actual_amount_local"))).alias("bias"),
-)
-publish("agg_forecast_model_accuracy", model_accuracy, "WAPE, MAPE and bias comparing legacy and agent forecast models.")
 
 # %% FX hedging
 executed_hedges = hedges.filter(F.lower("status") == "executed").groupBy("exposure_id") \

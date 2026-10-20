@@ -1,0 +1,36 @@
+bank_name,bank_id,synthetic_flag,counterparty_limit_sek_m,api_connectivity,relationship_tier,country,swift_bic
+Nordic Commerce Bank ,BNK001,1,"2,500",Host-to-host,1,Sweden,SYNTAA00
+Baltic Trade Bank,BNK002,Y,2500,	Host-to-host,1,Germany,SYNTBA01
+Scandia Corporate Bank,BNK003,Y,"2,500",Host-to-host,1,France,SYNTCA02
+Svea Transaction Bank,BNK005,Y," 2,500",Real-time API ,1,Norway,SYNTEA04
+Continental Industry Bank,BNK006, Y,"2,500",Real-time API, 1,Denmark,SYNTFA05
+ Rhine Commercial Bank,BNK007,Y,"2,500",Real-time API,1,Finland,SYNTGA06
+Alpine Corporate Bank,BNK008,Y,2500,Host-to-host,1,Netherlands,SYNTHA07
+Benelux Treasury Bank  ,BNK009,Y,2500,rEAL-TIME api,2 ,Belgium,SYNTIA08
+Atlantic Merchant Bank,BNK010,1,2500,SWIFT,2,Switzerland,SYNTJA09
+Britannia Corporate Bank,BNK011,Y,1800,Real-time API,2,Poland,SYNTKA00
+Celtic Trade Bank,BNK012,Y,1800,Real-time API,2,Czechia,SYNTLA01
+Iberia Commercial Bank,BNK013,Y,1800,Real-time API,2,Hungary,SYNTMA02
+Mediterranean Industry Bank,BNK014,Y,1800,Real-time API,2,Romania,SYNTNA03	
+Danube Capital Bank,BNK015,Y,1800,Host-to-host,2,Spain,SYNTOA04
+Vistula Transaction Bank,bnk016,Y,1800,SWIFT,2,Italy,SYNTPA05
+Bohemia Commercial Bank,BNK017,Y,1800,Host-to-host,2,Austria,SYNTQA06
+"Anatolia
+Corporate Bank",BNK019,Y,"1,800",Real-time API,2,Portugal,SYNTSA08
+Gulf Commerce Bank,BNK020,Y,1800,SWIFT,2,Türkiye,SYNTTA09
+Arabian Transaction Bank,BNK022,Y,"1,200",SWIFT,3,Saudi Arabia,SYNTVA01	
+Cape Corporate Bank,BNK023,yes,1200,Real-time API,3,South Africa,SYNTWA02
+Atlas Trade Bank,BNK025,Y,1200,Host-to-host,3,Morocco,SYNTYA04
+Nile Corporate Bank,BNK026,Y,"1,200", Real-time API,3,Egypt,SYNTZA05
+Pearl River Bank,BNK027,Y,1200,SWIFT,3,China ,SYNTAB06
+East Asia Industry Bank,BNK028,Y,1200,Host-to-host,3,Japan,SYNTBB07
+Sakura Corporate Bank,BNK029,Y,1200,Host-to-host,	3,South Korea,SYNTCB08
+Han River Commercial Bank,BNK030,Y,1200,Real-time API,3,Singapore,SYNTDB09
+Lion City Treasury Bank,BNK031,yes,750,Host-to-host,3,India,SYNTEB00
+Bharat Trade Bank,BNK032,Y,750,Host-to-host,3,Thailand,SYNTFB01
+Siam Corporate Bank,BNK033,Y,750,SWIFT,3,Malaysia,SYNTGB02
+Malacca Commercial Bank,BNK034,y,750,Real-time API  ,3,Indonesia,SYNTHB03
+Nusantara Industry Bank,BNK035,Y,750,Real-time API,3,Vietnam,SYNTIB04
+Mekong Trade Bank,BNK036,Y,750,Real-time API,3,Hong Kong,SYNTJB05
+Harbour Corporate Bank,BNK037,Y,750,SWIFT,3,Sweden,SYNTKB06
+Euro Liquidity Bank,BNK039,Y,750,Real-time API,3,France,SYNTMB08

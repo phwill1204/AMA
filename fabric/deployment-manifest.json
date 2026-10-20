@@ -67,6 +67,11 @@
       "workspaceId": "3c9b5ebf-3996-47fb-ace5-827c085c29ff",
       "type": "Notebook"
     },
+    "nb_cash_forecast_ml": {
+      "id": "50fc6705-a58b-4c86-8ff4-be7f168e61df",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "Notebook"
+    },
     "nb_gold_products": {
       "id": "67c856af-64e3-4f0a-884c-8c5b80bb31f2",
       "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
@@ -98,6 +103,22 @@
       "id": "4812ca42-09c5-4470-9236-f619f1ccd6cf",
       "workspaceId": "cba2c0c8-cb94-498a-a8cb-0b37acebcba6",
       "type": "DataPipeline"
+    }
+  },
+  "semanticModels": {
+    "sm_treasury_gold": {
+      "id": "7f6d7809-617e-4e28-a708-f85d67e35342",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "SemanticModel",
+      "mode": "DirectLake"
+    }
+  },
+  "reports": {
+    "rpt_treasury_control_tower": {
+      "id": "baaaff7d-07b9-4cd5-99aa-17dce264cb86",
+      "workspaceId": "32a59059-a89e-403c-8508-125f4ef76eed",
+      "type": "Report",
+      "semanticModel": "sm_treasury_gold"
     }
   }
 }

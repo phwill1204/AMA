@@ -1,0 +1,23 @@
+table,regulation,gap_ids,grain,description,rows
+lei_register,EMIR / MiFIR,EMIR-6,Party,"LEIs, renewal dates and counterparty class for entities and banks",100
+emir_scope_classification,EMIR,"EMIR-1,EMIR-2,EMIR-5",Trade,"Reporting responsibility, hedging purpose and means-of-payment classification",85
+clearing_threshold_monitor,EMIR,EMIR-1,Asset class,Group clearing-threshold calculation excluding hedges,5
+bank_emir_reports,EMIR,"EMIR-2,EMIR-3",Trade,Reports submitted by FC banks on behalf of the NFC- (REFIT subset),23
+emir_reconciliation_breaks,EMIR,EMIR-2,Break,Answer key: differences between group records and bank reports,36
+trade_confirmations,EMIR / MiFID II,"EMIR-4,MIF-4",Trade,Confirmation timeliness against T+2 with UTC clock source,85
+portfolio_reconciliations,EMIR,EMIR-4,Bank,Portfolio reconciliation frequency and status,8
+emir_disputes,EMIR,EMIR-4,Dispute,Disputes raised from reconciliation breaks,2
+forecast_accuracy_evidence,IFRS 9,IFRS-3,Entity x model,Backtest accuracy used as highly-probable evidence,120
+hedge_designations,IFRS 9,IFRS-1,Trade,Hedge documentation at inception,85
+hedge_effectiveness_tests,IFRS 9,IFRS-2,Designation x period,Quarterly effectiveness and ineffectiveness,31
+funding_tp_evidence,Swedish tax / IAS 21,"ACC-4,ACC-5",Funding proposal,"Arm's-length range, interest deduction and FX exposure flags",36
+inside_information_assessments,MAR,MIF-3,Covenant event,Routing of covenant events to the Disclosure Committee,3
+regulatory_scope_register,All,"MIF-1,RES-1,RES-2,AI-1",Regime,Applicability determinations awaiting legal sign-off,12
+ict_third_party_register,NIS2 / DORA,"RES-3,RES-6",Provider,"ICT providers, criticality, location and exit plans",9
+ropa_register,GDPR,GDPR-2,Processing activity,Article 30 record of processing,7
+retention_schedule,BFL / EMIR / GDPR,"ACC-2,GDPR-3",Record class,Retention and immutability rules,9
+ai_system_register,EU AI Act,"AI-1,AI-3,AI-6",AI component,"Role, risk class, prohibited uses and model lifecycle",7
+agent_evaluations,EU AI Act,AI-5,Agent x metric,Pre-promotion evaluation results,36
+ai_literacy_training,EU AI Act Art. 4,AI-2,User,AI literacy completion and access effect,20
+nis2_incidents,NIS2,RES-4,Incident,"24-hour, 72-hour and one-month reporting clocks",4
+compliance_demo_scenarios,All,,Scenario,Expected agent and control behaviour for demos and evaluations,12

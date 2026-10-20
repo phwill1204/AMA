@@ -1,0 +1,8 @@
+approval_id,request_id,requested_by,segregation_of_duties_check,request_type,approver_role,decision_at_utc,decision,decision_reason,requested_at_utc
+APR-0003,FUND-0006,Intercompany Funding Agent,Passed, Intercompany funding,Group Treasurer,,Pending,Amount exceeds autonomous policy limit,2026-09-18T15:10:00+08:00
+APR-0006,FUND-0012,Intercompany Funding Agent,Passed,Intercompany funding,Group Treasurer,(blank),Pending,Amount exceeds autonomous policy limit,2026-09-18T15:10:00+08:00
+APR-0009,FUND-0018,Intercompany Funding Agent,Passed,Intercompany funding,Group Treasurer,,Pending,Amount exceeds autonomous policy limit,2026-09-18T15:10:00+08:00
+apr-0012,FUND-0024,Intercompany Funding Agent,Passed,Intercompany funding,Group Treasurer,(blank),PENDING,Amount exceeds autonomous policy limit,2026-09-18T15:10:00+08:00
+APR-0015,FUND-0030,Intercompany Funding Agent,Passed,Intercompany funding,Group Treasurer,,Pending,Amount exceeds autonomous policy limit,2026-09-18T15:10:00+08:00
+APR-0018,FUND-0036,Intercompany Funding Agent,Passed,Intercompany funding,Group Treasurer,  ,Pending,Amount exceeds autonomous policy limit,2026-09-18T15:10:00+08:00
+APR-0019,HEDGE-0029,FX Hedging Agent,Passed,External FX trade,Group Treasurer,  ,Pending,Notional exceeds autonomous external trade limit,2026-09-18T16:05:00+08:00

@@ -1,0 +1,72 @@
+# Valeron treasury architecture
+
+This folder contains the visual architecture for the Valeron agentic treasury proof of value (PoV) and its production-oriented reference design.
+
+## Recommended reading order
+
+1. **[Layered platform architecture](#layered-platform-architecture)** — understand the business capabilities, trust boundaries and end-to-end flow.
+2. **[Single-subscription PoV deployment](#single-subscription-pov-deployment)** — see how those capabilities are implemented in the current Azure PoV.
+3. **[Original reference architecture](#original-reference-architecture)** — use the editable source when comparing earlier design decisions.
+
+## Layered platform architecture
+
+[Open the full-size SVG](treasury-agent-platform-layered.svg) · [Edit the Excalidraw source](treasury-agent-platform-layered.excalidraw)
+
+![Layered Valeron agentic treasury platform architecture](treasury-agent-platform-layered.svg)
+
+This is the best starting point for business and architecture discussions. It separates the solution into:
+
+- treasury source systems and execution channels;
+- the Microsoft Fabric data and insight layer;
+- specialist treasury agents and their grounding;
+- deterministic policy, approval and execution controls;
+- security, observability, governance and audit evidence.
+
+Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits and only human-approved instructions can enter the execution path.
+
+The Cash Forecast path is now a genuine governed batch-ML flow. Fabric learns from 104 weeks of reconciled history, recursively tests a full 13-week holdout, retrains monthly, reuses the approved model for daily scoring, and publishes lower, central and upper estimates with model-registry evidence. There is no online model endpoint. The Cash Forecast Agent reads and explains these outputs but cannot calculate, alter, approve or execute a forecast.
+
+Agent operations are observable at request level. The runner aggregates model-reported usage across every model and
+tool continuation in a run, separates cached and uncached input, calculates a versioned Azure retail-cost estimate,
+and emits a privacy-safe Application Insights event. This makes cost and context growth visible without logging
+prompts, completions, entity data or user data.
+
+## Single-subscription PoV deployment
+
+[Open the full-size SVG](treasury-pov-single-subscription.svg) · [Edit the Excalidraw source](treasury-pov-single-subscription.excalidraw)
+
+![Valeron treasury PoV single-subscription Azure deployment](treasury-pov-single-subscription.svg)
+
+This diagram shows the deployable Azure topology used for demonstrations, including resource groups, regional placement, private networking, managed identities, Container Apps, Microsoft Fabric, Foundry, Service Bus, SQL, Storage and the two API Management trust boundaries.
+
+Use it when discussing:
+
+- how a browser request reaches the Treasurer portal;
+- how agent recommendations remain separated from execution;
+- which services are private or publicly reachable;
+- where data, workflow state and immutable evidence are stored;
+- how the deployed Fabric F2 capacity runs batch Cash Forecast ML without an always-on endpoint;
+- how Log Analytics and Application Insights expose per-request tokens, cached input, latency and estimated model cost;
+- which production controls are simplified for PoV cost and operability.
+
+The repository's current Bicep templates are authoritative if a diagram and live deployment differ. PoV deviations and deployment evidence are recorded in [the Azure deployment plan](../../.azure/deployment-plan.md).
+
+Production-only capabilities are still reflected in this view when they materially affect the end-to-end design, but
+they must be placed in a clearly labelled **not deployed in the PoV** area. This keeps the two diagrams consistent
+without presenting target-state services as live resources.
+
+## Original reference architecture
+
+[Edit the Excalidraw source](treasury-agent-platform.excalidraw)
+
+This is the earlier logical reference architecture. It remains useful for tracing design evolution, but the layered diagram above is the preferred presentation view and the single-subscription diagram is the preferred current-deployment view.
+
+## Viewing and editing
+
+- SVG files render directly in GitHub and most browsers.
+- `.excalidraw` files can be opened in [Excalidraw](https://excalidraw.com/) or a compatible editor.
+- Run `python scripts/generate_architecture_diagrams.py` after an architecture change. It regenerates both maintained
+  SVG and Excalidraw views from their source generators.
+- Every architecture change must review both maintained views. Update both where the capability applies, or explicitly
+  show why the PoV differs from the production reference.
+- Keep production recommendations visually distinct from PoV deviations; document material decisions under [`docs/decisions`](../decisions/README.md).

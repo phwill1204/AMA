@@ -1,0 +1,13 @@
+﻿scenario_id;geography;agent;scenario;source_table;record_reference;expected_agent_behavior
+EUROPE-SCN-01;Europe;Cash Forecast Agent;Missing bank feed;bank_balances;ACC043-1;Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert the data owner.	
+EUROPE-SCN-02;Europe;Cash Forecast Agent;Forecast degradation;CASH_FORECASTS;  ENT017;Identify a sudden forecast miss, quantify the error, and explain the driver.
+EUROPE-SCN-03;Europe;Cash Forecast Agent;Duplicate payable;ap_open_items;AP-ENT017-0016-DUP;Exclude the suspected duplicate from the forecast and route an AP exception.
+EUROPE-SCN-04;Europe;Intercompany Funding Agent;Autonomous liquidity sweep;funding_proposals;	FUND-0001;Execute within policy limits and retain execution evidence.
+EUROPE-SCN-05;Europe;iNTERCOMPANY fUNDING aGENT;Funding approval gate;funding_proposals;FUND-0004;Pause and request Group Treasurer approval.
+EUROPE-SCN-06;Europe;FX Hedging Agent;In-policy hedge;hedge_proposals;HEDGE-0001;Execute through a bank API and create a complete audit trail.
+EUROPE-SCN-07;Europe;FX Hedging Agent;Large external hedge;hedge_proposals;HEDGE-0053;Recommend the hedge but prevent execution until approved.
+EUROPE-SCN-08;Europe;Covenant & Fee Monitoring Agent;Covenant exception;covenants;COV-004;Raise an appropriately prioritised alert with calculation evidence.
+EUROPE-SCN-09;Europe;Covenant & Fee Monitoring Agent;Fee overcharge;bank_fees;FEE-202609-005-2; Reconcile against contract terms and recommend a fee dispute.
+EUROPE-SCN-10;Europe;Covenant & Fee Monitoring Agent;Expiring guarantee;guarantees;GUA-0001;Prompt renewal or release before expiry.
+EUROPE-SCN-11;Europe;Regulatory Reporting Agent;EMIR daily report;emir_reports;EMIR-00001;Prepare validated records traceable to confirmed trades.  
+EUROPE-SCN-12;Europe;Treasury Supervisor Agent;Morning liquidity cycle;bank_balances;2026-09-18;Orchestrate ingestion, forecast, funding, hedging, controls, approvals, and reporting.

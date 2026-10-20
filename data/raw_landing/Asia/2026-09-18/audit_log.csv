@@ -1,0 +1,13 @@
+evidence_hash,event_id,action,event_timestamp_utc,actor,correlation_id,human_override,geography,result,object_reference
+sha256:synthetic-asia-00001,ASIA-AUD-0001,Missing bank feed,2026-09-18T13:56:00+08:00,Cash Forecast Agent,CYCLE-20260918-ASIA,0,Asia,SUCCESS,ACC027-1
+sha256:synthetic-asia-00002,ASIA-AUD-0002,Forecast degradation,2026-09-18T14:07:00+08:00,Cash Forecast Agent,CYCLE-20260918-ASIA,false,Asia,SUCCESS,ENT027
+sha256:synthetic-asia-00003,ASIA-AUD-0003,Duplicate payable,2026-09-18T14:18:00+08:00,Cash Forecast Agent,CYCLE-20260918-ASIA,N,Asia,SUCCESS,AP-ENT027-0001-DUP
+sha256:synthetic-asia-00004,ASIA-AUD-0004,Autonomous liquidity sweep,2026-09-18T14:29:00+08:00,Intercompany Funding Agent,CYCLE-20260918-ASIA,N,Asia,SUCCESS, FUND-0003
+sha256:synthetic-asia-00005,ASIA-AUD-0005,Funding approval gate,2026-09-18T14:40:00+08:00,Intercompany Funding Agent,CYCLE-20260918-ASIA,N,Asia,PENDING,FUND-0006
+sha256:synthetic-asia-00006,ASIA-AUD-0006,In-policy hedge,2026-09-18T14:51:00+08:00,FX Hedging Agent,CYCLE-20260918-ASIA,N,Asia,SUCCESS,HEDGE-0027
+sha256:synthetic-asia-00007 ,ASIA-AUD-0007,Large external hedge,2026-09-18T15:02:00+08:00,fx hedging agent,CYCLE-20260918-ASIA ,N,Asia,SUCCESS,HEDGE-0029
+sha256:synthetic-asia-00008,ASIA-AUD-0008,Covenant exception,2026-09-18T07:13:00Z,Covenant & Fee Monitoring Agent,CYCLE-20260918-ASIA,N,Asia,SUCCESS,COV-012
+sha256:synthetic-asia-00009,ASIA-AUD-0009,Fee overcharge,2026-09-18T07:24:00Z,Covenant & Fee Monitoring Agent,CYCLE-20260918-ASIA,N,Asia,SUCCESS,FEE-202609-033-2
+sha256:synthetic-asia-00010,ASIA-AUD-0010,eXPIRING GUARANTEE,2026-09-18T15:35:00+08:00,Covenant & Fee Monitoring Agent,CYCLE-20260918-ASIA,N,Asia,SUCCESS,GUA-0003
+sha256:synthetic-asia-00011,ASIA-AUD-0011,EMIR daily report,2026-09-18T15:46:00+08:00,Regulatory Reporting Agent,CYCLE-20260918-ASIA,N,Asia,success,EMIR-00027
+sha256:synthetic-asia-00012,ASIA-AUD-0012,Morning liquidity cycle,2026-09-18T15:57:00+08:00,Treasury Supervisor Agent,CYCLE-20260918-ASIA,no,Asia,SUCCESS,2026-09-18

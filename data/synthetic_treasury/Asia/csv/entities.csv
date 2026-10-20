@@ -1,11 +1,11 @@
 ﻿entity_id,legal_name,country,region,functional_currency,annual_revenue_sek_m,cash_pool_member,erp_system,risk_tier,active
-ENT027,Nordverk China 27 Ltd,China,Asia,CNY,2334.4,Y,SAP S/4HANA,Low,Y
-ENT028,Nordverk Japan 28 Ltd,Japan,Asia,JPY,1701.6,N,Dynamics 365 Finance,Low,Y
-ENT029,Nordverk South Korea 29 Ltd,South Korea,Asia,KRW,1619.7,Y,SAP S/4HANA,Medium,Y
-ENT030,Nordverk Singapore 30 Ltd,Singapore,Asia,SGD,748.7,Y,Oracle ERP,Medium,Y
-ENT031,Nordverk India 31 Ltd,India,Asia,INR,2092.6,Y,SAP S/4HANA,Medium,Y
-ENT032,Nordverk Thailand 32 Ltd,Thailand,Asia,THB,2019.6,N,SAP S/4HANA,Low,Y
-ENT033,Nordverk Malaysia 33 Ltd,Malaysia,Asia,MYR,1940.7,Y,Dynamics 365 Finance,Low,Y
-ENT034,Nordverk Indonesia 34 Ltd,Indonesia,Asia,IDR,3123.6,N,SAP S/4HANA,Medium,Y
-ENT035,Nordverk Vietnam 35 Ltd,Vietnam,Asia,VND,2305.2,N,Dynamics 365 Finance,Medium,Y
-ENT036,Nordverk Hong Kong 36 Ltd,Hong Kong,Asia,USD,1763.5,Y,SAP S/4HANA,Medium,Y
+ENT027,Valeron China Shanghai Ltd,China,Asia,CNY,2334.4,Y,SAP S/4HANA,Low,Y
+ENT028,Valeron Japan Tokyo Ltd,Japan,Asia,JPY,1701.6,N,Dynamics 365 Finance,Low,Y
+ENT029,Valeron South Korea Seoul Ltd,South Korea,Asia,KRW,1619.7,Y,SAP S/4HANA,Medium,Y
+ENT030,Valeron Singapore Singapore Ltd,Singapore,Asia,SGD,748.7,Y,Oracle ERP,Medium,Y
+ENT031,Valeron India Mumbai Ltd,India,Asia,INR,2092.6,Y,SAP S/4HANA,Medium,Y
+ENT032,Valeron Thailand Bangkok Ltd,Thailand,Asia,THB,2019.6,N,SAP S/4HANA,Low,Y
+ENT033,Valeron Malaysia Kuala Lumpur Ltd,Malaysia,Asia,MYR,1940.7,Y,Dynamics 365 Finance,Low,Y
+ENT034,Valeron Indonesia Jakarta Ltd,Indonesia,Asia,IDR,3123.6,N,SAP S/4HANA,Medium,Y
+ENT035,Valeron Vietnam Ho Chi Minh City Ltd,Vietnam,Asia,VND,2305.2,N,Dynamics 365 Finance,Medium,Y
+ENT036,Valeron Hong Kong Hong Kong Ltd,Hong Kong,Asia,USD,1763.5,Y,SAP S/4HANA,Medium,Y

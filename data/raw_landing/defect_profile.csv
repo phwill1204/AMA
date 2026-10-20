@@ -1,0 +1,1081 @@
+region,table_name,column_name,defect_type,occurrences,example_raw_value,example_clean_value
+Asia,ap_open_items,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,ap_open_items,*,EXACT_DUPLICATE_ROW,1,,
+Asia,ap_open_items,currency,ID_CASE_VARIANT,7,jpy,JPY
+Asia,ap_open_items,currency,WHITESPACE_PADDING,8,\tCNY,CNY
+Asia,ap_open_items,due_date,DATE_COMPACT_FORMAT,118,20261022,2026-10-22
+Asia,ap_open_items,due_date,DATE_REGIONAL_FORMAT,104,2026/09/28,2026-09-28
+Asia,ap_open_items,due_date,WHITESPACE_PADDING,14,  20261024,2026-10-24
+Asia,ap_open_items,entity_id,ID_CASE_VARIANT,10,ent027,ENT027
+Asia,ap_open_items,entity_id,WHITESPACE_PADDING,6,\xa0ENT030,ENT030
+Asia,ap_open_items,invoice_id,ID_CASE_VARIANT,8,ap-ent029-0011,AP-ENT029-0011
+Asia,ap_open_items,invoice_id,WHITESPACE_PADDING,13,  AP-ENT027-0008,AP-ENT027-0008
+Asia,ap_open_items,issue_date,DATE_COMPACT_FORMAT,110,20260902,2026-09-02
+Asia,ap_open_items,issue_date,DATE_REGIONAL_FORMAT,116,2026/09/08,2026-09-08
+Asia,ap_open_items,issue_date,WHITESPACE_PADDING,13,2026/09/07  ,2026-09-07
+Asia,ap_open_items,open_amount_local,NUMBER_LOCALE_FORMAT,57,"76,323.48",76323.48
+Asia,ap_open_items,open_amount_local,WHITESPACE_PADDING,7,7862131.73  ,7862131.73
+Asia,ap_open_items,open_amount_sek,NUMBER_LOCALE_FORMAT,53,"1,388,991.27",1388991.27
+Asia,ap_open_items,open_amount_sek,WHITESPACE_PADDING,10,"  1,715,218.85",1715218.85
+Asia,ap_open_items,payment_priority,DOMAIN_CASE_VARIANT,18,NORMAL,Normal
+Asia,ap_open_items,payment_priority,WHITESPACE_PADDING,13, Normal,Normal
+Asia,ap_open_items,purchase_order_match,DOMAIN_CASE_VARIANT,20,matched,Matched
+Asia,ap_open_items,purchase_order_match,WHITESPACE_PADDING,14,\xa0Matched,Matched
+Asia,ap_open_items,status,DOMAIN_CASE_VARIANT,20,OVERDUE,Overdue
+Asia,ap_open_items,status,WHITESPACE_PADDING,12,Open ,Open
+Asia,ap_open_items,supplier_id,ID_CASE_VARIANT,8,supp0341,SUPP0341
+Asia,ap_open_items,supplier_id,WHITESPACE_PADDING,12,\xa0supp0129,SUPP0129
+Asia,approvals,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,approvals,approval_id,ID_CASE_VARIANT,1,apr-0012,APR-0012
+Asia,approvals,decision,DOMAIN_CASE_VARIANT,1,PENDING,Pending
+Asia,approvals,decision_at_utc,NULL_TOKEN,4,(blank),
+Asia,approvals,request_type,WHITESPACE_PADDING,1, Intercompany funding,Intercompany funding
+Asia,approvals,requested_at_utc,TIMESTAMP_LOCAL_OFFSET,7,2026-09-18T15:10:00+08:00,2026-09-18T07:10:00
+Asia,ar_open_items,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,ar_open_items,*,EXACT_DUPLICATE_ROW,1,,
+Asia,ar_open_items,currency,ID_CASE_VARIANT,11,krw,KRW
+Asia,ar_open_items,currency,WHITESPACE_PADDING,3,\xa0CNY,CNY
+Asia,ar_open_items,customer_id,ID_CASE_VARIANT,9,cust0093,CUST0093
+Asia,ar_open_items,customer_id,WHITESPACE_PADDING,11,CUST0004\t,CUST0004
+Asia,ar_open_items,dispute_flag,BOOLEAN_SYNONYM,20,NO,N
+Asia,ar_open_items,dispute_flag,DOMAIN_CASE_VARIANT,15,n,N
+Asia,ar_open_items,dispute_flag,WHITESPACE_PADDING,10,N\t,N
+Asia,ar_open_items,due_date,DATE_COMPACT_FORMAT,113,20260920,2026-09-20
+Asia,ar_open_items,due_date,DATE_REGIONAL_FORMAT,110,2026/10/01,2026-10-01
+Asia,ar_open_items,due_date,IMPOSSIBLE_DATE,1,2026/02/31,2026-10-09
+Asia,ar_open_items,due_date,WHITESPACE_PADDING,9,2026-10-30 ,2026-10-30
+Asia,ar_open_items,entity_id,ID_CASE_VARIANT,12,ent027,ENT027
+Asia,ar_open_items,entity_id,WHITESPACE_PADDING,14,ent028 ,ENT028
+Asia,ar_open_items,invoice_id,ID_CASE_VARIANT,8,ar-ent028-0020,AR-ENT028-0020
+Asia,ar_open_items,invoice_id,WHITESPACE_PADDING,11,  AR-ENT027-0011,AR-ENT027-0011
+Asia,ar_open_items,issue_date,DATE_COMPACT_FORMAT,119,20260802,2026-08-02
+Asia,ar_open_items,issue_date,DATE_REGIONAL_FORMAT,105,2026/09/06,2026-09-06
+Asia,ar_open_items,issue_date,WHITESPACE_PADDING,11,2026-09-07  ,2026-09-07
+Asia,ar_open_items,open_amount_local,NUMBER_LOCALE_FORMAT,66,"3,003,534.24",3003534.24
+Asia,ar_open_items,open_amount_local,WHITESPACE_PADDING,9,"62,725,359.96  ",62725359.96
+Asia,ar_open_items,open_amount_sek,NUMBER_LOCALE_FORMAT,54,"470,797.29",470797.29
+Asia,ar_open_items,open_amount_sek,WHITESPACE_PADDING,9,2036029.04 ,2036029.04
+Asia,ar_open_items,payment_probability,WHITESPACE_PADDING,8,  0.94,0.94
+Asia,ar_open_items,status,DOMAIN_CASE_VARIANT,10,open ,Open
+Asia,ar_open_items,status,WHITESPACE_PADDING,5,open ,Open
+Asia,audit_log,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,audit_log,action,DOMAIN_CASE_VARIANT,1,eXPIRING GUARANTEE,Expiring guarantee
+Asia,audit_log,actor,DOMAIN_CASE_VARIANT,1,fx hedging agent,FX Hedging Agent
+Asia,audit_log,correlation_id,WHITESPACE_PADDING,1,CYCLE-20260918-ASIA\xa0,CYCLE-20260918-ASIA
+Asia,audit_log,event_timestamp_utc,TIMESTAMP_LOCAL_OFFSET,10,2026-09-18T13:56:00+08:00,2026-09-18T05:56:00
+Asia,audit_log,event_timestamp_utc,TIMESTAMP_ZULU_SUFFIX,2,2026-09-18T07:13:00Z,2026-09-18T07:13:00
+Asia,audit_log,evidence_hash,WHITESPACE_PADDING,1,sha256:synthetic-asia-00007\xa0,sha256:synthetic-asia-00007
+Asia,audit_log,human_override,BOOLEAN_SYNONYM,3,0,N
+Asia,audit_log,object_reference,WHITESPACE_PADDING,1, FUND-0003,FUND-0003
+Asia,audit_log,result,DOMAIN_CASE_VARIANT,1,success,SUCCESS
+Asia,bank_accounts,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,bank_accounts,bank_id,WHITESPACE_PADDING,1, BNK026,BNK026
+Asia,bank_accounts,cash_pool_header,WHITESPACE_PADDING,1,N\xa0,N
+Asia,bank_accounts,cash_pool_member,BOOLEAN_SYNONYM,2,NO,N
+Asia,bank_accounts,cash_pool_member,DOMAIN_CASE_VARIANT,1,y,Y
+Asia,bank_accounts,currency,WHITESPACE_PADDING,2,JPY  ,JPY
+Asia,bank_accounts,minimum_buffer_local,NUMBER_LOCALE_FORMAT,4,"1,642,271.45",1642271.45
+Asia,bank_accounts,status,DOMAIN_CASE_VARIANT,2,aCTIVE,Active
+Asia,bank_accounts,status,WHITESPACE_PADDING,1,Active ,Active
+Asia,bank_balances,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,bank_balances,*,EXACT_DUPLICATE_ROW,5,,
+Asia,bank_balances,account_id,ID_CASE_VARIANT,38,acc027-1,ACC027-1
+Asia,bank_balances,account_id,WHITESPACE_PADDING,49,ACC027-1 ,ACC027-1
+Asia,bank_balances,available_balance_local,NEGATIVE_IN_PARENTHESES,11,(222317.37),-222317.37
+Asia,bank_balances,available_balance_local,NUMBER_LOCALE_FORMAT,262,"33,055,635.45",33055635.45
+Asia,bank_balances,available_balance_local,WHITESPACE_PADDING,57,\xa036675217.89,36675217.89
+Asia,bank_balances,balance_date,DATE_COMPACT_FORMAT,600,20260623,2026-06-23
+Asia,bank_balances,balance_date,DATE_REGIONAL_FORMAT,559,2026/06/22,2026-06-22
+Asia,bank_balances,balance_date,WHITESPACE_PADDING,68,20260703\xa0,2026-07-03
+Asia,bank_balances,closing_balance_local,NEGATIVE_IN_PARENTHESES,12,(35786.15),-35786.15
+Asia,bank_balances,closing_balance_local,NUMBER_LOCALE_FORMAT,242,"38,431,074.62",38431074.62
+Asia,bank_balances,closing_balance_local,WHITESPACE_PADDING,43,\t35969188.49,35969188.49
+Asia,bank_balances,closing_balance_sek,NEGATIVE_IN_PARENTHESES,11,(35786.15),-35786.15
+Asia,bank_balances,closing_balance_sek,NUMBER_LOCALE_FORMAT,280,"46,690,834.9",46690834.9
+Asia,bank_balances,closing_balance_sek,WHITESPACE_PADDING,45, 46450229.38,46450229.38
+Asia,bank_balances,currency,ID_CASE_VARIANT,45,cny,CNY
+Asia,bank_balances,currency,WHITESPACE_PADDING,58, CNY,CNY
+Asia,bank_balances,entity_id,ID_CASE_VARIANT,38,ent027,ENT027
+Asia,bank_balances,entity_id,WHITESPACE_PADDING,63,ENT027 ,ENT027
+Asia,bank_balances,feed_status,DOMAIN_CASE_VARIANT,77,RECEIVED,Received
+Asia,bank_balances,feed_status,WHITESPACE_PADDING,54,Received\t,Received
+Asia,bank_balances,received_at_utc,NULL_TOKEN,2,n/a,
+Asia,bank_balances,received_at_utc,TIMESTAMP_LOCAL_OFFSET,1118,2026-06-22T13:30:00+08:00,2026-06-22T05:30:00
+Asia,bank_balances,received_at_utc,TIMESTAMP_ZULU_SUFFIX,179,2026-06-26T05:30:00Z,2026-06-26T05:30:00
+Asia,bank_balances,received_at_utc,WHITESPACE_PADDING,45,2026-06-25T13:30:00+08:00  ,2026-06-25T05:30:00
+Asia,bank_fees,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,bank_fees,account_id,ID_CASE_VARIANT,4,acc031-1,ACC031-1
+Asia,bank_fees,account_id,WHITESPACE_PADDING,2,  ACC034-1,ACC034-1
+Asia,bank_fees,bank_id,ID_CASE_VARIANT,6,bnk034,BNK034
+Asia,bank_fees,bank_id,WHITESPACE_PADDING,6,BNK035\t,BNK035
+Asia,bank_fees,charged_fee,NUMBER_LOCALE_FORMAT,20,"365,498.5",365498.5
+Asia,bank_fees,charged_fee,SPREADSHEET_ERROR_VALUE,1,#REF!,293433.19
+Asia,bank_fees,charged_fee,WHITESPACE_PADDING,5, 235392.28,235392.28
+Asia,bank_fees,contract_reference,WHITESPACE_PADDING,5,CONTRACT-BNK028-2026\xa0,CONTRACT-BNK028-2026
+Asia,bank_fees,currency,ID_CASE_VARIANT,5,sek,SEK
+Asia,bank_fees,currency,WHITESPACE_PADDING,10, SEK,SEK
+Asia,bank_fees,entity_id,ID_CASE_VARIANT,5,ent027,ENT027
+Asia,bank_fees,entity_id,WHITESPACE_PADDING,3,ENT028\t,ENT028
+Asia,bank_fees,exception_flag,BOOLEAN_SYNONYM,8,false ,N
+Asia,bank_fees,exception_flag,DOMAIN_CASE_VARIANT,9,n ,N
+Asia,bank_fees,exception_flag,WHITESPACE_PADDING,4,false ,N
+Asia,bank_fees,expected_fee,NUMBER_LOCALE_FORMAT,28,"437,401.94",437401.94
+Asia,bank_fees,expected_fee,WHITESPACE_PADDING,4,271021.76\xa0,271021.76
+Asia,bank_fees,fee_id,ID_CASE_VARIANT,4,fee-202608-031-1,FEE-202608-031-1
+Asia,bank_fees,fee_id,WHITESPACE_PADDING,4,FEE-202607-030-2 ,FEE-202607-030-2
+Asia,bank_fees,fee_type,DOMAIN_CASE_VARIANT,5,PAYMENTS,Payments
+Asia,bank_fees,fee_type,WHITESPACE_PADDING,3,\tFX spread,FX spread
+Asia,bank_fees,period_end,DATE_COMPACT_FORMAT,54,20260731,2026-07-31
+Asia,bank_fees,period_end,DATE_REGIONAL_FORMAT,57,2026/07/31,2026-07-31
+Asia,bank_fees,period_end,WHITESPACE_PADDING,5, 20260731,2026-07-31
+Asia,bank_fees,review_status,DOMAIN_CASE_VARIANT,13,cleared,Cleared
+Asia,bank_fees,review_status,WHITESPACE_PADDING,5,\xa0Cleared,Cleared
+Asia,bank_fees,variance_pct,NEGATIVE_IN_PARENTHESES,35,(0.0336),-0.0336
+Asia,bank_fees,variance_pct,SCIENTIFIC_NOTATION,18,6.5E-3,0.0065
+Asia,bank_fees,variance_pct,WHITESPACE_PADDING,4,\xa01.7E-3,0.0017
+Asia,bank_transactions,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,bank_transactions,*,EXACT_DUPLICATE_ROW,5,,
+Asia,bank_transactions,account_id,ID_CASE_VARIANT,33,acc028-1,ACC028-1
+Asia,bank_transactions,account_id,ORPHAN_ACCOUNT_REFERENCE,1,ACC999-9,ACC028-1
+Asia,bank_transactions,account_id,WHITESPACE_PADDING,43,ACC027-2  ,ACC027-2
+Asia,bank_transactions,amount_local,NUMBER_LOCALE_FORMAT,237,"314,586.92",314586.92
+Asia,bank_transactions,amount_local,WHITESPACE_PADDING,43,1832561.61\t,1832561.61
+Asia,bank_transactions,amount_sek,NUMBER_LOCALE_FORMAT,180,"4,196,325.84",4196325.84
+Asia,bank_transactions,amount_sek,WHITESPACE_PADDING,40,  1249599.58,1249599.58
+Asia,bank_transactions,booking_date,DATE_COMPACT_FORMAT,454,20260817,2026-08-17
+Asia,bank_transactions,booking_date,DATE_REGIONAL_FORMAT,457,2026/08/19,2026-08-19
+Asia,bank_transactions,booking_date,WHITESPACE_PADDING,36,2026/08/17  ,2026-08-17
+Asia,bank_transactions,counterparty,EMBEDDED_LINE_BREAK,10,External\nCounterparty 222,External Counterparty 222
+Asia,bank_transactions,counterparty,WHITESPACE_PADDING,40, External Counterparty 111,External Counterparty 111
+Asia,bank_transactions,currency,ID_CASE_VARIANT,27,cny,CNY
+Asia,bank_transactions,currency,WHITESPACE_PADDING,41,\xa0cny,CNY
+Asia,bank_transactions,direction,DOMAIN_CASE_VARIANT,73,DEBIT,Debit
+Asia,bank_transactions,direction,WHITESPACE_PADDING,49,Credit  ,Credit
+Asia,bank_transactions,entity_id,ID_CASE_VARIANT,31,ent027,ENT027
+Asia,bank_transactions,entity_id,ORPHAN_ENTITY_REFERENCE,1,ENT999,ENT036
+Asia,bank_transactions,entity_id,WHITESPACE_PADDING,42,\xa0ENT027,ENT027
+Asia,bank_transactions,erp_extract_ref,UNEXPECTED_COLUMN,1,,
+Asia,bank_transactions,reconciliation_status,DOMAIN_CASE_VARIANT,62,unmatched,Unmatched
+Asia,bank_transactions,reconciliation_status,WHITESPACE_PADDING,44,Matched\t,Matched
+Asia,bank_transactions,reference,WHITESPACE_PADDING,49,\xa0BTX-ACC027-1-20260817-D,BTX-ACC027-1-20260817-D
+Asia,bank_transactions,transaction_code,DOMAIN_CASE_VARIANT,29,cust-receipt,CUST-RECEIPT
+Asia,bank_transactions,transaction_code,WHITESPACE_PADDING,45,SUPP-PAYMENT  ,SUPP-PAYMENT
+Asia,bank_transactions,transaction_id,ID_CASE_VARIANT,28,btx-acc027-1-20260903-c,BTX-ACC027-1-20260903-C
+Asia,bank_transactions,transaction_id,MISSING_BUSINESS_KEY,1,,BTX-ACC030-2-20260825-C
+Asia,bank_transactions,transaction_id,WHITESPACE_PADDING,37,BTX-ACC027-1-20260819-D\t,BTX-ACC027-1-20260819-D
+Asia,bank_transactions,value_date,DATE_COMPACT_FORMAT,449,20260819,2026-08-19
+Asia,bank_transactions,value_date,DATE_REGIONAL_FORMAT,446,2026/08/17,2026-08-17
+Asia,bank_transactions,value_date,WHITESPACE_PADDING,47,  20260914,2026-09-14
+Asia,banks,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,banks,api_connectivity,DOMAIN_CASE_VARIANT,1,rEAL-TIME api,Real-time API
+Asia,banks,api_connectivity,WHITESPACE_PADDING,4,\tHost-to-host,Host-to-host
+Asia,banks,bank_id,ID_CASE_VARIANT,1,bnk016,BNK016
+Asia,banks,bank_name,EMBEDDED_LINE_BREAK,1,Anatolia\nCorporate Bank,Anatolia Corporate Bank
+Asia,banks,bank_name,WHITESPACE_PADDING,3,Nordic Commerce Bank ,Nordic Commerce Bank
+Asia,banks,counterparty_limit_sek_m,NUMBER_LOCALE_FORMAT,8,"2,500",2500
+Asia,banks,counterparty_limit_sek_m,WHITESPACE_PADDING,1,"\xa02,500",2500
+Asia,banks,country,WHITESPACE_PADDING,1,China\xa0,China
+Asia,banks,relationship_tier,WHITESPACE_PADDING,3, 1,1
+Asia,banks,swift_bic,WHITESPACE_PADDING,2,SYNTNA03\t,SYNTNA03
+Asia,banks,synthetic_flag,BOOLEAN_SYNONYM,4,1,Y
+Asia,banks,synthetic_flag,DOMAIN_CASE_VARIANT,1,y,Y
+Asia,banks,synthetic_flag,WHITESPACE_PADDING,1, Y,Y
+Asia,cash_forecasts,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,cash_forecasts,*,EXACT_DUPLICATE_ROW,18,,
+Asia,cash_forecasts,actual_amount_local,NEGATIVE_IN_PARENTHESES,2465,(14075936.9),-14075936.9
+Asia,cash_forecasts,actual_amount_local,NULL_TOKEN,395,n/a,
+Asia,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,1013,"(1,776,091.53)",-1776091.53
+Asia,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,228,-1708513.85  ,-1708513.85
+Asia,cash_forecasts,category,DOMAIN_CASE_VARIANT,323,payroll,Payroll
+Asia,cash_forecasts,category,WHITESPACE_PADDING,246,  Supplier payments,Supplier payments
+Asia,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.55
+Asia,cash_forecasts,confidence,WHITESPACE_PADDING,226,0.55  ,0.55
+Asia,cash_forecasts,currency,ID_CASE_VARIANT,167,cny,CNY
+Asia,cash_forecasts,currency,WHITESPACE_PADDING,251, CNY,CNY
+Asia,cash_forecasts,entity_id,ID_CASE_VARIANT,161,ent027,ENT027
+Asia,cash_forecasts,entity_id,WHITESPACE_PADDING,263,\xa0ENT027,ENT027
+Asia,cash_forecasts,forecast_amount_local,NEGATIVE_IN_PARENTHESES,2715,(7618502.81),-7618502.81
+Asia,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,1135,"33,019,578.72",33019578.72
+Asia,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,225,(1749905.5)\xa0,-1749905.5
+Asia,cash_forecasts,forecast_id,ID_CASE_VARIANT,154,fc-ent027-20241118-4-l,FC-ENT027-20241118-4-L
+Asia,cash_forecasts,forecast_id,WHITESPACE_PADDING,233,  FC-ENT027-20241007-4-L,FC-ENT027-20241007-4-L
+Asia,cash_forecasts,forecast_origin_date,DATE_COMPACT_FORMAT,2626,20240916,2024-09-16
+Asia,cash_forecasts,forecast_origin_date,DATE_REGIONAL_FORMAT,2665,2024/09/09,2024-09-09
+Asia,cash_forecasts,forecast_origin_date,WHITESPACE_PADDING,247,20241021\t,2024-10-21
+Asia,cash_forecasts,generated_at_utc,TIMESTAMP_LOCAL_OFFSET,4954,2026-09-18T14:15:00+08:00,2026-09-18T06:15:00
+Asia,cash_forecasts,generated_at_utc,TIMESTAMP_ZULU_SUFFIX,896,2026-09-18T06:15:00Z,2026-09-18T06:15:00
+Asia,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,224,  2026-09-18T14:15:00+08:00,2026-09-18T06:15:00
+Asia,cash_forecasts,horizon_week,WHITESPACE_PADDING,225,  1,1
+Asia,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,358,legacy spreadsheet,Legacy spreadsheet
+Asia,cash_forecasts,model_version,WHITESPACE_PADDING,241,\xa0Legacy spreadsheet,Legacy spreadsheet
+Asia,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,350,SPREADSHEET UPLOAD,Spreadsheet upload
+Asia,cash_forecasts,source_mix,WHITESPACE_PADDING,218,Spreadsheet upload\t,Spreadsheet upload
+Asia,cash_forecasts,week_start,DATE_COMPACT_FORMAT,2604,20240916,2024-09-16
+Asia,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,2661,2024/09/16,2024-09-16
+Asia,cash_forecasts,week_start,WHITESPACE_PADDING,253,\t2024/09/16,2024-09-16
+Asia,covenants,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,covenants,actual,NUMBER_LOCALE_FORMAT,1,"1,478.0",1478.0
+Asia,covenants,covenant_id,ID_CASE_VARIANT,1,cov-012,COV-012
+Asia,covenants,headroom_pct,NEGATIVE_IN_PARENTHESES,1, (0.0147),-0.0147
+Asia,covenants,headroom_pct,WHITESPACE_PADDING,1, (0.0147),-0.0147
+Asia,covenants,measurement_date,DATE_COMPACT_FORMAT,3,20260918,2026-09-18
+Asia,covenants,measurement_date,WHITESPACE_PADDING,1,2026-09-18  ,2026-09-18
+Asia,covenants,next_test_date,DATE_COMPACT_FORMAT,1,20260930,2026-09-30
+Asia,covenants,next_test_date,DATE_REGIONAL_FORMAT,3,2026/09/30,2026-09-30
+Asia,covenants,threshold,NUMBER_LOCALE_FORMAT,1,"1,500.0",1500.0
+Asia,demo_scenarios,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,demo_scenarios,expected_agent_behavior,WHITESPACE_PADDING,1,"\tOrchestrate ingestion, forecast, funding, hedging, controls, approvals, and reporting.","Orchestrate ingestion, forecast, funding, hedging, controls, approvals, and reporting."
+Asia,demo_scenarios,geography,WHITESPACE_PADDING,1,Asia\t,Asia
+Asia,emir_reports,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,emir_reports,action_type,DOMAIN_CASE_VARIANT,2,newt,NEWT
+Asia,emir_reports,action_type,WHITESPACE_PADDING,1,NEWT\t,NEWT
+Asia,emir_reports,contract_type,WHITESPACE_PADDING,1,\tForward,Forward
+Asia,emir_reports,effective_date,DATE_COMPACT_FORMAT,3,20260918,2026-09-18
+Asia,emir_reports,effective_date,DATE_REGIONAL_FORMAT,6,2026/09/18,2026-09-18
+Asia,emir_reports,event_type,DOMAIN_CASE_VARIANT,1,trad,TRAD
+Asia,emir_reports,execution_timestamp_utc,TIMESTAMP_LOCAL_OFFSET,13,2026-09-18T17:48:00+08:00,2026-09-18T09:48:00
+Asia,emir_reports,maturity_date,DATE_COMPACT_FORMAT,3,20270105,2027-01-05
+Asia,emir_reports,maturity_date,DATE_REGIONAL_FORMAT,10,2026/10/08,2026-10-08
+Asia,emir_reports,maturity_date,WHITESPACE_PADDING,1,2026/12/18 ,2026-12-18
+Asia,emir_reports,notional_amount,NUMBER_LOCALE_FORMAT,3,"7,012,541.11",7012541.11
+Asia,emir_reports,report_id,ID_CASE_VARIANT,2,emir-00028,EMIR-00028
+Asia,emir_reports,report_status,DOMAIN_CASE_VARIANT,3,READY,Ready
+Asia,emir_reports,reporting_counterparty_lei,DOMAIN_CASE_VARIANT,1,529900synthetic000001,529900SYNTHETIC000001
+Asia,emir_reports,validation_status,DOMAIN_CASE_VARIANT,3,PASSED,Passed
+Asia,emir_reports,validation_status,WHITESPACE_PADDING,1,\xa0Passed,Passed
+Asia,emir_reports,valuation_amount_sek,NEGATIVE_IN_PARENTHESES,4,(74069.44),-74069.44
+Asia,emir_reports,valuation_amount_sek,NUMBER_LOCALE_FORMAT,6,"636,309.8  ",636309.8
+Asia,emir_reports,valuation_amount_sek,WHITESPACE_PADDING,1,"636,309.8  ",636309.8
+Asia,entities,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,entities,active,BOOLEAN_SYNONYM,1,TRUE,Y
+Asia,entities,annual_revenue_sek_m,NUMBER_LOCALE_FORMAT,1,"1,701.6",1701.6
+Asia,entities,country,WHITESPACE_PADDING,1,Japan  ,Japan
+Asia,entities,erp_system,WHITESPACE_PADDING,1,Oracle ERP\t,Oracle ERP
+Asia,entities,functional_currency,WHITESPACE_PADDING,1,USD\t,USD
+Asia,entities,legal_name,WHITESPACE_PADDING,1, Valeron South Korea Seoul Ltd,Valeron South Korea Seoul Ltd
+Asia,entities,region,WHITESPACE_PADDING,1,Asia ,Asia
+Asia,entities,risk_tier,DOMAIN_CASE_VARIANT,1,MEDIUM,Medium
+Asia,funding_proposals,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,funding_proposals,amount,NUMBER_LOCALE_FORMAT,3,"29,821,550.77",29821550.77
+Asia,funding_proposals,amount,WHITESPACE_PADDING,1,\xa044858758.19,44858758.19
+Asia,funding_proposals,approval_required,BOOLEAN_SYNONYM,1,FALSE,N
+Asia,funding_proposals,approval_required,WHITESPACE_PADDING,1,\tN,N
+Asia,funding_proposals,borrower_entity_id,ID_CASE_VARIANT,1,ent034,ENT034
+Asia,funding_proposals,borrower_entity_id,WHITESPACE_PADDING,1,ENT027  ,ENT027
+Asia,funding_proposals,currency,ID_CASE_VARIANT,1,\xa0sek,SEK
+Asia,funding_proposals,currency,WHITESPACE_PADDING,3, SEK,SEK
+Asia,funding_proposals,policy_id,ID_CASE_VARIANT,1,pol-fund-001,POL-FUND-001
+Asia,funding_proposals,proposal_date,DATE_COMPACT_FORMAT,6,20260918,2026-09-18
+Asia,funding_proposals,proposal_date,DATE_REGIONAL_FORMAT,5,2026/09/18,2026-09-18
+Asia,funding_proposals,proposal_id,ID_CASE_VARIANT,2,fund-0027,FUND-0027
+Asia,funding_proposals,status,DOMAIN_CASE_VARIANT,2,eXECUTED,Executed
+Asia,funding_proposals,tenor_days,WHITESPACE_PADDING,1,\t60,60
+Asia,funding_proposals,within_policy,BOOLEAN_SYNONYM,4,no,N
+Asia,fx_exposures,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,fx_exposures,confidence,WHITESPACE_PADDING,1,0.88 ,0.88
+Asia,fx_exposures,currency,ID_CASE_VARIANT,2,inr,INR
+Asia,fx_exposures,currency,WHITESPACE_PADDING,1,\xa0DKK,DKK
+Asia,fx_exposures,direction,DOMAIN_CASE_VARIANT,1,pAYABLE,Payable
+Asia,fx_exposures,direction,WHITESPACE_PADDING,1,\tReceivable,Receivable
+Asia,fx_exposures,entity_id,WHITESPACE_PADDING,2, ENT029,ENT029
+Asia,fx_exposures,existing_hedge_sek,NUMBER_LOCALE_FORMAT,4,"7,129,951.16",7129951.16
+Asia,fx_exposures,existing_hedge_sek,WHITESPACE_PADDING,1,13757755.49\xa0,13757755.49
+Asia,fx_exposures,exposure_id,ID_CASE_VARIANT,2,exp0092,EXP0092
+Asia,fx_exposures,exposure_id,WHITESPACE_PADDING,2,EXP0029\xa0,EXP0029
+Asia,fx_exposures,gross_amount_local,NUMBER_LOCALE_FORMAT,7,"55,778,552,040.37",55778552040.37
+Asia,fx_exposures,gross_amount_sek,NUMBER_LOCALE_FORMAT,5,"176,880,423.68",176880423.68
+Asia,fx_exposures,gross_amount_sek,WHITESPACE_PADDING,2,\xa0163056064.08,163056064.08
+Asia,fx_exposures,maturity_date,DATE_COMPACT_FORMAT,11,20261004,2026-10-04
+Asia,fx_exposures,maturity_date,DATE_REGIONAL_FORMAT,16,2026/10/08,2026-10-08
+Asia,fx_exposures,maturity_date,WHITESPACE_PADDING,2,\t20261019,2026-10-19
+Asia,fx_exposures,source_reference,WHITESPACE_PADDING,1, SRC-56987,SRC-56987
+Asia,fx_exposures,source_type,DOMAIN_CASE_VARIANT,3,forecast,Forecast
+Asia,fx_rates,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,fx_rates,base_currency,ID_CASE_VARIANT,51,aed,AED
+Asia,fx_rates,base_currency,WHITESPACE_PADDING,59,KRW ,KRW
+Asia,fx_rates,quality_status,DOMAIN_CASE_VARIANT,71,vALIDATED,Validated
+Asia,fx_rates,quality_status,WHITESPACE_PADDING,62,\xa0Validated,Validated
+Asia,fx_rates,quote_currency,ID_CASE_VARIANT,53,sek,SEK
+Asia,fx_rates,quote_currency,WHITESPACE_PADDING,66,\tSEK,SEK
+Asia,fx_rates,rate_date,DATE_COMPACT_FORMAT,637,20260622  ,2026-06-22
+Asia,fx_rates,rate_date,DATE_REGIONAL_FORMAT,643,2026/06/22,2026-06-22
+Asia,fx_rates,rate_date,WHITESPACE_PADDING,62,20260622  ,2026-06-22
+Asia,fx_rates,rate_to_sek,SCIENTIFIC_NOTATION,195,7.675E-3,0.007675
+Asia,fx_rates,rate_to_sek,WHITESPACE_PADDING,42,\xa02.258886,2.258886
+Asia,fx_rates,source,DOMAIN_CASE_VARIANT,103,synthetic market data feed,Synthetic market data feed
+Asia,fx_rates,source,WHITESPACE_PADDING,48, Synthetic market data feed,Synthetic market data feed
+Asia,fx_trades,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,fx_trades,agreed_rate,SCIENTIFIC_NOTATION,3,6.32E-4,0.000632
+Asia,fx_trades,buy_currency,WHITESPACE_PADDING,2,JPY\xa0,JPY
+Asia,fx_trades,counterparty_bank_id,ID_CASE_VARIANT,1,bnk026,BNK026
+Asia,fx_trades,execution_channel,DOMAIN_CASE_VARIANT,1,bANK api,Bank API
+Asia,fx_trades,notional_sek,NUMBER_LOCALE_FORMAT,4,"78,717,788.3",78717788.3
+Asia,fx_trades,notional_sek,WHITESPACE_PADDING,3,\t38445634.12,38445634.12
+Asia,fx_trades,proposal_id,ID_CASE_VARIANT,1,hedge-0027,HEDGE-0027
+Asia,fx_trades,trade_id,ID_CASE_VARIANT,1,trd-00036,TRD-00036
+Asia,fx_trades,trade_status,WHITESPACE_PADDING,2,Confirmed\xa0,Confirmed
+Asia,fx_trades,trade_timestamp_utc,TIMESTAMP_LOCAL_OFFSET,11,2026-09-18T17:48:00+08:00,2026-09-18T09:48:00
+Asia,fx_trades,trade_timestamp_utc,TIMESTAMP_ZULU_SUFFIX,2,2026-09-18T10:00:00Z,2026-09-18T10:00:00
+Asia,fx_trades,value_date,DATE_COMPACT_FORMAT,8,20261023,2026-10-23
+Asia,fx_trades,value_date,DATE_REGIONAL_FORMAT,5,2026/10/08,2026-10-08
+Asia,guarantees,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,guarantees,amount,NUMBER_LOCALE_FORMAT,3,"26,902,732.24",26902732.24
+Asia,guarantees,amount,WHITESPACE_PADDING,1,"22,858,115.15\xa0",22858115.15
+Asia,guarantees,entity_id,ID_CASE_VARIANT,1,ent029,ENT029
+Asia,guarantees,expiry_date,DATE_COMPACT_FORMAT,4,20260928,2026-09-28
+Asia,guarantees,expiry_date,DATE_REGIONAL_FORMAT,7,2027/01/02,2027-01-02
+Asia,guarantees,guarantee_id,WHITESPACE_PADDING,1,\tGUA-0003,GUA-0003
+Asia,guarantees,guarantee_type,DOMAIN_CASE_VARIANT,1,bID BOND\t,Bid bond
+Asia,guarantees,guarantee_type,WHITESPACE_PADDING,2,\tAdvance payment,Advance payment
+Asia,guarantees,issue_date,DATE_COMPACT_FORMAT,6,20250416,2025-04-16
+Asia,guarantees,issue_date,DATE_REGIONAL_FORMAT,7,2025/03/13,2025-03-13
+Asia,guarantees,status,DOMAIN_CASE_VARIANT,2,ACTIVE,Active
+Asia,guarantees,status,WHITESPACE_PADDING,2,aCTIVE ,Active
+Asia,hedge_proposals,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,hedge_proposals,approval_required,BOOLEAN_SYNONYM,1,1,Y
+Asia,hedge_proposals,approval_required,WHITESPACE_PADDING,1,  N,N
+Asia,hedge_proposals,buy_currency,ID_CASE_VARIANT,1,sek,SEK
+Asia,hedge_proposals,instrument,DOMAIN_CASE_VARIANT,1,fx forward,FX Forward
+Asia,hedge_proposals,instrument,WHITESPACE_PADDING,2,  FX Forward,FX Forward
+Asia,hedge_proposals,notional_sek,NUMBER_LOCALE_FORMAT,2,"18,040,754.89",18040754.89
+Asia,hedge_proposals,policy_id,WHITESPACE_PADDING,3,POL-FX-003\t,POL-FX-003
+Asia,hedge_proposals,proposal_date,DATE_COMPACT_FORMAT,3,20260918,2026-09-18
+Asia,hedge_proposals,proposal_date,DATE_REGIONAL_FORMAT,9,2026/09/18,2026-09-18
+Asia,hedge_proposals,proposal_date,WHITESPACE_PADDING,2,20260918 ,2026-09-18
+Asia,hedge_proposals,proposal_id,ID_CASE_VARIANT,1,hedge-0035,HEDGE-0035
+Asia,hedge_proposals,rationale,WHITESPACE_PADDING,2, Bring net forecast exposure within 70%-90% policy band,Bring net forecast exposure within 70%-90% policy band
+Asia,hedge_proposals,sell_currency,WHITESPACE_PADDING,1,\tHUF,HUF
+Asia,hedge_proposals,status,DOMAIN_CASE_VARIANT,5,eXECUTED,Executed
+Asia,hedge_proposals,target_hedge_ratio,WHITESPACE_PADDING,1,\xa00.7094,0.7094
+Asia,hedge_proposals,value_date,DATE_COMPACT_FORMAT,5,20261008,2026-10-08
+Asia,hedge_proposals,value_date,DATE_REGIONAL_FORMAT,7,2026/10/25,2026-10-25
+Asia,hedge_proposals,value_date,WHITESPACE_PADDING,2,2026-11-16\t,2026-11-16
+Asia,treasury_policy,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,treasury_policy,approval_role,WHITESPACE_PADDING,1,Group Treasurer\xa0,Group Treasurer
+Asia,treasury_policy,domain,WHITESPACE_PADDING,1,FX hedging\xa0,FX hedging
+Asia,treasury_policy,effective_from,DATE_COMPACT_FORMAT,4,20260101,2026-01-01
+Asia,treasury_policy,effective_from,DATE_REGIONAL_FORMAT,4,2026/01/01,2026-01-01
+Asia,treasury_policy,operator,WHITESPACE_PADDING,1,<=\xa0,<=
+Asia,treasury_policy,rule_name,EMBEDDED_LINE_BREAK,1,\xa0Minimum\nhedge ratio,Minimum hedge ratio
+Asia,treasury_policy,rule_name,WHITESPACE_PADDING,2,\xa0Minimum entity cash buffer,Minimum entity cash buffer
+Europe,ap_open_items,*,EXACT_DUPLICATE_ROW,5,,
+Europe,ap_open_items,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,ap_open_items,currency,ID_CASE_VARIANT,32,eur,EUR
+Europe,ap_open_items,currency,WHITESPACE_PADDING,47,eur\xa0,EUR
+Europe,ap_open_items,due_date,DATE_REGIONAL_FORMAT,707,11.09.2026,2026-09-11
+Europe,ap_open_items,due_date,WHITESPACE_PADDING,37,22.08.2026  ,2026-08-22
+Europe,ap_open_items,entity_id,ID_CASE_VARIANT,28,ent005,ENT005
+Europe,ap_open_items,entity_id,WHITESPACE_PADDING,46,\xa0ENT002,ENT002
+Europe,ap_open_items,invoice_id,ID_CASE_VARIANT,27,ap-ent001-0006,AP-ENT001-0006
+Europe,ap_open_items,invoice_id,WHITESPACE_PADDING,36,\xa0AP-ENT001-0011,AP-ENT001-0011
+Europe,ap_open_items,issue_date,DATE_REGIONAL_FORMAT,696,09.07.2026,2026-07-09
+Europe,ap_open_items,issue_date,WHITESPACE_PADDING,24,10.08.2026  ,2026-08-10
+Europe,ap_open_items,open_amount_local,NUMBER_LOCALE_FORMAT,950,"508 744,97",508744.97
+Europe,ap_open_items,open_amount_local,WHITESPACE_PADDING,40,"312 476,96 ",312476.96
+Europe,ap_open_items,open_amount_sek,NUMBER_LOCALE_FORMAT,950,"508 744,97",508744.97
+Europe,ap_open_items,open_amount_sek,WHITESPACE_PADDING,37,"\t2097367,31",2097367.31
+Europe,ap_open_items,payment_priority,DOMAIN_CASE_VARIANT,48,cRITICAL,Critical
+Europe,ap_open_items,payment_priority,WHITESPACE_PADDING,37,Normal\xa0,Normal
+Europe,ap_open_items,purchase_order_match,DOMAIN_CASE_VARIANT,61,matched,Matched
+Europe,ap_open_items,purchase_order_match,WHITESPACE_PADDING,30,Matched\xa0,Matched
+Europe,ap_open_items,status,DOMAIN_CASE_VARIANT,59,oPEN,Open
+Europe,ap_open_items,status,WHITESPACE_PADDING,39,  Open,Open
+Europe,ap_open_items,supplier_id,ID_CASE_VARIANT,27,supp0155,SUPP0155
+Europe,ap_open_items,supplier_id,WHITESPACE_PADDING,45,SUPP0200\t,SUPP0200
+Europe,approvals,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,approvals,approver_role,DOMAIN_CASE_VARIANT,1,group treasurer,Group Treasurer
+Europe,approvals,decision,DOMAIN_CASE_VARIANT,1,pENDING,Pending
+Europe,approvals,decision_at_utc,NULL_TOKEN,3,NULL,
+Europe,approvals,decision_at_utc,TIMESTAMP_REGIONAL_FORMAT,2,18.09.2026 08:24:00,2026-09-18T08:24:00
+Europe,approvals,requested_at_utc,TIMESTAMP_REGIONAL_FORMAT,10,18.09.2026 07:10:00,2026-09-18T07:10:00
+Europe,approvals,requested_at_utc,WHITESPACE_PADDING,1,\xa018.09.2026 08:05:00,2026-09-18T08:05:00
+Europe,approvals,segregation_of_duties_check,DOMAIN_CASE_VARIANT,1,PASSED,Passed
+Europe,ar_open_items,*,EXACT_DUPLICATE_ROW,5,,
+Europe,ar_open_items,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,ar_open_items,currency,ID_CASE_VARIANT,24,eur,EUR
+Europe,ar_open_items,currency,WHITESPACE_PADDING,43,\xa0SEK,SEK
+Europe,ar_open_items,customer_id,ID_CASE_VARIANT,31,cust0097,CUST0097
+Europe,ar_open_items,customer_id,WHITESPACE_PADDING,48,CUST0163\xa0,CUST0163
+Europe,ar_open_items,dispute_flag,BOOLEAN_SYNONYM,100,FALSE,N
+Europe,ar_open_items,dispute_flag,DOMAIN_CASE_VARIANT,33,n,N
+Europe,ar_open_items,dispute_flag,WHITESPACE_PADDING,29,N\t,N
+Europe,ar_open_items,due_date,DATE_REGIONAL_FORMAT,706,10.09.2026,2026-09-10
+Europe,ar_open_items,due_date,IMPOSSIBLE_DATE,1,31.02.2026,2026-09-08
+Europe,ar_open_items,due_date,WHITESPACE_PADDING,26,03.11.2026\xa0,2026-11-03
+Europe,ar_open_items,entity_id,ID_CASE_VARIANT,22,ent002,ENT002
+Europe,ar_open_items,entity_id,WHITESPACE_PADDING,33,ENT005\xa0,ENT005
+Europe,ar_open_items,invoice_id,ID_CASE_VARIANT,30,ar-ent004-0010,AR-ENT004-0010
+Europe,ar_open_items,invoice_id,WHITESPACE_PADDING,36,AR-ENT001-0010\t,AR-ENT001-0010
+Europe,ar_open_items,issue_date,DATE_REGIONAL_FORMAT,721,12.07.2026,2026-07-12
+Europe,ar_open_items,issue_date,WHITESPACE_PADDING,39, 2026-09-09,2026-09-09
+Europe,ar_open_items,open_amount_local,NUMBER_LOCALE_FORMAT,950,"3982114,14",3982114.14
+Europe,ar_open_items,open_amount_local,WHITESPACE_PADDING,42," 2 137 669,26",2137669.26
+Europe,ar_open_items,open_amount_sek,NUMBER_LOCALE_FORMAT,950,"3\xa0982\xa0114,14",3982114.14
+Europe,ar_open_items,open_amount_sek,WHITESPACE_PADDING,37,"2774260,66\xa0",2774260.66
+Europe,ar_open_items,payment_probability,NUMBER_LOCALE_FORMAT,950,"0,91",0.91
+Europe,ar_open_items,payment_probability,WHITESPACE_PADDING,37,"0,76  ",0.76
+Europe,ar_open_items,status,DOMAIN_CASE_VARIANT,56,OVERDUE,Overdue
+Europe,ar_open_items,status,WHITESPACE_PADDING,41,Overdue\t,Overdue
+Europe,audit_log,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,audit_log,action,DOMAIN_CASE_VARIANT,2,fORECAST DEGRADATION,Forecast degradation
+Europe,audit_log,action,WHITESPACE_PADDING,2,  Missing bank feed,Missing bank feed
+Europe,audit_log,actor,DOMAIN_CASE_VARIANT,1,CASH FORECAST AGENT,Cash Forecast Agent
+Europe,audit_log,event_id,ID_CASE_VARIANT,1,europe-aud-0003,EUROPE-AUD-0003
+Europe,audit_log,event_timestamp_utc,TIMESTAMP_REGIONAL_FORMAT,6,18.09.2026 06:18:00,2026-09-18T06:18:00
+Europe,audit_log,human_override,BOOLEAN_SYNONYM,1,FALSE,N
+Europe,audit_log,object_reference,WHITESPACE_PADDING,2,FUND-0004  ,FUND-0004
+Europe,bank_accounts,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,bank_accounts,account_id,ID_CASE_VARIANT,2,acc049-1,ACC049-1
+Europe,bank_accounts,account_id,WHITESPACE_PADDING,3,ACC013-2\xa0,ACC013-2
+Europe,bank_accounts,account_type,DOMAIN_CASE_VARIANT,4,lIQUIDITY,Liquidity
+Europe,bank_accounts,account_type,WHITESPACE_PADDING,4,Liquidity ,Liquidity
+Europe,bank_accounts,bank_id,ID_CASE_VARIANT,2,bnk018,BNK018
+Europe,bank_accounts,bank_id,WHITESPACE_PADDING,3,  BNK034,BNK034
+Europe,bank_accounts,cash_pool_header,BOOLEAN_SYNONYM,4,FALSE,N
+Europe,bank_accounts,cash_pool_header,DOMAIN_CASE_VARIANT,2,n,N
+Europe,bank_accounts,cash_pool_member,BOOLEAN_SYNONYM,2,0,N
+Europe,bank_accounts,cash_pool_member,DOMAIN_CASE_VARIANT,1,n,N
+Europe,bank_accounts,cash_pool_member,WHITESPACE_PADDING,4,  Y,Y
+Europe,bank_accounts,currency,ID_CASE_VARIANT,1,sek,SEK
+Europe,bank_accounts,currency,WHITESPACE_PADDING,2, EUR,EUR
+Europe,bank_accounts,entity_id,ID_CASE_VARIANT,3,ent003,ENT003
+Europe,bank_accounts,entity_id,WHITESPACE_PADDING,3,ENT014  ,ENT014
+Europe,bank_accounts,iban_masked,WHITESPACE_PADDING,5,XX22SYNT100000000100  ,XX22SYNT100000000100
+Europe,bank_accounts,minimum_buffer_local,NUMBER_LOCALE_FORMAT,76,"5\xa0759\xa0714,58",5759714.58
+Europe,bank_accounts,minimum_buffer_local,WHITESPACE_PADDING,3," 3347223,86",3347223.86
+Europe,bank_accounts,status,DOMAIN_CASE_VARIANT,7,ACTIVE,Active
+Europe,bank_accounts,status,WHITESPACE_PADDING,1,  Active,Active
+Europe,bank_balances,*,EXACT_DUPLICATE_ROW,20,,
+Europe,bank_balances,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,bank_balances,account_id,ID_CASE_VARIANT,142,acc001-1,ACC001-1
+Europe,bank_balances,account_id,WHITESPACE_PADDING,199,  ACC001-1,ACC001-1
+Europe,bank_balances,available_balance_local,NEGATIVE_TRAILING_MINUS,84,"153668,91-",-153668.91
+Europe,bank_balances,available_balance_local,NUMBER_LOCALE_FORMAT,4940,"16490890,55",16490890.55
+Europe,bank_balances,available_balance_local,WHITESPACE_PADDING,192,"\xa03.465.023,75",3465023.75
+Europe,bank_balances,balance_date,DATE_REGIONAL_FORMAT,3683,22.06.2026,2026-06-22
+Europe,bank_balances,balance_date,WHITESPACE_PADDING,200,14.08.2026 ,2026-08-14
+Europe,bank_balances,closing_balance_local,NEGATIVE_TRAILING_MINUS,65,"92745,38-",-92745.38
+Europe,bank_balances,closing_balance_local,NUMBER_LOCALE_FORMAT,4940,"16 767 896,57",16767896.57
+Europe,bank_balances,closing_balance_local,WHITESPACE_PADDING,202,"\t7711824,71",7711824.71
+Europe,bank_balances,closing_balance_sek,NEGATIVE_TRAILING_MINUS,70,"92\xa0745,38-",-92745.38
+Europe,bank_balances,closing_balance_sek,NUMBER_LOCALE_FORMAT,4940,"16767896,57",16767896.57
+Europe,bank_balances,closing_balance_sek,WHITESPACE_PADDING,213,"9\xa0418\xa0983,82\t",9418983.82
+Europe,bank_balances,currency,ID_CASE_VARIANT,168,sek,SEK
+Europe,bank_balances,currency,WHITESPACE_PADDING,188,SEK\t,SEK
+Europe,bank_balances,entity_id,ID_CASE_VARIANT,159,ent001,ENT001
+Europe,bank_balances,entity_id,WHITESPACE_PADDING,189,ENT001  ,ENT001
+Europe,bank_balances,feed_status,DOMAIN_CASE_VARIANT,287,received,Received
+Europe,bank_balances,feed_status,WHITESPACE_PADDING,202, received,Received
+Europe,bank_balances,received_at_utc,NULL_TOKEN,3,NULL,
+Europe,bank_balances,received_at_utc,TIMESTAMP_REGIONAL_FORMAT,3708,22.06.2026 05:30:00,2026-06-22T05:30:00
+Europe,bank_balances,received_at_utc,WHITESPACE_PADDING,207, 23.06.2026 05:30:00,2026-06-23T05:30:00
+Europe,bank_fees,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,bank_fees,account_id,ID_CASE_VARIANT,13,acc010-1,ACC010-1
+Europe,bank_fees,account_id,WHITESPACE_PADDING,6,\xa0ACC002-1,ACC002-1
+Europe,bank_fees,bank_id,ID_CASE_VARIANT,8,bnk001,BNK001
+Europe,bank_fees,bank_id,WHITESPACE_PADDING,12,BNK002  ,BNK002
+Europe,bank_fees,charged_fee,NUMBER_LOCALE_FORMAT,275,"634832,86",634832.86
+Europe,bank_fees,charged_fee,SPREADSHEET_ERROR_VALUE,1,#REF!,282909.65
+Europe,bank_fees,charged_fee,WHITESPACE_PADDING,5,"340225,84\t",340225.84
+Europe,bank_fees,contract_reference,WHITESPACE_PADDING,12, CONTRACT-BNK003-2026,CONTRACT-BNK003-2026
+Europe,bank_fees,currency,ID_CASE_VARIANT,12,sek,SEK
+Europe,bank_fees,currency,WHITESPACE_PADDING,18,\xa0SEK,SEK
+Europe,bank_fees,entity_id,ID_CASE_VARIANT,3,ent001,ENT001
+Europe,bank_fees,entity_id,WHITESPACE_PADDING,7,  ENT007,ENT007
+Europe,bank_fees,exception_flag,BOOLEAN_SYNONYM,22,no,N
+Europe,bank_fees,exception_flag,DOMAIN_CASE_VARIANT,8,n,N
+Europe,bank_fees,exception_flag,WHITESPACE_PADDING,11,N ,N
+Europe,bank_fees,expected_fee,NUMBER_LOCALE_FORMAT,276,"591989,67",591989.67
+Europe,bank_fees,expected_fee,WHITESPACE_PADDING,13,"\xa062791,53",62791.53
+Europe,bank_fees,fee_id,ID_CASE_VARIANT,4,fee-202607-005-3,FEE-202607-005-3
+Europe,bank_fees,fee_id,WHITESPACE_PADDING,7,\tFEE-202607-012-2,FEE-202607-012-2
+Europe,bank_fees,fee_type,DOMAIN_CASE_VARIANT,14,payments,Payments
+Europe,bank_fees,fee_type,WHITESPACE_PADDING,7,Liquidity services\t,Liquidity services
+Europe,bank_fees,period_end,DATE_REGIONAL_FORMAT,210,31.07.2026,2026-07-31
+Europe,bank_fees,period_end,WHITESPACE_PADDING,8, 2026-07-31,2026-07-31
+Europe,bank_fees,review_status,DOMAIN_CASE_VARIANT,9,cleared,Cleared
+Europe,bank_fees,review_status,WHITESPACE_PADDING,4,  Cleared,Cleared
+Europe,bank_fees,variance_pct,NEGATIVE_TRAILING_MINUS,75,"0,0197-",-0.0197
+Europe,bank_fees,variance_pct,NUMBER_LOCALE_FORMAT,276,"0,0724",0.0724
+Europe,bank_fees,variance_pct,WHITESPACE_PADDING,11,"0,0376 ",0.0376
+Europe,bank_transactions,*,EXACT_DUPLICATE_ROW,19,,
+Europe,bank_transactions,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,bank_transactions,account_id,ID_CASE_VARIANT,135,acc001-1,ACC001-1
+Europe,bank_transactions,account_id,ORPHAN_ACCOUNT_REFERENCE,1,ACC999-9,ACC006-2
+Europe,bank_transactions,account_id,WHITESPACE_PADDING,151,\tACC001-1,ACC001-1
+Europe,bank_transactions,amount_local,NUMBER_LOCALE_FORMAT,3800,"731\xa0980,49",731980.49
+Europe,bank_transactions,amount_local,WHITESPACE_PADDING,133," 3380700,32",3380700.32
+Europe,bank_transactions,amount_sek,NUMBER_LOCALE_FORMAT,3800,"731980,49",731980.49
+Europe,bank_transactions,amount_sek,WHITESPACE_PADDING,146,"3460996,16  ",3460996.16
+Europe,bank_transactions,booking_date,DATE_REGIONAL_FORMAT,2891,17.08.2026,2026-08-17
+Europe,bank_transactions,booking_date,WHITESPACE_PADDING,152,  28.08.2026,2026-08-28
+Europe,bank_transactions,counterparty,EMBEDDED_LINE_BREAK,40,External\nCounterparty 083,External Counterparty 083
+Europe,bank_transactions,counterparty,WHITESPACE_PADDING,145,External Counterparty 091 ,External Counterparty 091
+Europe,bank_transactions,currency,ID_CASE_VARIANT,132,sek,SEK
+Europe,bank_transactions,currency,WHITESPACE_PADDING,159,  EUR,EUR
+Europe,bank_transactions,direction,DOMAIN_CASE_VARIANT,236,DEBIT,Debit
+Europe,bank_transactions,direction,WHITESPACE_PADDING,133,Credit\xa0,Credit
+Europe,bank_transactions,entity_id,ID_CASE_VARIANT,112, ent001,ENT001
+Europe,bank_transactions,entity_id,ORPHAN_ENTITY_REFERENCE,1,ENT999,ENT002
+Europe,bank_transactions,entity_id,WHITESPACE_PADDING,175, ent001,ENT001
+Europe,bank_transactions,reconciliation_status,DOMAIN_CASE_VARIANT,238,mATCHED,Matched
+Europe,bank_transactions,reconciliation_status,WHITESPACE_PADDING,166,Matched  ,Matched
+Europe,bank_transactions,reference,WHITESPACE_PADDING,151,BTX-ACC001-1-20260827-D\xa0,BTX-ACC001-1-20260827-D
+Europe,bank_transactions,transaction_code,DOMAIN_CASE_VARIANT,166,cust-receipt,CUST-RECEIPT
+Europe,bank_transactions,transaction_code,WHITESPACE_PADDING,164,SUPP-PAYMENT\xa0,SUPP-PAYMENT
+Europe,bank_transactions,transaction_id,ID_CASE_VARIANT,119,btx-acc001-1-20260825-c,BTX-ACC001-1-20260825-C
+Europe,bank_transactions,transaction_id,MISSING_BUSINESS_KEY,1,,BTX-ACC014-1-20260910-D
+Europe,bank_transactions,transaction_id,WHITESPACE_PADDING,155,  BTX-ACC001-1-20260904-C,BTX-ACC001-1-20260904-C
+Europe,bank_transactions,value_date,DATE_REGIONAL_FORMAT,2875,17.08.2026,2026-08-17
+Europe,bank_transactions,value_date,WHITESPACE_PADDING,161,24.08.2026\xa0,2026-08-24
+Europe,banks,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,banks,api_connectivity,DOMAIN_CASE_VARIANT,1,rEAL-TIME api,Real-time API
+Europe,banks,api_connectivity,WHITESPACE_PADDING,2,Host-to-host\t,Host-to-host
+Europe,banks,bank_id,WHITESPACE_PADDING,2,BNK005\xa0,BNK005
+Europe,banks,counterparty_limit_sek_m,NUMBER_LOCALE_FORMAT,13,2.500,2500
+Europe,banks,counterparty_limit_sek_m,WHITESPACE_PADDING,2,1200 ,1200
+Europe,banks,relationship_tier,WHITESPACE_PADDING,3,3 ,3
+Europe,banks,swift_bic,WHITESPACE_PADDING,3,\xa0SYNTDA03,SYNTDA03
+Europe,banks,synthetic_flag,BOOLEAN_SYNONYM,4,true,Y
+Europe,banks,synthetic_flag,DOMAIN_CASE_VARIANT,1,y,Y
+Europe,banks,synthetic_flag,WHITESPACE_PADDING,2, Y,Y
+Europe,cash_forecasts,*,EXACT_DUPLICATE_ROW,67,,
+Europe,cash_forecasts,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,cash_forecasts,actual_amount_local,NEGATIVE_TRAILING_MINUS,11062,"72804803,19-",-72804803.19
+Europe,cash_forecasts,actual_amount_local,NULL_TOKEN,1002,NULL,
+Europe,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,19760,"123174121,86",123174121.86
+Europe,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,761,"123 478 080,4\t",123478080.4
+Europe,cash_forecasts,category,DOMAIN_CASE_VARIANT,1324,PAYROLL,Payroll
+Europe,cash_forecasts,category,WHITESPACE_PADDING,863,Tax  ,Tax
+Europe,cash_forecasts,confidence,NUMBER_LOCALE_FORMAT,22229,"0,55",0.55
+Europe,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.55
+Europe,cash_forecasts,confidence,WHITESPACE_PADDING,893," 0,55",0.55
+Europe,cash_forecasts,currency,ID_CASE_VARIANT,676,sek,SEK
+Europe,cash_forecasts,currency,WHITESPACE_PADDING,863,\tSEK,SEK
+Europe,cash_forecasts,entity_id,ID_CASE_VARIANT,664,ent001,ENT001
+Europe,cash_forecasts,entity_id,WHITESPACE_PADDING,910,ENT001\xa0,ENT001
+Europe,cash_forecasts,forecast_amount_local,NEGATIVE_TRAILING_MINUS,12562,"2480436,9-",-2480436.9
+Europe,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,22230,"54409986,3",54409986.3
+Europe,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,940,"105308730,09-  ",-105308730.09
+Europe,cash_forecasts,forecast_id,ID_CASE_VARIANT,679,fc-ent001-20240916-4-l,FC-ENT001-20240916-4-L
+Europe,cash_forecasts,forecast_id,WHITESPACE_PADDING,854,FC-ENT001-20240923-5-L\t,FC-ENT001-20240923-5-L
+Europe,cash_forecasts,forecast_origin_date,DATE_REGIONAL_FORMAT,16680,09.09.2024,2024-09-09
+Europe,cash_forecasts,forecast_origin_date,WHITESPACE_PADDING,873,23.09.2024\t,2024-09-23
+Europe,cash_forecasts,generated_at_utc,TIMESTAMP_REGIONAL_FORMAT,16665,18.09.2026 06:15:00,2026-09-18T06:15:00
+Europe,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,871,  18.09.2026 06:15:00,2026-09-18T06:15:00
+Europe,cash_forecasts,horizon_week,WHITESPACE_PADDING,917,  1,1
+Europe,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,1348,LEGACY SPREADSHEET,Legacy spreadsheet
+Europe,cash_forecasts,model_version,WHITESPACE_PADDING,866, Legacy spreadsheet,Legacy spreadsheet
+Europe,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,1377,SPREADSHEET UPLOAD,Spreadsheet upload
+Europe,cash_forecasts,source_mix,WHITESPACE_PADDING,923,Spreadsheet upload\xa0,Spreadsheet upload
+Europe,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,16704,16.09.2024,2024-09-16
+Europe,cash_forecasts,week_start,WHITESPACE_PADDING,883,07.10.2024  ,2024-10-07
+Europe,covenants,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,covenants,actual,NUMBER_LOCALE_FORMAT,4,"2,289",2.289
+Europe,covenants,facility_id,ID_CASE_VARIANT,1,fac-005,FAC-005
+Europe,covenants,headroom_pct,NUMBER_LOCALE_FORMAT,4,"0,3461",0.3461
+Europe,covenants,measurement_date,DATE_REGIONAL_FORMAT,3,18.09.2026,2026-09-18
+Europe,covenants,next_test_date,DATE_REGIONAL_FORMAT,3,30.09.2026,2026-09-30
+Europe,covenants,threshold,NUMBER_LOCALE_FORMAT,4,"3,5",3.5
+Europe,covenants,threshold_direction,DOMAIN_CASE_VARIANT,1,mAXIMUM,Maximum
+Europe,demo_scenarios,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,demo_scenarios,agent,DOMAIN_CASE_VARIANT,1,iNTERCOMPANY fUNDING aGENT,Intercompany Funding Agent
+Europe,demo_scenarios,expected_agent_behavior,WHITESPACE_PADDING,3,"Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert the data owner.\t","Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert the data owner."
+Europe,demo_scenarios,record_reference,WHITESPACE_PADDING,2,  ENT017,ENT017
+Europe,demo_scenarios,source_table,DOMAIN_CASE_VARIANT,1,CASH_FORECASTS,cash_forecasts
+Europe,emir_reports,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,emir_reports,action_type,DOMAIN_CASE_VARIANT,2,newt,NEWT
+Europe,emir_reports,action_type,WHITESPACE_PADDING,1, NEWT,NEWT
+Europe,emir_reports,asset_class,DOMAIN_CASE_VARIANT,3,fOREIGN eXCHANGE,Foreign Exchange
+Europe,emir_reports,asset_class,WHITESPACE_PADDING,3,Foreign Exchange  ,Foreign Exchange
+Europe,emir_reports,contract_type,DOMAIN_CASE_VARIANT,3,FORWARD,Forward
+Europe,emir_reports,contract_type,WHITESPACE_PADDING,3,  Forward,Forward
+Europe,emir_reports,effective_date,DATE_REGIONAL_FORMAT,41,18.09.2026,2026-09-18
+Europe,emir_reports,event_type,DOMAIN_CASE_VARIANT,3,trad,TRAD
+Europe,emir_reports,event_type,WHITESPACE_PADDING,2,TRAD ,TRAD
+Europe,emir_reports,execution_timestamp_utc,TIMESTAMP_REGIONAL_FORMAT,43,18.09.2026 08:30:00,2026-09-18T08:30:00
+Europe,emir_reports,execution_timestamp_utc,WHITESPACE_PADDING,1,  18.09.2026 10:36:00,2026-09-18T10:36:00
+Europe,emir_reports,maturity_date,DATE_REGIONAL_FORMAT,42,09.11.2026,2026-11-09
+Europe,emir_reports,maturity_date,WHITESPACE_PADDING,7,  2026-12-25,2026-12-25
+Europe,emir_reports,notional_amount,NUMBER_LOCALE_FORMAT,55,"52 933 940,28",52933940.28
+Europe,emir_reports,notional_amount,WHITESPACE_PADDING,3,"\xa061203981,52",61203981.52
+Europe,emir_reports,notional_currency,ID_CASE_VARIANT,5,sek,SEK
+Europe,emir_reports,notional_currency,WHITESPACE_PADDING,2,\tSEK,SEK
+Europe,emir_reports,other_counterparty_id,ID_CASE_VARIANT,2,bnk026,BNK026
+Europe,emir_reports,other_counterparty_id,WHITESPACE_PADDING,4, BNK021,BNK021
+Europe,emir_reports,report_id,ID_CASE_VARIANT,1,emir-00041,EMIR-00041
+Europe,emir_reports,report_id,WHITESPACE_PADDING,2,EMIR-00051  ,EMIR-00051
+Europe,emir_reports,report_status,WHITESPACE_PADDING,5, Ready,Ready
+Europe,emir_reports,reporting_counterparty_lei,DOMAIN_CASE_VARIANT,3,529900synthetic000001,529900SYNTHETIC000001
+Europe,emir_reports,reporting_counterparty_lei,WHITESPACE_PADDING,1,  529900SYNTHETIC000001,529900SYNTHETIC000001
+Europe,emir_reports,trade_id,ID_CASE_VARIANT,2,trd-00014,TRD-00014
+Europe,emir_reports,trade_id,WHITESPACE_PADDING,2,TRD-00007 ,TRD-00007
+Europe,emir_reports,uti,WHITESPACE_PADDING,2,  529900SYNTHETIC2026091800000048,529900SYNTHETIC2026091800000048
+Europe,emir_reports,validation_status,DOMAIN_CASE_VARIANT,1,passed,Passed
+Europe,emir_reports,validation_status,WHITESPACE_PADDING,1,  Passed,Passed
+Europe,emir_reports,valuation_amount_sek,NEGATIVE_TRAILING_MINUS,13,"38 459,02-",-38459.02
+Europe,emir_reports,valuation_amount_sek,NUMBER_LOCALE_FORMAT,55,"312811,16",312811.16
+Europe,emir_reports,valuation_amount_sek,WHITESPACE_PADDING,2," -233501,13",-233501.13
+Europe,entities,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,entities,active,BOOLEAN_SYNONYM,3,1,Y
+Europe,entities,active,DOMAIN_CASE_VARIANT,2,y,Y
+Europe,entities,active,WHITESPACE_PADDING,2,Y\xa0,Y
+Europe,entities,annual_revenue_sek_m,NUMBER_LOCALE_FORMAT,38,"8200,0",8200.0
+Europe,entities,annual_revenue_sek_m,WHITESPACE_PADDING,2,"1714,7\t",1714.7
+Europe,entities,cash_pool_member,BOOLEAN_SYNONYM,1,true,Y
+Europe,entities,cash_pool_member,DOMAIN_CASE_VARIANT,1,y,Y
+Europe,entities,cash_pool_member,WHITESPACE_PADDING,2,Y\xa0,Y
+Europe,entities,entity_id,ID_CASE_VARIANT,2,ent017,ENT017
+Europe,entities,entity_id,WHITESPACE_PADDING,1,  ENT037,ENT037
+Europe,entities,erp_system,WHITESPACE_PADDING,5,\tOracle ERP,Oracle ERP
+Europe,entities,functional_currency,ID_CASE_VARIANT,2,eur,EUR
+Europe,entities,region,DOMAIN_CASE_VARIANT,2,EUROPE,Europe
+Europe,entities,region,WHITESPACE_PADDING,1,\xa0Europe,Europe
+Europe,entities,risk_tier,WHITESPACE_PADDING,2,\xa0Medium,Medium
+Europe,funding_proposals,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,funding_proposals,amount,NUMBER_LOCALE_FORMAT,12,"31 019 133,11",31019133.11
+Europe,funding_proposals,approval_required,BOOLEAN_SYNONYM,2,x,Y
+Europe,funding_proposals,currency,WHITESPACE_PADDING,1, SEK,SEK
+Europe,funding_proposals,interest_rate_pct,NUMBER_LOCALE_FORMAT,12,"0,0343",0.0343
+Europe,funding_proposals,lender_entity_id,ID_CASE_VARIANT,1,ent016,ENT016
+Europe,funding_proposals,policy_id,ID_CASE_VARIANT,1,pol-fund-001,POL-FUND-001
+Europe,funding_proposals,policy_id,WHITESPACE_PADDING,1,  POL-FUND-001,POL-FUND-001
+Europe,funding_proposals,proposal_date,DATE_REGIONAL_FORMAT,8,18.09.2026,2026-09-18
+Europe,funding_proposals,proposal_id,WHITESPACE_PADDING,1,FUND-0010  ,FUND-0010
+Europe,funding_proposals,trigger,DOMAIN_CASE_VARIANT,2,forecast minimum cash buffer breach,Forecast minimum cash buffer breach
+Europe,funding_proposals,within_policy,WHITESPACE_PADDING,1, N,N
+Europe,fx_exposures,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,fx_exposures,confidence,NUMBER_LOCALE_FORMAT,114,"0,93",0.93
+Europe,fx_exposures,confidence,WHITESPACE_PADDING,8,"0,74\xa0",0.74
+Europe,fx_exposures,currency,ID_CASE_VARIANT,7,jpy,JPY
+Europe,fx_exposures,currency,WHITESPACE_PADDING,7,\tNOK,NOK
+Europe,fx_exposures,direction,DOMAIN_CASE_VARIANT,9,pAYABLE,Payable
+Europe,fx_exposures,direction,WHITESPACE_PADDING,3,Payable  ,Payable
+Europe,fx_exposures,entity_id,ID_CASE_VARIANT,3,ent003,ENT003
+Europe,fx_exposures,entity_id,WHITESPACE_PADDING,2, ENT042,ENT042
+Europe,fx_exposures,existing_hedge_sek,NUMBER_LOCALE_FORMAT,114,"70 411 710,08",70411710.08
+Europe,fx_exposures,existing_hedge_sek,WHITESPACE_PADDING,6,"11320903,72  ",11320903.72
+Europe,fx_exposures,exposure_id,ID_CASE_VARIANT,2,exp0072,EXP0072
+Europe,fx_exposures,exposure_id,WHITESPACE_PADDING,9,EXP0013\xa0,EXP0013
+Europe,fx_exposures,gross_amount_local,NUMBER_LOCALE_FORMAT,114,"14491139,26",14491139.26
+Europe,fx_exposures,gross_amount_local,WHITESPACE_PADDING,6,"78411753876,76 ",78411753876.76
+Europe,fx_exposures,gross_amount_sek,NUMBER_LOCALE_FORMAT,114,"161141468,57",161141468.57
+Europe,fx_exposures,gross_amount_sek,WHITESPACE_PADDING,6,"12291121,68\xa0",12291121.68
+Europe,fx_exposures,maturity_date,DATE_REGIONAL_FORMAT,81,09.11.2026  ,2026-11-09
+Europe,fx_exposures,maturity_date,WHITESPACE_PADDING,10,09.11.2026  ,2026-11-09
+Europe,fx_exposures,source_reference,WHITESPACE_PADDING,5,SRC-13858\xa0,SRC-13858
+Europe,fx_exposures,source_type,DOMAIN_CASE_VARIANT,6,forecast,Forecast
+Europe,fx_exposures,source_type,WHITESPACE_PADDING,6, AR,AR
+Europe,fx_rates,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,fx_rates,base_currency,ID_CASE_VARIANT,45,gbp,GBP
+Europe,fx_rates,base_currency,WHITESPACE_PADDING,54,VND  ,VND
+Europe,fx_rates,quality_status,DOMAIN_CASE_VARIANT,90,VALIDATED,Validated
+Europe,fx_rates,quality_status,WHITESPACE_PADDING,70,  Validated,Validated
+Europe,fx_rates,quote_currency,ID_CASE_VARIANT,49,sek,SEK
+Europe,fx_rates,quote_currency,WHITESPACE_PADDING,71,\xa0SEK,SEK
+Europe,fx_rates,rate_date,DATE_REGIONAL_FORMAT,1227,22.06.2026,2026-06-22
+Europe,fx_rates,rate_date,WHITESPACE_PADDING,78,  24.06.2026,2026-06-24
+Europe,fx_rates,rate_to_sek,NUMBER_LOCALE_FORMAT,1625,"1,0",1.0
+Europe,fx_rates,rate_to_sek,WHITESPACE_PADDING,66,"1,462165\t",1.462165
+Europe,fx_rates,source,DOMAIN_CASE_VARIANT,97,synthetic market data feed,Synthetic market data feed
+Europe,fx_rates,source,WHITESPACE_PADDING,73,Synthetic market data feed\t,Synthetic market data feed
+Europe,fx_trades,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,fx_trades,agreed_rate,NUMBER_LOCALE_FORMAT,55," 11,120925",11.120925
+Europe,fx_trades,agreed_rate,WHITESPACE_PADDING,5," 11,120925",11.120925
+Europe,fx_trades,buy_currency,ID_CASE_VARIANT,1,inr,INR
+Europe,fx_trades,buy_currency,WHITESPACE_PADDING,2,SEK ,SEK
+Europe,fx_trades,counterparty_bank_id,ID_CASE_VARIANT,1,bnk026,BNK026
+Europe,fx_trades,counterparty_bank_id,WHITESPACE_PADDING,3,BNK001  ,BNK001
+Europe,fx_trades,execution_channel,DOMAIN_CASE_VARIANT,3,BANK API,Bank API
+Europe,fx_trades,execution_channel,WHITESPACE_PADDING,4,\xa0Bank API,Bank API
+Europe,fx_trades,instrument,DOMAIN_CASE_VARIANT,5,fx forward,FX Forward
+Europe,fx_trades,instrument,WHITESPACE_PADDING,3,  FX Forward,FX Forward
+Europe,fx_trades,notional_sek,NUMBER_LOCALE_FORMAT,55,"52933940,28",52933940.28
+Europe,fx_trades,notional_sek,WHITESPACE_PADDING,2,"8\xa0454\xa0699,79 ",8454699.79
+Europe,fx_trades,proposal_id,ID_CASE_VARIANT,1,hedge-0001,HEDGE-0001
+Europe,fx_trades,sell_currency,ID_CASE_VARIANT,2,chf,CHF
+Europe,fx_trades,sell_currency,WHITESPACE_PADDING,2,\tSEK,SEK
+Europe,fx_trades,trade_id,ID_CASE_VARIANT,2,trd-00002,TRD-00002
+Europe,fx_trades,trade_id,WHITESPACE_PADDING,4,  TRD-00003,TRD-00003
+Europe,fx_trades,trade_status,DOMAIN_CASE_VARIANT,4,cONFIRMED,Confirmed
+Europe,fx_trades,trade_status,WHITESPACE_PADDING,1,Confirmed\xa0,Confirmed
+Europe,fx_trades,trade_timestamp_utc,TIMESTAMP_REGIONAL_FORMAT,41,18.09.2026 08:30:00,2026-09-18T08:30:00
+Europe,fx_trades,trade_timestamp_utc,WHITESPACE_PADDING,4,  2026-09-18T08:33:00,2026-09-18T08:33:00
+Europe,fx_trades,value_date,DATE_REGIONAL_FORMAT,46,09.11.2026,2026-11-09
+Europe,fx_trades,value_date,WHITESPACE_PADDING,2,  04.11.2026,2026-11-04
+Europe,guarantees,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,guarantees,amount,NUMBER_LOCALE_FORMAT,52,"39439765,1",39439765.1
+Europe,guarantees,amount,WHITESPACE_PADDING,3," 66 680 007,97",66680007.97
+Europe,guarantees,beneficiary,EMBEDDED_LINE_BREAK,1,Project\nCustomer 028,Project Customer 028
+Europe,guarantees,beneficiary,WHITESPACE_PADDING,2,Project Customer 030  ,Project Customer 030
+Europe,guarantees,currency,WHITESPACE_PADDING,5,\tSEK,SEK
+Europe,guarantees,entity_id,ID_CASE_VARIANT,2,ent052,ENT052
+Europe,guarantees,entity_id,WHITESPACE_PADDING,4,ENT042\t,ENT042
+Europe,guarantees,expiry_date,DATE_REGIONAL_FORMAT,37,28.09.2026,2026-09-28
+Europe,guarantees,expiry_date,WHITESPACE_PADDING,1,\t02.10.2027,2027-10-02
+Europe,guarantees,guarantee_id,WHITESPACE_PADDING,1,  GUA-0060,GUA-0060
+Europe,guarantees,guarantee_type,DOMAIN_CASE_VARIANT,2,performance,Performance
+Europe,guarantees,guarantee_type,WHITESPACE_PADDING,3,Advance payment\t,Advance payment
+Europe,guarantees,issue_date,DATE_REGIONAL_FORMAT,40,13.04.2025,2025-04-13
+Europe,guarantees,issue_date,WHITESPACE_PADDING,2,25.06.2025\xa0,2025-06-25
+Europe,guarantees,issuing_bank_id,ID_CASE_VARIANT,1,bnk030,BNK030
+Europe,guarantees,issuing_bank_id,WHITESPACE_PADDING,2,BNK012 ,BNK012
+Europe,guarantees,renewal_instruction,WHITESPACE_PADDING,2,\tNone,None
+Europe,guarantees,status,WHITESPACE_PADDING,2,\tActive,Active
+Europe,hedge_proposals,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,hedge_proposals,approval_required,BOOLEAN_SYNONYM,4,FALSE,N
+Europe,hedge_proposals,approval_required,DOMAIN_CASE_VARIANT,3,n,N
+Europe,hedge_proposals,buy_currency,ID_CASE_VARIANT,1,eur,EUR
+Europe,hedge_proposals,buy_currency,WHITESPACE_PADDING,1,SEK  ,SEK
+Europe,hedge_proposals,entity_id,ID_CASE_VARIANT,1,ent052,ENT052
+Europe,hedge_proposals,entity_id,WHITESPACE_PADDING,3,  ENT001,ENT001
+Europe,hedge_proposals,exposure_id,ID_CASE_VARIANT,1,exp0018,EXP0018
+Europe,hedge_proposals,exposure_id,WHITESPACE_PADDING,4,\tEXP0001,EXP0001
+Europe,hedge_proposals,instrument,DOMAIN_CASE_VARIANT,6,fx fORWARD,FX Forward
+Europe,hedge_proposals,instrument,WHITESPACE_PADDING,5,\xa0FX Forward,FX Forward
+Europe,hedge_proposals,notional_sek,NUMBER_LOCALE_FORMAT,57,"52933940,28",52933940.28
+Europe,hedge_proposals,notional_sek,WHITESPACE_PADDING,2,"\xa013.654.445,87",13654445.87
+Europe,hedge_proposals,policy_id,ID_CASE_VARIANT,1,pol-fx-003,POL-FX-003
+Europe,hedge_proposals,policy_id,WHITESPACE_PADDING,4, POL-FX-003,POL-FX-003
+Europe,hedge_proposals,proposal_date,DATE_REGIONAL_FORMAT,39,18.09.2026,2026-09-18
+Europe,hedge_proposals,proposal_date,WHITESPACE_PADDING,1,18.09.2026\xa0,2026-09-18
+Europe,hedge_proposals,proposal_id,ID_CASE_VARIANT,2,hedge-0004,HEDGE-0004
+Europe,hedge_proposals,proposal_id,WHITESPACE_PADDING,6,HEDGE-0010\xa0,HEDGE-0010
+Europe,hedge_proposals,rationale,EMBEDDED_LINE_BREAK,1,Bring\nnet forecast exposure within 70%-90% policy band,Bring net forecast exposure within 70%-90% policy band
+Europe,hedge_proposals,rationale,WHITESPACE_PADDING,2,  Bring net forecast exposure within 70%-90% policy band,Bring net forecast exposure within 70%-90% policy band
+Europe,hedge_proposals,sell_currency,WHITESPACE_PADDING,1,SEK  ,SEK
+Europe,hedge_proposals,status,DOMAIN_CASE_VARIANT,4,executed,Executed
+Europe,hedge_proposals,status,WHITESPACE_PADDING,4,Executed ,Executed
+Europe,hedge_proposals,target_hedge_ratio,NUMBER_LOCALE_FORMAT,57,"0,7654",0.7654
+Europe,hedge_proposals,target_hedge_ratio,WHITESPACE_PADDING,3,"0,7061\xa0",0.7061
+Europe,hedge_proposals,value_date,DATE_REGIONAL_FORMAT,42,09.11.2026,2026-11-09
+Europe,hedge_proposals,value_date,WHITESPACE_PADDING,1,28.09.2026\t,2026-09-28
+Europe,treasury_policy,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,treasury_policy,effective_from,DATE_REGIONAL_FORMAT,6,01.01.2026,2026-01-01
+Europe,treasury_policy,operator,WHITESPACE_PADDING,1,  <=,<=
+Europe,treasury_policy,rule_name,EMBEDDED_LINE_BREAK,1,Early\nwarning headroom,Early warning headroom
+Europe,treasury_policy,threshold,NUMBER_LOCALE_FORMAT,6,50 000 000,50000000
+Europe,treasury_policy,threshold,WHITESPACE_PADDING,1,"\xa00,15",0.15
+Europe,treasury_policy,unit,DOMAIN_CASE_VARIANT,1,PERCENT,Percent
+MEA,ap_open_items,*,EXACT_DUPLICATE_ROW,2,,
+MEA,ap_open_items,currency,ID_CASE_VARIANT,2,pln,PLN
+MEA,ap_open_items,currency,WHITESPACE_PADDING,14,TRY ,TRY
+MEA,ap_open_items,due_date,DATE_REGIONAL_FORMAT,245,02/08/2026,2026-08-02
+MEA,ap_open_items,due_date,WHITESPACE_PADDING,9, 2026-09-11,2026-09-11
+MEA,ap_open_items,entity_id,ID_CASE_VARIANT,10,ent020,ENT020
+MEA,ap_open_items,entity_id,WHITESPACE_PADDING,8,ENT020  ,ENT020
+MEA,ap_open_items,invoice_id,ID_CASE_VARIANT,7,ap-ent023-0006,AP-ENT023-0006
+MEA,ap_open_items,invoice_id,WHITESPACE_PADDING,16,AP-ENT020-0018 ,AP-ENT020-0018
+MEA,ap_open_items,issue_date,DATE_REGIONAL_FORMAT,263,13/07/2026,2026-07-13
+MEA,ap_open_items,issue_date,WHITESPACE_PADDING,12, 07/07/2026,2026-07-07
+MEA,ap_open_items,open_amount_local,CURRENCY_CODE_IN_AMOUNT,43,TRY 7789571.6,7789571.6
+MEA,ap_open_items,open_amount_local,NUMBER_LOCALE_FORMAT,128,"7,789,571.6",7789571.6
+MEA,ap_open_items,open_amount_local,WHITESPACE_PADDING,12,"\xa03,477,256.65",3477256.65
+MEA,ap_open_items,open_amount_sek,NUMBER_LOCALE_FORMAT,109,"160,592.51",160592.51
+MEA,ap_open_items,open_amount_sek,WHITESPACE_PADDING,14,2298647.52\t,2298647.52
+MEA,ap_open_items,payment_priority,DOMAIN_CASE_VARIANT,16,NORMAL,Normal
+MEA,ap_open_items,payment_priority,WHITESPACE_PADDING,10,Normal  ,Normal
+MEA,ap_open_items,purchase_order_match,DOMAIN_CASE_VARIANT,15,MATCHED,Matched
+MEA,ap_open_items,purchase_order_match,WHITESPACE_PADDING,16,Matched\t,Matched
+MEA,ap_open_items,status,DOMAIN_CASE_VARIANT,21,open,Open
+MEA,ap_open_items,status,WHITESPACE_PADDING,6,Open  ,Open
+MEA,ap_open_items,supplier_id,ID_CASE_VARIANT,1,supp0134,SUPP0134
+MEA,ap_open_items,supplier_id,WHITESPACE_PADDING,9,  SUPP0148,SUPP0148
+MEA,approvals,approver_role,WHITESPACE_PADDING,1,Group Treasurer  ,Group Treasurer
+MEA,approvals,decision,DOMAIN_CASE_VARIANT,2,pending,Pending
+MEA,approvals,decision,WHITESPACE_PADDING,1,Pending  ,Pending
+MEA,approvals,decision_at_utc,NULL_TOKEN,6,N/A,
+MEA,approvals,decision_at_utc,TIMESTAMP_REGIONAL_FORMAT,1,18/09/2026 08:24:00,2026-09-18T08:24:00
+MEA,approvals,requested_at_utc,TIMESTAMP_REGIONAL_FORMAT,6,18/09/2026 07:10:00,2026-09-18T07:10:00
+MEA,approvals,requested_at_utc,WHITESPACE_PADDING,1,\t18/09/2026 08:05:00,2026-09-18T08:05:00
+MEA,approvals,segregation_of_duties_check,DOMAIN_CASE_VARIANT,1,passed,Passed
+MEA,ar_open_items,*,EXACT_DUPLICATE_ROW,2,,
+MEA,ar_open_items,currency,ID_CASE_VARIANT,11,try,TRY
+MEA,ar_open_items,currency,WHITESPACE_PADDING,9,TRY  ,TRY
+MEA,ar_open_items,customer_id,ID_CASE_VARIANT,9,cust0419,CUST0419
+MEA,ar_open_items,customer_id,WHITESPACE_PADDING,20,\xa0CUST0042,CUST0042
+MEA,ar_open_items,dispute_flag,BOOLEAN_SYNONYM,28,NO,N
+MEA,ar_open_items,dispute_flag,DOMAIN_CASE_VARIANT,9,n,N
+MEA,ar_open_items,dispute_flag,WHITESPACE_PADDING,12,N  ,N
+MEA,ar_open_items,due_date,DATE_REGIONAL_FORMAT,245,24/08/2026,2026-08-24
+MEA,ar_open_items,due_date,IMPOSSIBLE_DATE,1,31/02/2026,2026-09-22
+MEA,ar_open_items,due_date,WHITESPACE_PADDING,14,17/08/2026\t,2026-08-17
+MEA,ar_open_items,entity_id,ID_CASE_VARIANT,11,ent021,ENT021
+MEA,ar_open_items,entity_id,WHITESPACE_PADDING,13, ENT020,ENT020
+MEA,ar_open_items,invoice_id,ID_CASE_VARIANT,11,ar-ent021-0006,AR-ENT021-0006
+MEA,ar_open_items,invoice_id,WHITESPACE_PADDING,9, AR-ENT021-0004,AR-ENT021-0004
+MEA,ar_open_items,issue_date,DATE_REGIONAL_FORMAT,253,25/07/2026,2026-07-25
+MEA,ar_open_items,issue_date,WHITESPACE_PADDING,15, 23/07/2026,2026-07-23
+MEA,ar_open_items,open_amount_local,CURRENCY_CODE_IN_AMOUNT,36,"TRY 12,491,463.3",12491463.3
+MEA,ar_open_items,open_amount_local,NUMBER_LOCALE_FORMAT,116,"3,166,048.26",3166048.26
+MEA,ar_open_items,open_amount_local,WHITESPACE_PADDING,7,13731564.03\t,13731564.03
+MEA,ar_open_items,open_amount_sek,NUMBER_LOCALE_FORMAT,113,"4,146,932.34",4146932.34
+MEA,ar_open_items,open_amount_sek,WHITESPACE_PADDING,13,\t4083094.04,4083094.04
+MEA,ar_open_items,payment_probability,WHITESPACE_PADDING,11,\t0.89,0.89
+MEA,ar_open_items,status,DOMAIN_CASE_VARIANT,18,oVERDUE,Overdue
+MEA,ar_open_items,status,WHITESPACE_PADDING,14,\xa0Open,Open
+MEA,audit_log,correlation_id,WHITESPACE_PADDING,1,CYCLE-20260918-MEA\xa0,CYCLE-20260918-MEA
+MEA,audit_log,event_id,WHITESPACE_PADDING,1,MEA-AUD-0003\t,MEA-AUD-0003
+MEA,audit_log,event_timestamp_utc,TIMESTAMP_REGIONAL_FORMAT,11,18/09/2026 05:56:00,2026-09-18T05:56:00
+MEA,audit_log,event_timestamp_utc,WHITESPACE_PADDING,1,\t18/09/2026 07:57:00,2026-09-18T07:57:00
+MEA,audit_log,geography,WHITESPACE_PADDING,1,MEA\t,MEA
+MEA,audit_log,human_override,DOMAIN_CASE_VARIANT,2,n,N
+MEA,audit_log,object_reference,WHITESPACE_PADDING,2,\tFEE-202609-021-2,FEE-202609-021-2
+MEA,audit_log,result,DOMAIN_CASE_VARIANT,1,success,SUCCESS
+MEA,bank_accounts,account_type,DOMAIN_CASE_VARIANT,1,LIQUIDITY,Liquidity
+MEA,bank_accounts,account_type,WHITESPACE_PADDING,2,Operating ,Operating
+MEA,bank_accounts,cash_pool_header,BOOLEAN_SYNONYM,2,0,N
+MEA,bank_accounts,cash_pool_header,DOMAIN_CASE_VARIANT,1,n,N
+MEA,bank_accounts,cash_pool_member,BOOLEAN_SYNONYM,4,NO,N
+MEA,bank_accounts,cash_pool_member,DOMAIN_CASE_VARIANT,1,n,N
+MEA,bank_accounts,cash_pool_member,WHITESPACE_PADDING,1,Y\xa0,Y
+MEA,bank_accounts,entity_id,ID_CASE_VARIANT,1,ent024,ENT024
+MEA,bank_accounts,minimum_buffer_local,CURRENCY_CODE_IN_AMOUNT,6,"TRY 4,717,006.94",4717006.94
+MEA,bank_accounts,minimum_buffer_local,NUMBER_LOCALE_FORMAT,12,"TRY 4,717,006.94",4717006.94
+MEA,bank_accounts,minimum_buffer_local,WHITESPACE_PADDING,2,"\t2,738,444.56",2738444.56
+MEA,bank_accounts,status,WHITESPACE_PADDING,1,  Active,Active
+MEA,bank_balances,*,EXACT_DUPLICATE_ROW,6,,
+MEA,bank_balances,account_id,ID_CASE_VARIANT,46,acc020-1,ACC020-1
+MEA,bank_balances,account_id,WHITESPACE_PADDING,70,  ACC020-1,ACC020-1
+MEA,bank_balances,available_balance_local,CURRENCY_CODE_IN_AMOUNT,141,TRY 166114175.73,166114175.73
+MEA,bank_balances,available_balance_local,NEGATIVE_IN_PARENTHESES,18,"(822,059.67)",-822059.67
+MEA,bank_balances,available_balance_local,NUMBER_LOCALE_FORMAT,627,"175,245,638.25",175245638.25
+MEA,bank_balances,available_balance_local,WHITESPACE_PADDING,68,"185,584,391.37\t",185584391.37
+MEA,bank_balances,balance_date,DATE_REGIONAL_FORMAT,1329,22/06/2026,2026-06-22
+MEA,bank_balances,balance_date,WHITESPACE_PADDING,78,02/07/2026\xa0,2026-07-02
+MEA,bank_balances,closing_balance_local,CURRENCY_CODE_IN_AMOUNT,166,"TRY 170,955,370.42",170955370.42
+MEA,bank_balances,closing_balance_local,NEGATIVE_IN_PARENTHESES,14,(876644.9),-876644.9
+MEA,bank_balances,closing_balance_local,NUMBER_LOCALE_FORMAT,610,"166,642,314.7",166642314.7
+MEA,bank_balances,closing_balance_local,WHITESPACE_PADDING,58," 195,797,860.33",195797860.33
+MEA,bank_balances,closing_balance_sek,NEGATIVE_IN_PARENTHESES,18,(516796.77),-516796.77
+MEA,bank_balances,closing_balance_sek,NUMBER_LOCALE_FORMAT,611,"53,283,944.96",53283944.96
+MEA,bank_balances,closing_balance_sek,WHITESPACE_PADDING,52,59122258.6\xa0,59122258.6
+MEA,bank_balances,currency,ID_CASE_VARIANT,53,try,TRY
+MEA,bank_balances,currency,WHITESPACE_PADDING,42,TRY  ,TRY
+MEA,bank_balances,entity_id,ID_CASE_VARIANT,47,ent020,ENT020
+MEA,bank_balances,entity_id,WHITESPACE_PADDING,66, ENT020,ENT020
+MEA,bank_balances,feed_status,DOMAIN_CASE_VARIANT,85,RECEIVED,Received
+MEA,bank_balances,feed_status,WHITESPACE_PADDING,60,Received\xa0,Received
+MEA,bank_balances,received_at_utc,NULL_TOKEN,2,N/A,
+MEA,bank_balances,received_at_utc,TIMESTAMP_REGIONAL_FORMAT,1328,22/06/2026 05:30:00,2026-06-22T05:30:00
+MEA,bank_balances,received_at_utc,WHITESPACE_PADDING,62,\xa031/08/2026 05:30:00,2026-08-31T05:30:00
+MEA,bank_fees,account_id,ID_CASE_VARIANT,3,acc022-1,ACC022-1
+MEA,bank_fees,account_id,WHITESPACE_PADDING,1,ACC024-1  ,ACC024-1
+MEA,bank_fees,bank_id,ID_CASE_VARIANT,3,bnk023,BNK023
+MEA,bank_fees,bank_id,WHITESPACE_PADDING,5,  BNK021,BNK021
+MEA,bank_fees,charged_fee,NUMBER_LOCALE_FORMAT,29,"576,413.87",576413.87
+MEA,bank_fees,charged_fee,SPREADSHEET_ERROR_VALUE,1,#REF!,518586.5
+MEA,bank_fees,charged_fee,WHITESPACE_PADDING,3,143316.25\t,143316.25
+MEA,bank_fees,contract_reference,WHITESPACE_PADDING,4,CONTRACT-BNK020-2026 ,CONTRACT-BNK020-2026
+MEA,bank_fees,currency,ID_CASE_VARIANT,2,sek,SEK
+MEA,bank_fees,currency,WHITESPACE_PADDING,2,  SEK,SEK
+MEA,bank_fees,entity_id,ID_CASE_VARIANT,1,ent021,ENT021
+MEA,bank_fees,entity_id,WHITESPACE_PADDING,2, ENT020,ENT020
+MEA,bank_fees,exception_flag,BOOLEAN_SYNONYM,6,0,N
+MEA,bank_fees,exception_flag,DOMAIN_CASE_VARIANT,4,n,N
+MEA,bank_fees,exception_flag,WHITESPACE_PADDING,5,N ,N
+MEA,bank_fees,expected_fee,NUMBER_LOCALE_FORMAT,39,"124,141.71",124141.71
+MEA,bank_fees,expected_fee,WHITESPACE_PADDING,3, 119338.89,119338.89
+MEA,bank_fees,fee_id,WHITESPACE_PADDING,1, FEE-202608-020-3,FEE-202608-020-3
+MEA,bank_fees,fee_type,DOMAIN_CASE_VARIANT,3,aCCOUNT MAINTENANCE,Account maintenance
+MEA,bank_fees,fee_type,WHITESPACE_PADDING,2,\tPayments,Payments
+MEA,bank_fees,period_end,DATE_REGIONAL_FORMAT,75,31/07/2026,2026-07-31
+MEA,bank_fees,period_end,WHITESPACE_PADDING,4, 31/07/2026,2026-07-31
+MEA,bank_fees,review_status,DOMAIN_CASE_VARIANT,4,cLEARED ,Cleared
+MEA,bank_fees,review_status,WHITESPACE_PADDING,1,cLEARED ,Cleared
+MEA,bank_fees,variance_pct,NEGATIVE_IN_PARENTHESES,16,(0.0354),-0.0354
+MEA,bank_fees,variance_pct,WHITESPACE_PADDING,6,\t0.0361,0.0361
+MEA,bank_transactions,*,EXACT_DUPLICATE_ROW,6,,
+MEA,bank_transactions,account_id,ID_CASE_VARIANT,47,acc020-1,ACC020-1
+MEA,bank_transactions,account_id,ORPHAN_ACCOUNT_REFERENCE,1,ACC999-9,ACC021-2
+MEA,bank_transactions,account_id,WHITESPACE_PADDING,48, ACC020-1,ACC020-1
+MEA,bank_transactions,amount_local,CURRENCY_CODE_IN_AMOUNT,125,TRY 11582820.52,11582820.52
+MEA,bank_transactions,amount_local,NUMBER_LOCALE_FORMAT,463,"13,596,530.94",13596530.94
+MEA,bank_transactions,amount_local,WHITESPACE_PADDING,51,10809210.02 ,10809210.02
+MEA,bank_transactions,amount_sek,NUMBER_LOCALE_FORMAT,504,"1,481,557.9",1481557.9
+MEA,bank_transactions,amount_sek,WHITESPACE_PADDING,53,697597.62  ,697597.62
+MEA,bank_transactions,booking_date,DATE_REGIONAL_FORMAT,1035,17/08/2026,2026-08-17
+MEA,bank_transactions,booking_date,WHITESPACE_PADDING,44,  24/08/2026,2026-08-24
+MEA,bank_transactions,counterparty,EMBEDDED_LINE_BREAK,15,External\nCounterparty 077,External Counterparty 077
+MEA,bank_transactions,counterparty,WHITESPACE_PADDING,57,External Counterparty 064\t,External Counterparty 064
+MEA,bank_transactions,currency,ID_CASE_VARIANT,36,try,TRY
+MEA,bank_transactions,currency,WHITESPACE_PADDING,52,\tTRY,TRY
+MEA,bank_transactions,direction,DOMAIN_CASE_VARIANT,70,CREDIT,Credit
+MEA,bank_transactions,direction,WHITESPACE_PADDING,42,Credit\xa0,Credit
+MEA,bank_transactions,entity_id,ID_CASE_VARIANT,33,ent020,ENT020
+MEA,bank_transactions,entity_id,ORPHAN_ENTITY_REFERENCE,1,ENT999,ENT056
+MEA,bank_transactions,entity_id,WHITESPACE_PADDING,44,\xa0ENT020,ENT020
+MEA,bank_transactions,reconciliation_status,DOMAIN_CASE_VARIANT,87,mATCHED,Matched
+MEA,bank_transactions,reconciliation_status,WHITESPACE_PADDING,45,Matched  ,Matched
+MEA,bank_transactions,reference,WHITESPACE_PADDING,49,BTX-ACC020-1-20260831-C ,BTX-ACC020-1-20260831-C
+MEA,bank_transactions,transaction_code,DOMAIN_CASE_VARIANT,29,cust-receipt,CUST-RECEIPT
+MEA,bank_transactions,transaction_code,WHITESPACE_PADDING,35,CUST-RECEIPT ,CUST-RECEIPT
+MEA,bank_transactions,transaction_id,ID_CASE_VARIANT,33,btx-acc020-1-20260831-d,BTX-ACC020-1-20260831-D
+MEA,bank_transactions,transaction_id,MISSING_BUSINESS_KEY,1,,BTX-ACC024-1-20260916-D
+MEA,bank_transactions,transaction_id,WHITESPACE_PADDING,43,  BTX-ACC020-1-20260828-C,BTX-ACC020-1-20260828-C
+MEA,bank_transactions,value_date,DATE_REGIONAL_FORMAT,1005,17/08/2026,2026-08-17
+MEA,bank_transactions,value_date,WHITESPACE_PADDING,67,\xa021/08/2026,2026-08-21
+MEA,banks,api_connectivity,DOMAIN_CASE_VARIANT,2,HOST-TO-HOST,Host-to-host
+MEA,banks,api_connectivity,WHITESPACE_PADDING,1,SWIFT\t,SWIFT
+MEA,banks,bank_id,ID_CASE_VARIANT,1,bnk004,BNK004
+MEA,banks,bank_id,WHITESPACE_PADDING,1,  BNK022,BNK022
+MEA,banks,bank_name,WHITESPACE_PADDING,1,\xa0Britannia Corporate Bank,Britannia Corporate Bank
+MEA,banks,counterparty_limit_sek_m,NUMBER_LOCALE_FORMAT,15,"2,500",2500
+MEA,banks,counterparty_limit_sek_m,WHITESPACE_PADDING,2,1800 ,1800
+MEA,banks,country,WHITESPACE_PADDING,2,South Africa  ,South Africa
+MEA,banks,relationship_tier,WHITESPACE_PADDING,2,\t2,2
+MEA,banks,swift_bic,WHITESPACE_PADDING,1,SYNTXA03 ,SYNTXA03
+MEA,banks,synthetic_flag,BOOLEAN_SYNONYM,4,yes,Y
+MEA,banks,synthetic_flag,WHITESPACE_PADDING,1,  Y,Y
+MEA,cash_forecasts,*,EXACT_DUPLICATE_ROW,21,,
+MEA,cash_forecasts,actual_amount_local,CURRENCY_CODE_IN_AMOUNT,134,"TRY 120,295,523.82",120295523.82
+MEA,cash_forecasts,actual_amount_local,NEGATIVE_IN_PARENTHESES,2999,"(66,330,096.57)",-66330096.57
+MEA,cash_forecasts,actual_amount_local,NULL_TOKEN,488,N/A,
+MEA,cash_forecasts,actual_amount_local,NUMBER_LOCALE_FORMAT,2491,"(66,330,096.57)",-66330096.57
+MEA,cash_forecasts,actual_amount_local,WHITESPACE_PADDING,266,-13103427.35 ,-13103427.35
+MEA,cash_forecasts,category,DOMAIN_CASE_VARIANT,397,CUSTOMER RECEIPTS,Customer receipts
+MEA,cash_forecasts,category,WHITESPACE_PADDING,286,Payroll ,Payroll
+MEA,cash_forecasts,confidence,SPREADSHEET_ERROR_VALUE,1,#VALUE!,0.55
+MEA,cash_forecasts,confidence,WHITESPACE_PADDING,300,  0.55,0.55
+MEA,cash_forecasts,currency,ID_CASE_VARIANT,214,try,TRY
+MEA,cash_forecasts,currency,WHITESPACE_PADDING,313,TRY\t,TRY
+MEA,cash_forecasts,entity_id,ID_CASE_VARIANT,235,ent020,ENT020
+MEA,cash_forecasts,entity_id,WHITESPACE_PADDING,276,  ENT020,ENT020
+MEA,cash_forecasts,forecast_amount_local,CURRENCY_CODE_IN_AMOUNT,136,"TRY 151,589,265.25",151589265.25
+MEA,cash_forecasts,forecast_amount_local,NEGATIVE_IN_PARENTHESES,3369,(103624717.76),-103624717.76
+MEA,cash_forecasts,forecast_amount_local,NUMBER_LOCALE_FORMAT,2802,"35,725,810.13",35725810.13
+MEA,cash_forecasts,forecast_amount_local,WHITESPACE_PADDING,291,\xa0(97178449.38),-97178449.38
+MEA,cash_forecasts,forecast_id,ID_CASE_VARIANT,224,fc-ent020-20240916-1-l,FC-ENT020-20240916-1-L
+MEA,cash_forecasts,forecast_id,WHITESPACE_PADDING,268,FC-ENT020-20241118-1-L  ,FC-ENT020-20241118-1-L
+MEA,cash_forecasts,forecast_origin_date,DATE_REGIONAL_FORMAT,6018,09/09/2024,2024-09-09
+MEA,cash_forecasts,forecast_origin_date,WHITESPACE_PADDING,283,  30/09/2024,2024-09-30
+MEA,cash_forecasts,generated_at_utc,TIMESTAMP_REGIONAL_FORMAT,5979,18/09/2026 06:15:00,2026-09-18T06:15:00
+MEA,cash_forecasts,generated_at_utc,WHITESPACE_PADDING,307,18/09/2026 06:15:00\t,2026-09-18T06:15:00
+MEA,cash_forecasts,horizon_week,WHITESPACE_PADDING,229,1\xa0,1
+MEA,cash_forecasts,model_version,DOMAIN_CASE_VARIANT,397,LEGACY SPREADSHEET,Legacy spreadsheet
+MEA,cash_forecasts,model_version,WHITESPACE_PADDING,281,Legacy spreadsheet  ,Legacy spreadsheet
+MEA,cash_forecasts,source_mix,DOMAIN_CASE_VARIANT,436,SPREADSHEET UPLOAD,Spreadsheet upload
+MEA,cash_forecasts,source_mix,WHITESPACE_PADDING,280,Spreadsheet upload  ,Spreadsheet upload
+MEA,cash_forecasts,week_start,DATE_REGIONAL_FORMAT,5970,16/09/2024,2024-09-16
+MEA,cash_forecasts,week_start,WHITESPACE_PADDING,263,\xa023/09/2024,2024-09-23
+MEA,covenants,covenant_id,WHITESPACE_PADDING,1,COV-011  ,COV-011
+MEA,covenants,evidence_reference,WHITESPACE_PADDING,1,CALC-COV-008\t,CALC-COV-008
+MEA,covenants,facility_id,WHITESPACE_PADDING,1,  FAC-003,FAC-003
+MEA,covenants,headroom_pct,WHITESPACE_PADDING,1,  0.5542,0.5542
+MEA,covenants,measurement_date,DATE_REGIONAL_FORMAT,4,18/09/2026,2026-09-18
+MEA,covenants,next_test_date,DATE_REGIONAL_FORMAT,4,30/09/2026,2026-09-30
+MEA,covenants,status,DOMAIN_CASE_VARIANT,1,compliant,Compliant
+MEA,covenants,status,WHITESPACE_PADDING,1,Compliant ,Compliant
+MEA,covenants,threshold_direction,WHITESPACE_PADDING,1,Minimum\xa0,Minimum
+MEA,demo_scenarios,agent,WHITESPACE_PADDING,2,Intercompany Funding Agent  ,Intercompany Funding Agent
+MEA,demo_scenarios,scenario,EMBEDDED_LINE_BREAK,1,Funding\napproval gate,Funding approval gate
+MEA,demo_scenarios,scenario_id,ID_CASE_VARIANT,1,mea-scn-08,MEA-SCN-08
+MEA,demo_scenarios,source_table,DOMAIN_CASE_VARIANT,1,AP_OPEN_ITEMS,ap_open_items
+MEA,emir_reports,contract_type,DOMAIN_CASE_VARIANT,2,fORWARD,Forward
+MEA,emir_reports,contract_type,WHITESPACE_PADDING,1,  Forward,Forward
+MEA,emir_reports,effective_date,DATE_REGIONAL_FORMAT,14,18/09/2026,2026-09-18
+MEA,emir_reports,event_type,WHITESPACE_PADDING,1,\tTRAD,TRAD
+MEA,emir_reports,execution_timestamp_utc,TIMESTAMP_REGIONAL_FORMAT,15,18/09/2026 09:27:00,2026-09-18T09:27:00
+MEA,emir_reports,maturity_date,DATE_REGIONAL_FORMAT,14,22/11/2026,2026-11-22
+MEA,emir_reports,notional_amount,NUMBER_LOCALE_FORMAT,5,"68,502,548.31",68502548.31
+MEA,emir_reports,notional_amount,WHITESPACE_PADDING,1,\t83647577.31,83647577.31
+MEA,emir_reports,notional_currency,WHITESPACE_PADDING,1,\xa0SEK,SEK
+MEA,emir_reports,other_counterparty_id,ID_CASE_VARIANT,2,bnk016,BNK016
+MEA,emir_reports,report_status,DOMAIN_CASE_VARIANT,2,READY,Ready
+MEA,emir_reports,reporting_counterparty_lei,DOMAIN_CASE_VARIANT,1,529900synthetic000001,529900SYNTHETIC000001
+MEA,emir_reports,trade_id,ID_CASE_VARIANT,1,trd-00057,TRD-00057
+MEA,emir_reports,trade_id,WHITESPACE_PADDING,2,  TRD-00022,TRD-00022
+MEA,emir_reports,uti,WHITESPACE_PADDING,1,529900SYNTHETIC2026091800000023  ,529900SYNTHETIC2026091800000023
+MEA,emir_reports,validation_status,DOMAIN_CASE_VARIANT,1,passed,Passed
+MEA,emir_reports,valuation_amount_sek,NEGATIVE_IN_PARENTHESES,5,(307895.34),-307895.34
+MEA,emir_reports,valuation_amount_sek,NUMBER_LOCALE_FORMAT,3,"261,065.45",261065.45
+MEA,entities,active,WHITESPACE_PADDING,2,  Y,Y
+MEA,entities,annual_revenue_sek_m,NUMBER_LOCALE_FORMAT,4,"3,008.3",3008.3
+MEA,entities,cash_pool_member,BOOLEAN_SYNONYM,1,1,Y
+MEA,entities,country,WHITESPACE_PADDING,1, South Africa,South Africa
+MEA,entities,entity_id,WHITESPACE_PADDING,1,ENT056  ,ENT056
+MEA,entities,erp_system,DOMAIN_CASE_VARIANT,1,dYNAMICS 365 fINANCE,Dynamics 365 Finance
+MEA,entities,erp_system,WHITESPACE_PADDING,1,  Oracle ERP,Oracle ERP
+MEA,entities,legal_name,WHITESPACE_PADDING,1,Valeron Türkiye Ankara Ltd\t,Valeron Türkiye Ankara Ltd
+MEA,entities,risk_tier,DOMAIN_CASE_VARIANT,1,lOW,Low
+MEA,entities,risk_tier,WHITESPACE_PADDING,1,Low ,Low
+MEA,funding_proposals,amount,NUMBER_LOCALE_FORMAT,5,"66,016,430.48",66016430.48
+MEA,funding_proposals,approval_required,BOOLEAN_SYNONYM,3,x,Y
+MEA,funding_proposals,approval_required,DOMAIN_CASE_VARIANT,1,n,N
+MEA,funding_proposals,borrower_entity_id,WHITESPACE_PADDING,1,ENT056\xa0,ENT056
+MEA,funding_proposals,currency,ID_CASE_VARIANT,1,sek,SEK
+MEA,funding_proposals,interest_rate_pct,WHITESPACE_PADDING,1,0.0343  ,0.0343
+MEA,funding_proposals,proposal_date,DATE_REGIONAL_FORMAT,10,18/09/2026,2026-09-18
+MEA,funding_proposals,proposal_id,ID_CASE_VARIANT,2,fund-0017,FUND-0017
+MEA,funding_proposals,status,WHITESPACE_PADDING,1,\xa0Pending approval,Pending approval
+MEA,funding_proposals,tenor_days,WHITESPACE_PADDING,1,60\xa0,60
+MEA,fx_exposures,confidence,WHITESPACE_PADDING,1,  0.79,0.79
+MEA,fx_exposures,currency,ID_CASE_VARIANT,1,myr,MYR
+MEA,fx_exposures,currency,WHITESPACE_PADDING,2,\tMYR,MYR
+MEA,fx_exposures,direction,DOMAIN_CASE_VARIANT,1,rECEIVABLE,Receivable
+MEA,fx_exposures,entity_id,WHITESPACE_PADDING,1,ENT056\t,ENT056
+MEA,fx_exposures,existing_hedge_sek,NUMBER_LOCALE_FORMAT,15,"4,152,099.78",4152099.78
+MEA,fx_exposures,existing_hedge_sek,WHITESPACE_PADDING,2,\t24896460.45,24896460.45
+MEA,fx_exposures,gross_amount_local,CURRENCY_CODE_IN_AMOUNT,7,TRY 485696326.44,485696326.44
+MEA,fx_exposures,gross_amount_local,NUMBER_LOCALE_FORMAT,11,"4,605,235.09",4605235.09
+MEA,fx_exposures,gross_amount_local,WHITESPACE_PADDING,1,\xa032509523.64,32509523.64
+MEA,fx_exposures,gross_amount_sek,NUMBER_LOCALE_FORMAT,16,"146,680,290.59",146680290.59
+MEA,fx_exposures,gross_amount_sek,WHITESPACE_PADDING,3,"\xa047,341,816.75",47341816.75
+MEA,fx_exposures,maturity_date,DATE_REGIONAL_FORMAT,29,16/10/2026,2026-10-16
+MEA,fx_exposures,source_reference,WHITESPACE_PADDING,1,SRC-48280\t,SRC-48280
+MEA,fx_exposures,source_type,WHITESPACE_PADDING,4,Forecast  ,Forecast
+MEA,fx_rates,base_currency,ID_CASE_VARIANT,38,huf,HUF
+MEA,fx_rates,base_currency,WHITESPACE_PADDING,46,SAR ,SAR
+MEA,fx_rates,quality_status,DOMAIN_CASE_VARIANT,65,vALIDATED,Validated
+MEA,fx_rates,quality_status,WHITESPACE_PADDING,48,Validated  ,Validated
+MEA,fx_rates,quote_currency,ID_CASE_VARIANT,35,sek,SEK
+MEA,fx_rates,quote_currency,WHITESPACE_PADDING,40,SEK  ,SEK
+MEA,fx_rates,rate_date,DATE_REGIONAL_FORMAT,921,22/06/2026,2026-06-22
+MEA,fx_rates,rate_date,WHITESPACE_PADDING,47,  24/06/2026,2026-06-24
+MEA,fx_rates,rate_to_sek,WHITESPACE_PADDING,39,  0.449997,0.449997
+MEA,fx_rates,source,DOMAIN_CASE_VARIANT,69,SYNTHETIC MARKET DATA FEED,Synthetic market data feed
+MEA,fx_rates,source,WHITESPACE_PADDING,40,  Synthetic market data feed,Synthetic market data feed
+MEA,fx_trades,agreed_rate,WHITESPACE_PADDING,1,0.000413\t,0.000413
+MEA,fx_trades,buy_currency,ID_CASE_VARIANT,1,sek,SEK
+MEA,fx_trades,buy_currency,WHITESPACE_PADDING,1,\tSEK,SEK
+MEA,fx_trades,instrument,WHITESPACE_PADDING,2, FX Forward,FX Forward
+MEA,fx_trades,notional_sek,NUMBER_LOCALE_FORMAT,7,"29,841,747.51",29841747.51
+MEA,fx_trades,proposal_id,WHITESPACE_PADDING,2,  HEDGE-0080,HEDGE-0080
+MEA,fx_trades,sell_currency,ID_CASE_VARIANT,1,vnd,VND
+MEA,fx_trades,sell_currency,WHITESPACE_PADDING,1, SEK,SEK
+MEA,fx_trades,trade_id,WHITESPACE_PADDING,4,TRD-00020\t,TRD-00020
+MEA,fx_trades,trade_status,WHITESPACE_PADDING,1,  Confirmed,Confirmed
+MEA,fx_trades,trade_timestamp_utc,TIMESTAMP_REGIONAL_FORMAT,15,18/09/2026 09:27:00,2026-09-18T09:27:00
+MEA,fx_trades,value_date,DATE_REGIONAL_FORMAT,16,22/11/2026,2026-11-22
+MEA,fx_trades,value_date,WHITESPACE_PADDING,1, 29/09/2026,2026-09-29
+MEA,guarantees,amount,NUMBER_LOCALE_FORMAT,5,"60,916,864.33",60916864.33
+MEA,guarantees,beneficiary,WHITESPACE_PADDING,2, Project Customer 035,Project Customer 035
+MEA,guarantees,expiry_date,DATE_REGIONAL_FORMAT,11,28/09/2026,2026-09-28
+MEA,guarantees,guarantee_id,ID_CASE_VARIANT,1,gua-0012,GUA-0012
+MEA,guarantees,guarantee_type,DOMAIN_CASE_VARIANT,2,performance,Performance
+MEA,guarantees,guarantee_type,WHITESPACE_PADDING,1,Performance\t,Performance
+MEA,guarantees,issue_date,DATE_REGIONAL_FORMAT,12,11/07/2025,2025-07-11
+MEA,guarantees,issue_date,WHITESPACE_PADDING,1,19/01/2026\xa0,2026-01-19
+MEA,guarantees,issuing_bank_id,WHITESPACE_PADDING,1,BNK003\t,BNK003
+MEA,guarantees,status,DOMAIN_CASE_VARIANT,1,active,Active
+MEA,hedge_proposals,approval_required,BOOLEAN_SYNONYM,3,NO,N
+MEA,hedge_proposals,buy_currency,WHITESPACE_PADDING,1,SEK\t,SEK
+MEA,hedge_proposals,instrument,DOMAIN_CASE_VARIANT,1,FX FORWARD,FX Forward
+MEA,hedge_proposals,instrument,WHITESPACE_PADDING,1, FX Forward,FX Forward
+MEA,hedge_proposals,notional_sek,NUMBER_LOCALE_FORMAT,10,"50,284,982.84",50284982.84
+MEA,hedge_proposals,notional_sek,WHITESPACE_PADDING,3,"\xa068,502,548.31",68502548.31
+MEA,hedge_proposals,policy_id,WHITESPACE_PADDING,1,\tPOL-FX-003,POL-FX-003
+MEA,hedge_proposals,proposal_date,DATE_REGIONAL_FORMAT,18,18/09/2026,2026-09-18
+MEA,hedge_proposals,proposal_id,WHITESPACE_PADDING,2,\tHEDGE-0060,HEDGE-0060
+MEA,hedge_proposals,sell_currency,ID_CASE_VARIANT,2,zar,ZAR
+MEA,hedge_proposals,sell_currency,WHITESPACE_PADDING,3,MYR  ,MYR
+MEA,hedge_proposals,status,DOMAIN_CASE_VARIANT,3,executed,Executed
+MEA,hedge_proposals,target_hedge_ratio,WHITESPACE_PADDING,2,\xa00.7624,0.7624
+MEA,hedge_proposals,value_date,DATE_REGIONAL_FORMAT,17,22/11/2026,2026-11-22
+MEA,hedge_proposals,value_date,WHITESPACE_PADDING,1,13/12/2026 ,2026-12-13
+MEA,treasury_policy,approval_role,DOMAIN_CASE_VARIANT,1,GROUP TREASURER,Group Treasurer
+MEA,treasury_policy,approval_role,WHITESPACE_PADDING,1,\xa0CFO,CFO
+MEA,treasury_policy,effective_from,DATE_REGIONAL_FORMAT,5,01/01/2026,2026-01-01
+MEA,treasury_policy,effective_from,WHITESPACE_PADDING,1,01/01/2026  ,2026-01-01
+MEA,treasury_policy,rule_name,WHITESPACE_PADDING,1,\tMinimum hedge ratio,Minimum hedge ratio
+MEA,treasury_policy,unit,WHITESPACE_PADDING,2,\tSEK,SEK

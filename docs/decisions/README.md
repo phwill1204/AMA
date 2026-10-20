@@ -7,8 +7,16 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0001](0001-agents-propose-deterministic-services-execute.md) | Agents propose; deterministic services validate, approve and execute | Accepted |
 | [0002](0002-fabric-medallion-with-reconciliation-gate.md) | Fabric medallion with a reconciliation gate before Gold | Accepted |
 | [0003](0003-fabric-workspace-layout.md) | One workspace per medallion layer for the PoV | Accepted (revisit) |
-
-Template:
+| [0004](0004-zone-redundancy-and-optional-dr-region.md) | Zone-redundant by default; standby DR region optional | Superseded by 0012 |
+| [0005](0005-regulatory-controls-by-design.md) | Regulatory controls by design: agent guardrails plus deterministic checks; accounting evidence stays in Sweden | Accepted |
+| [0006](0006-per-agent-model-selection.md) | Per-agent model selection: production models in the PoV (gpt-6-sol, gpt-5.4-mini, mistral-document-ai-2512), promotion gates, usage and cost estimate, pay-as-you-go billing | Accepted |
+| [0007](0007-treasurer-portal-front-end.md) | Treasurer portal is a custom front end on Container Apps calling a separate Control API; Power BI embedded for analytics; Rayfin/Fabric Apps deferred until GA | Accepted (revisit at Fabric Apps GA) |
+| [0008](0008-foundry-agent-network-injection.md) | Foundry Agent Service Standard setup with network injection into a dedicated subnet; own Cosmos DB, Storage and AI Search; client-side tools fallback by parameter | Accepted |
+| [0010](0010-pov-cost-optimisation.md) | Developer APIM, optional Foundry state services and 30-day interactive telemetry for the PoV | Accepted for PoV |
+| [0009](0009-keyless-workflow-router.md) | Keyless workflow router on Container Apps replaces Logic Apps Standard for execution-lane orchestration (tenant blocks shared-key storage) | Accepted |
+| [0010](0010-real-time-intelligence-hot-path.md) | Two-speed data platform: Fabric Real-Time Intelligence (Eventstream, Eventhouse, Activator) hot path for intraday balances, FX quotes and freshness; batch medallion stays authoritative | Accepted (production only; not in PoV) |
+| [0011](0011-fabric-batch-ml-cash-forecast.md) | Fabric Spark ML batch scoring, recursive 13-week backtesting, monthly retraining and no online endpoint for cash forecasting | Accepted |
+| [0012](0012-production-zone-resilience-and-backups.md) | Production zone-resilience, SQL backup and reconstruction baseline | Accepted |
 
 ```markdown
 # NNNN. Title

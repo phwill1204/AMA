@@ -74,13 +74,13 @@ These decisions shape the whole architecture, rather than a single component.
 
 | Option | Assessment |
 |---|---|
-| **Code for policy and execution (Container Apps); Logic Apps for durable workflow and connectors** (chosen) | Policy logic is unit-testable, versioned and reviewable. Logic Apps provides approvals, timers and connectors quickly. |
+| **Code for policy, workflow and execution in independently identified Container Apps** (chosen) | Policy logic and state transitions are unit-testable, versioned and reviewable. Service Bus provides durable hand-offs and scheduled re-checks; Azure SQL remains the authoritative state machine. |
 | Low-code everywhere (Logic Apps or Power Automate holds policy rules) | Faster initially. Rejected because limit arithmetic, hedge ratios and concurrent reservations are hard to test exhaustively in a designer and hard to evidence to model-risk and audit. |
-| Code everywhere (no Logic Apps) | Maximum control. Rejected for the PoV and initial production because approvals, timeouts and connectors would all be custom. Durable Functions is retained as the documented fallback (see section 5.2). |
+| Logic Apps Standard for orchestration | Initially selected for approvals, timers and visual run history. Retired because the tenant enforces `allowSharedKeyAccess=false` on storage accounts and the runtime could not start without shared-key host storage. |
 
 ### 2.5 Security posture versus cost and complexity
 
-The production design uses private endpoints, Azure Firewall Premium, two API Management Premium gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
+The production design uses private endpoints, Azure Firewall Premium, two zone-redundant API Management Standard v2 gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
 
 ### 2.6 Resilience versus regional limitations
 
@@ -151,9 +151,13 @@ Sweden Central meets the residency requirement and supports all the services use
 | Event Hubs for all feeds | Built for streaming telemetry. Most treasury sources are files or snapshot APIs. Can be added for specific real-time bank feeds. |
 | Direct bank connectivity from Fabric | Bank channels require certificates, deterministic egress IPs and audited access. These belong in the integration plane, behind Azure Firewall and APIM, not in an analytics tool. |
 
-### 3.4 Forecasting: Fabric Data Science with MLflow
+### 3.4 Forecasting: Fabric Data Science batch ML
 
-**Chosen:** a hierarchical ensemble (known flows, time series, gradient boosting, fallback models) trained in Fabric notebooks and tracked with MLflow. Forecasts are produced in batch and written to Gold. The agent explains the forecast; it does not produce it.
+**Chosen for the PoV:** one global Spark ML gradient-boosted model trained in a Fabric notebook, saved as a versioned
+Gold Lakehouse artifact and registered in a governed Delta table. It uses time-safe lags, rolling levels, annual
+seasonality, location and cash-flow category, and is assessed with a recursive 13-week holdout. Daily batch scoring
+reuses the model; retraining is monthly. A hierarchical ensemble remains the production evolution after challengers
+demonstrate measurable incremental value. The agent explains the forecast; it does not produce it. See ADR 0011.
 
 **Why it fits R3:** a +30-point accuracy claim must be reproducible. Classical and gradient-boosted models on structured cash-flow history are explainable, can be backtested without data leakage and can pass model-risk review. A large language model is not a numerical forecaster and cannot be validated in the same way.
 
@@ -246,28 +250,29 @@ Sweden Central meets the residency requirement and supports all the services use
 |---|---|---|
 | **Azure Kubernetes Service** | Full control over networking, scheduling and service mesh. Discounted because five to ten services do not justify the cluster operations, upgrades and security hardening. | If the group already runs a hardened AKS platform, or needs features Container Apps does not offer. |
 | **App Service** | Simple and mature. Less suitable for event-driven workers that scale on queue depth, and each app needs a plan. | For the approval portal alone, it would be acceptable. |
-| **Azure Functions** | Good for small event handlers. The policy engine is a cohesive, versioned service with its own tests; containers make its dependencies and versioning explicit. | Functions remain the fallback for durable workflow (section 5.2). |
+| **Azure Functions** | Good for small event handlers. The policy engine and workflow router are cohesive, versioned services with their own tests; containers make dependencies and versioning explicit. | If a future workflow needs native Durable Functions replay and timers beyond the current Service Bus pattern. |
 | **Logic Apps for all business logic** | See section 2.4: limit arithmetic is better expressed and tested in code. | Not recommended. |
 
-### 5.2 Durable workflow: Logic Apps Standard
+### 5.2 Durable workflow: Container Apps workflow router
 
-**Chosen:** Logic Apps Standard (WS1 for the PoV; zone-redundant WS2 with at least two instances in production) for the treasury cycle, approvals, timeouts, expiry and reconciliation workflows.
+**Chosen:** a stateless workflow-router service on Container Apps. Service Bus Premium holds durable hand-offs and scheduled re-checks; Azure SQL owns proposal, approval, validation and execution state.
 
-**Why it fits:** durable long-running state (approvals can wait hours), built-in connectors (Teams, Outlook, SFTP, SAP), clear run history for operations, and VNet integration.
+**Why it fits:** it works with keyless private infrastructure, keeps transitions explicit and testable, and uses the same managed-identity, deployment and observability model as the rest of the deterministic control plane. Deterministic `MessageId`s and Service Bus duplicate detection make redelivery idempotent.
 
 **Trade-offs accepted:**
 
-- Run history can contain payloads; it must be governed and must not be treated as the audit record. SQL is the ledger.
-- Logic Apps Standard requires host storage. Running it with private endpoints and shared-key access disabled must be validated (open decision 14).
+- There is no low-code visual designer or built-in visual run history. Application Insights supplies operational traces, while SQL and immutable Storage remain the audit evidence.
+- Connectors and approval UX are explicit services rather than built-in workflow actions.
 
 **Alternatives discounted:**
 
 | Alternative | Why discounted |
 |---|---|
-| **Durable Functions** | Code-first, very testable and fully private. Discounted as the default because approval UX, timers and connectors would be hand-built. Retained as the documented fallback if the Logic Apps storage validation fails. |
+| **Logic Apps Standard** | Its host storage could not start under the tenant requirement `allowSharedKeyAccess=false`; retaining it would require weakening a security control. |
+| **Durable Functions** | Code-first and testable, but adds another runtime while the current three-lane router only needs queue hand-offs, scheduled enqueue and idempotent consumers. |
 | **Power Automate** | Citizen-developer tool with environment-level governance outside the Azure landing zone. Not suitable for a financial execution path. |
-| **Agent-owned orchestration (the Supervisor agent drives the cycle)** | Violates ADR 0001. A probabilistic component would own state transitions. The Supervisor coordinates and escalates; Logic Apps owns the state machine. |
-| **Dapr workflow in Container Apps** | Code-first and portable. A valid future option, but less mature operational tooling than Logic Apps or Durable Functions today. |
+| **Agent-owned orchestration (the Supervisor agent drives the cycle)** | Violates ADR 0001. A probabilistic component would own state transitions. The Supervisor coordinates and escalates; SQL and the workflow router own the state machine. |
+| **Dapr workflow in Container Apps** | Code-first and portable. Valid if workflow complexity grows, but unnecessary for the current explicit queue transitions. |
 
 ### 5.3 Messaging: Service Bus Premium
 
@@ -340,7 +345,7 @@ Sweden Central meets the residency requirement and supports all the services use
 | Application Gateway only | Layer 7 load balancing and WAF, but no API products, policies, subscriptions or token validation per operation. |
 | Azure Front Door | Global edge routing. Not needed for private, regional, server-to-server traffic. |
 
-**SKU trade-off:** Standard v2 is used for the PoV (fast provisioning and lower cost). Production specifies Premium for VNet injection, multiple zone-redundant units and multi-region deployment. Premium v2 should be evaluated if it offers the required isolation and zone features in Sweden Central at lower cost (open decision 9).
+**SKU trade-off:** Developer is used for the PoV because it preserves the separate gateway policies and network paths at low standing cost, but it has no production SLA or zone support. Production uses Standard v2 with zone redundancy and two units per gateway. Premium classic is discounted unless native APIM multi-region deployment becomes a requirement; the accepted design can redeploy the Git/IaC-managed gateways in the recovery region.
 
 ### 6.2 Execution safety pattern
 
@@ -369,7 +374,7 @@ Instead of relying on a single service to be exactly-once, the design combines s
 
 | Decision | Trade-off |
 |---|---|
-| Zone-redundant SKUs for SQL, Service Bus, APIM, Container Apps, Logic Apps and Storage in production | Higher cost; necessary for 99.9% within the region. |
+| Zone-resilient production baseline in [ADR 0012](decisions/0012-production-zone-resilience-and-backups.md): Business Critical SQL, Standard v2 APIM with two units, three minimum Container Apps replicas, three AI Search replicas and resilient storage | Higher standing cost, but removes avoidable zone-level single points of failure. Detailed pricing is in the [zone-resilience assessment](production-zone-resilience-assessment.md). |
 | Approved EU recovery region with SQL failover group and Service Bus geo-secondary | Data leaves Sweden for another EU region, which requires approval (open decision 4). |
 | Fabric recovered by tested rebuild and reload, not native failover | Accepts the Sweden Central BCDR limitation (GAP-09); RTO for analytics is not claimed until tested. |
 | AI Search rebuilt from the governed source in a second service | Search is never authoritative, so loss is recoverable. |
@@ -393,7 +398,7 @@ The PoV proves the design with synthetic data and simulated endpoints. These dif
 | AI Search | S1, one replica | S1, three replicas | Read-write SLA needs three replicas; the PoV does not claim an SLA. |
 | Container Apps | Consumption | Zone-redundant workload profiles | Scale to zero for cost. |
 | SQL | General Purpose serverless | Business Critical, zone redundant, failover group | Auto-pause for cost; production needs the HA and RPO. |
-| APIM | 2 × Standard v2 | 2 × Premium (or Premium v2 if validated) | Two gateways are kept even in the PoV to prove the trust separation. |
+| APIM | 2 × Developer | 2 × Standard v2, two units each, zone redundancy enabled | Two gateways preserve the trust separation; Developer has no zone support. |
 | Firewall | Basic | Premium | No real bank egress in the PoV. |
 | Container Registry | Basic | Premium | Private endpoints are not needed for the PoV supply chain. |
 | Execution endpoints | Simulated TMS, bank, SWIFT, RFQ and trade repository | Real, through the execution gateway | Safety boundary: the PoV must never touch a real financial institution. |
@@ -418,7 +423,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 | R1 Many sources, one model | Fabric Data Factory, OneLake Silver canonical model, Purview | One platform; regional exceptions handled separately |
 | R2 Same-day liquidity | Micro-batch pipelines, reconciliation gate, Direct Lake | A failed reconciliation delays rather than publishes |
 | R3 +30-point forecast | Fabric Data Science, MLflow, frozen baseline | No separate Azure ML initially |
-| R4 Idle cash | Funding agent, policy engine, SQL reservations, Logic Apps, execution gateway | More components than an agent-only design |
+| R4 Idle cash | Funding agent, policy engine, SQL reservations, workflow router, execution gateway | More components than an agent-only design |
 | R5 Hedging cost | FX agent, deterministic RFQ service, quote evidence, Gold hedge coverage | Agents cannot select or alter dealer quotes |
 | R6 Execute within policy | ADR 0001, policy engine, Service Bus, idempotent adapters | Autonomy limited by policy, not confidence |
 | R7 Treasurer approval | Portal, Entra PIM and MFA, version-bound approvals, dual approval above a second threshold | Custom portal instead of Teams-only approvals |
@@ -438,8 +443,8 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 | Model-risk management requires independent MLOps or online forecast serving | Add Azure Machine Learning |
 | Banks provide real-time payment events and intraday decisions need them | Add Event Hubs or Fabric Real-Time Intelligence |
 | Signed country assessment restricts export | Create a regional landing zone (DEC-04); possibly Azure operated by 21Vianet for China |
-| Logic Apps Standard cannot run with shared-key access disabled | Switch durable workflow to Durable Functions |
-| APIM Premium v2 meets isolation and zone requirements in Sweden Central | Replace Premium classic gateways |
+| Workflow complexity grows beyond explicit queue transitions and scheduled enqueue | Reconsider Dapr Workflow or Durable Functions |
+| Regional API gateway RTO requires Azure-native automatic multi-region failover | Reconsider Premium classic or an active-active pair of Standard v2 instances behind Front Door |
 | Production token volume is stable and high | Provisioned throughput for agents |
 | Bank mandates require dedicated HSM-backed keys | Managed HSM and a separate execution Key Vault |
 | Cross-workspace Spark overhead on the capacity | Consolidate to one schema-enabled lakehouse per environment (ADR 0003) |

@@ -19,6 +19,9 @@ Thumbs.db
 *.pem
 .azure/*/.env
 
+# Daily Bronze batches generated for end-to-end tests (scripts/land_daily_batch.py)
+data/daily_batches/
+
 # Build output
 dist/
 build/

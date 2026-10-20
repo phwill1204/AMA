@@ -3,7 +3,7 @@
 Creates or updates, idempotently:
   * four workspaces bound to an existing Fabric capacity,
   * Bronze / Silver / Gold / Governance lakehouses and the Gold warehouse,
-  * the four medallion notebooks and four data pipelines,
+  * the medallion notebooks (including cash-forecast ML) and four data pipelines,
   * empty landing/reference folders in OneLake.
 
 It never uploads data, runs a notebook or pipeline, or creates a schedule.
@@ -28,6 +28,9 @@ import time
 
 import requests
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from treasury_cleansing import notebook_payload  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FABRIC_DIR = ROOT / "fabric"
 DICTIONARY = ROOT / "data" / "synthetic_treasury" / "Europe" / "csv" / "data_dictionary.csv"
@@ -51,6 +54,7 @@ WAREHOUSE = ("gold", "wh_treasury_gold", "T-SQL serving layer (treasury.* views)
 NOTEBOOKS = {
     "nb_bronze_ingest": "bronze",
     "nb_silver_transform": "silver",
+    "nb_cash_forecast_ml": "gold",
     "nb_gold_products": "gold",
     "nb_governance_reconciliation": "governance",
 }
@@ -87,10 +91,16 @@ class Fabric:
         self.session.headers["Authorization"] = f"Bearer {az_token('https://api.fabric.microsoft.com')}"
         self.storage_token = az_token("https://storage.azure.com")
 
+    def _refresh_fabric_token(self) -> None:
+        self.session.headers["Authorization"] = f"Bearer {az_token('https://api.fabric.microsoft.com')}"
+
     def request(self, method: str, path: str, body: dict | None = None, ok=(200, 201, 202)) -> requests.Response:
         url = path if path.startswith("http") else f"{API}{path}"
         for attempt in range(8):
             resp = self.session.request(method, url, json=body, timeout=120)
+            if resp.status_code == 401 and "TokenExpired" in resp.text:
+                self._refresh_fabric_token()
+                continue
             if resp.status_code == 429 or resp.status_code >= 500:
                 time.sleep(int(resp.headers.get("Retry-After", 5 * (attempt + 1))))
                 continue
@@ -285,9 +295,16 @@ def main() -> None:
         sys.exit(f"Capacity {capacity['displayName']} is {capacity.get('state')}; resume it before deploying.")
     print(f"Capacity: {capacity['displayName']} ({capacity['sku']}, {capacity['region']})")
 
-    manifest: dict = {"capacity": {"id": capacity["id"], "name": capacity["displayName"], "sku": capacity["sku"],
-                                   "region": capacity["region"]},
-                      "workspaces": {}, "lakehouses": {}, "warehouses": {}, "notebooks": {}, "pipelines": {}}
+    manifest: dict = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    manifest.update({
+        "capacity": {"id": capacity["id"], "name": capacity["displayName"], "sku": capacity["sku"],
+                     "region": capacity["region"]},
+        "workspaces": {},
+        "lakehouses": {},
+        "warehouses": {},
+        "notebooks": {},
+        "pipelines": {},
+    })
 
     print("\nWorkspaces")
     ws = {}
@@ -314,6 +331,7 @@ def main() -> None:
         "__TABLES_JSON__": json.dumps(sorted(schema)),
         "__SCHEMA_JSON__": json.dumps(schema),
         "__KEYS_JSON__": json.dumps(BUSINESS_KEYS),
+        "__RULES_JSON__": json.dumps(notebook_payload({t: [tuple(f) for f in fs] for t, fs in schema.items()})),
         **{f"__{layer.upper()}_WORKSPACE_ID__": ws[layer]["id"] for layer in ws},
         **{f"__{layer.upper()}_LAKEHOUSE_ID__": lh[layer]["id"] for layer in lh},
     }
@@ -333,6 +351,7 @@ def main() -> None:
     values.update({
         "__NB_BRONZE_INGEST_ID__": nb_ids["nb_bronze_ingest"],
         "__NB_SILVER_TRANSFORM_ID__": nb_ids["nb_silver_transform"],
+        "__NB_CASH_FORECAST_ML_ID__": nb_ids["nb_cash_forecast_ml"],
         "__NB_GOLD_PRODUCTS_ID__": nb_ids["nb_gold_products"],
         "__NB_GOVERNANCE_RECON_ID__": nb_ids["nb_governance_reconciliation"],
     })

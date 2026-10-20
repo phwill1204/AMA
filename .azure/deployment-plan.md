@@ -11,7 +11,7 @@ In-limit Funding (<= SEK 50m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) 
 **Deployment proof (2026-10-20):**
 
 - Gold refresh (`scripts/refresh_gold.py --resume --redeploy --views`, run `391fd697-da91-4cc8-9a71-db6ade392368`) published `treasury.treasury_policy` (9 rows, 17 views).
-- Image `treasury-services:4c01824` (ACR run `dtn`) is live on all nine apps via `infra/apps.bicep`. The SQL migrator job re-ran and applied `GRANT SELECT, INSERT ON treasury.approvals TO treasury_policy_engine`. The first rollout failed on a missing `asdict` import and then on that missing grant; both were fixed and re-tested.
+- Image `treasury-services:aaaa05c` (ACR run `dtp`; earlier iterations 4c01824 and d032bee) is live on all nine apps via `infra/apps.bicep`. The SQL migrator job re-ran and applied `GRANT SELECT, INSERT ON treasury.approvals TO treasury_policy_engine`. The first rollout failed on a missing `asdict` import and then on that missing grant; both were fixed and re-tested.
 - Manual step, not in IaC: `id-treasury-policy-engine-pov-swc` (objectId `983091e1-37e4-446f-a6f1-ff51ef6ace13`) was given **Viewer** on the Fabric `Treasury-Gold-PoV` workspace through the Fabric roleAssignments API.
 - In-limit test: Hedge EUR 2,000,000 (SEK 22.5m) became `Approved` by `SVC-DELEGATED-AUTHORITY`, passed validation including `PX-AUTH-01` ("within delegated authority (SEK 100,000,000)") and reached `Executed`.
 - Above-limit test: Hedge EUR 10,000,000 (SEK 112.5m) stayed `PendingApproval` ("exceeds the delegated limit SEK 100,000,000; the Treasurer approves").

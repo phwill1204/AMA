@@ -386,7 +386,18 @@ async function api(path, options = {}) {
     headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", ...(options.headers || {}) },
   });
   const text = await response.text();
-  const body = text ? JSON.parse(text) : null;
+  let body = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = {
+        detail: response.status >= 500
+          ? "The service is temporarily unavailable. Please try again shortly."
+          : text,
+      };
+    }
+  }
   if (!response.ok) throw new Error(body?.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : `HTTP ${response.status}`);
   return body;
 }

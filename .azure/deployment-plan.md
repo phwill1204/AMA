@@ -1,8 +1,27 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — Advanced Analytics portal page deployed and verified 2026-10-20
+> **Status:** Approved — agent rate-limit handling approved 2026-10-20; validation pending
 
 Generated: 2026-09-30
+
+## 0. Agent rate-limit error handling (2026-10-20)
+
+### Confirmed scope
+
+- Convert Azure OpenAI `429 rate_limit_exceeded` failures into a clear JSON response telling the user to retry after one minute.
+- Make the Control API safely handle non-JSON downstream failures instead of raising a second JSON-decoding exception.
+- Make the portal display a safe service-unavailable message when an upstream response is not JSON.
+- Preserve agent tools, model selection, proposals, approvals, execution, networking, identities and RBAC.
+
+### Deployment plan
+
+1. Run the treasury service tests, Python compilation and portal JavaScript syntax check.
+2. Build and validate `infra/apps.bicep` with a new immutable service image tag.
+3. Build the current `src` tree through the trusted ACR task.
+4. Deploy the existing application template without infrastructure changes.
+5. Verify all Container Apps are healthy and rate-limit failures produce JSON rather than an unhandled server error.
+
+---
 
 ## 0. Advanced Analytics portal page (2026-10-20)
 
@@ -701,6 +720,11 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 2. Bicep build/lint, subscription validation and what-if
   - [x] 3. Azure Policy and static RBAC review
   - [x] 4. Record validation evidence
+- [ ] Agent rate-limit handling validation, 2026-10-20
+  - [ ] 1. Treasury service tests, Python compilation and JavaScript syntax check
+  - [ ] 2. Bicep build/lint, subscription validation and what-if
+  - [ ] 3. Azure Policy and static RBAC review
+  - [ ] 4. Record validation evidence
 
 ### Phase 4: Deployment
 

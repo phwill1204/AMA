@@ -18,6 +18,7 @@ from functools import lru_cache
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException
+from openai import RateLimitError
 from pydantic import BaseModel, Field
 
 from . import bus, proposals, telemetry
@@ -353,6 +354,13 @@ def run(name: str, body: RunRequest, caller: Caller = Depends(control_api_only))
             "usage": state.usage.as_dict(spec.model),
             "aiGenerated": True,
         }
+    except RateLimitError:
+        status = "rate_limited"
+        raise HTTPException(
+            status_code=429,
+            detail="AI capacity is temporarily busy. Please wait one minute and try again.",
+            headers={"Retry-After": "60"},
+        )
     finally:
         event = {
             "runId": state.run_id,

@@ -181,7 +181,19 @@ def run_agent(name: str, body: RunRequest = Body(default_factory=RunRequest),
     except httpx.HTTPError as error:
         raise HTTPException(status_code=502, detail=f"Agent runner unreachable: {error.__class__.__name__}")
     if response.status_code >= 400:
-        raise HTTPException(status_code=response.status_code, detail=response.json().get("detail", response.text))
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        if not detail:
+            detail = (
+                "The agent service is temporarily unavailable. Please try again shortly."
+                if response.status_code >= 500
+                else response.text.strip() or f"Agent runner returned HTTP {response.status_code}."
+            )
+        status_code = 502 if response.status_code >= 500 else response.status_code
+        raise HTTPException(status_code=status_code, detail=detail)
     return response.json()
 
 

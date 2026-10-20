@@ -11,11 +11,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import httpx
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "services"))
 os.environ.setdefault("TREASURY_ASSETS", str(ROOT / "src"))
 os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 
+from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from treasury_services import agent_cost, agent_runner, catalog, control_api, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
@@ -309,6 +312,33 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertEqual(event["status"], "completed")
         self.assertEqual(event["estimatedCostUsd"], result["usage"]["estimatedCostUsd"])
 
+    def test_run_returns_clear_rate_limit_error(self):
+        class TemporaryRateLimit(Exception):
+            pass
+
+        responses = mock.Mock()
+        responses.create.side_effect = TemporaryRateLimit()
+        project = mock.Mock()
+        project.get_openai_client.return_value = mock.Mock(responses=responses)
+        caller = Caller("control-api", "app", frozenset(), "Control API", True)
+
+        with (
+            mock.patch.object(agent_runner, "ensure_agent", return_value="9"),
+            mock.patch.object(agent_runner, "project_client", return_value=project),
+            mock.patch.object(agent_runner, "RateLimitError", TemporaryRateLimit),
+            mock.patch.object(agent_runner.telemetry, "record_agent_request") as record,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                agent_runner.run(
+                    "cash-forecast",
+                    agent_runner.RunRequest(task="Review the forecast.", requestedBy="USR-0123456789"),
+                    caller,
+                )
+
+        self.assertEqual(raised.exception.status_code, 429)
+        self.assertIn("temporarily busy", raised.exception.detail)
+        self.assertEqual(record.call_args.args[0]["status"], "rate_limited")
+
 
 class PolicyEngineTests(unittest.TestCase):
     def test_process_uses_catalogue_scope_not_message_claims(self):
@@ -388,6 +418,24 @@ class ControlApiTests(unittest.TestCase):
                 mock.patch.object(control_api.ledger, "get_proposal", return_value=stored):
             response = client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"})
         self.assertEqual(response.status_code, 409)
+
+    def test_agent_runner_plain_text_failure_is_safe_json(self):
+        caller = as_caller(VIEWER)
+        cfg = mock.Mock(agent_runner_url="https://runner", api_scope="api://runner/.default")
+        token = mock.Mock(token="token")
+        downstream = httpx.Response(500, text="Internal Server Error")
+        with (
+            mock.patch.object(control_api, "settings", return_value=cfg),
+            mock.patch.object(control_api, "credential", return_value=mock.Mock(get_token=mock.Mock(return_value=token))),
+            mock.patch.object(control_api.httpx, "post", return_value=downstream),
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
+        self.assertEqual(raised.exception.status_code, 502)
+        self.assertEqual(
+            raised.exception.detail,
+            "The agent service is temporarily unavailable. Please try again shortly.",
+        )
 
 
 class AuthTests(unittest.TestCase):

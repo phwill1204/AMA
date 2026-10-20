@@ -208,12 +208,12 @@ const agentTitle = (name) => AGENTS[name]?.title || name;
 const TITLES = {
   cockpit: "Liquidity Cockpit", approvals: "Approvals", agents: "Agent Console", governance: "Governance & Audit",
   "cash-forecast": "Cash Forecast", intercompany: "Intercompany Funding", fx: "FX Hedging",
-  "covenants-fees": "Covenants & Fees", regulatory: "Regulatory Reporting",
+  "covenants-fees": "Covenants & Fees", regulatory: "Regulatory Reporting", analytics: "Advanced Analytics",
 };
 
 // ---------- guided walkthrough ----------
 
-const TOUR_KEY = "valeron-treasury-guided-tour-v3";
+const TOUR_KEY = "valeron-treasury-guided-tour-v4";
 const TOUR_STEPS = [
   {
     route: "cockpit", selector: "#nav-cockpit", title: "Liquidity Cockpit · your daily starting point",
@@ -242,6 +242,10 @@ const TOUR_STEPS = [
   {
     route: "regulatory", selector: "#nav-regulatory", title: "Regulatory Reporting · manage EMIR completeness",
     copy: "Use this page to reconcile Valeron trades with bank or trade-repository reports and prioritise validation failures or T+1 overdue items. Submission state is derived from execution date, report status and validation result; the oldest unresolved issues appear first. The agent can identify inconsistencies and draft a self-report from confirmed records, but a named person must verify identifiers, economics and validation messages before filing. The agent never submits directly to a regulator.",
+  },
+  {
+    route: "analytics", selector: "#nav-analytics", title: "Advanced Analytics · explore the governed data",
+    copy: "Use the embedded Power BI control tower for deeper filtering, drill-down, historical analysis and export. It uses the governed reporting semantic model but remains read-only: proposals, approvals and execution stay in the operational portal.",
   },
   {
     route: "agents", selector: "#nav-agents", title: "Agent Console · ask a specialist treasury question",
@@ -632,7 +636,15 @@ const pages = {
         ${kpi("Covenants", `${cov.rows.length - covBreach.length - covWarn.length}/${cov.rows.length} compliant`, `${covBreach.length} breach · ${covWarn.length} early warning`, covBreach.length ? "bad" : covWarn.length ? "warn" : "")}
         ${kpi("EMIR T+1", pct(emirSub.length / (emir.rows.length || 1), 0), `${emirOver.length} overdue · ${emirPend.length} pending validation`, emirOver.length ? "bad" : "")}
       </div>
-      ${config.powerBiReportUrl ? card("Control tower report <span class=\"muted\">(Power BI, user-owns-data)</span>", `<iframe class="report" title="Treasury control tower" src="${esc(config.powerBiReportUrl)}" allowfullscreen></iframe>`) : ""}`;
+      `;
+  },
+
+  async analytics(main) {
+    const report = config.powerBiReportUrl
+      ? `<iframe class="report" title="Treasury advanced analytics" src="${esc(config.powerBiReportUrl)}" allowfullscreen></iframe>`
+      : `<div class="note warn"><b>Advanced Analytics is not configured.</b> Set the Power BI report ID for this environment.</div>`;
+    main.innerHTML = `${topbar("Advanced Analytics", "Explore governed treasury data with deeper filtering, drill-down and export.", `<span class="pill">Power BI · read-only</span>`)}
+      ${card("Treasury control tower", report, `<span class="muted">Operational decisions, approvals and execution remain in the portal.</span>`, "spaced")}`;
   },
 
   async approvals(main) {

@@ -430,6 +430,7 @@ class PortalTests(unittest.TestCase):
             ("fx", "nav-fx"),
             ("covenants-fees", "nav-covenants-fees"),
             ("regulatory", "nav-regulatory"),
+            ("analytics", "nav-analytics"),
             ("agents", "nav-agents"),
             ("governance", "nav-governance"),
         )
@@ -437,8 +438,8 @@ class PortalTests(unittest.TestCase):
         for route, nav_id in navigation:
             self.assertIn(f'id="{nav_id}"', page)
             self.assertIn(f'route: "{route}", selector: "#{nav_id}"', tour)
-        self.assertEqual(tour.count("route: "), 9)
-        self.assertIn('TOUR_KEY = "valeron-treasury-guided-tour-v3"', script)
+        self.assertEqual(tour.count("route: "), 10)
+        self.assertIn('TOUR_KEY = "valeron-treasury-guided-tour-v4"', script)
         self.assertNotIn("data-tour-agent=", tour)
 
     def test_portal_uses_entity_names_instead_of_internal_ids(self):

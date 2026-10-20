@@ -1,8 +1,27 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — shared-browser egress range deployed and verified 2026-10-19
+> **Status:** Deployed — Advanced Analytics portal page deployed and verified 2026-10-20
 
 Generated: 2026-09-30
+
+## 0. Advanced Analytics portal page (2026-10-20)
+
+### Confirmed scope
+
+- Remove the embedded Power BI control-tower report from the Liquidity Cockpit.
+- Add a dedicated **Advanced Analytics** page directly below Regulatory Reporting in the portal navigation.
+- Keep Power BI read-only and clearly separate from proposals, approvals and execution.
+- Preserve the existing report, reporting workspace, semantic model, portal authentication and API boundaries.
+
+### Deployment plan
+
+1. Run the portal tests and JavaScript syntax check.
+2. Build and validate `infra/apps.bicep` with a new immutable service image tag.
+3. Build the current `src` tree through the existing trusted ACR task.
+4. Deploy the application template without changing networking, identities, RBAC or data services.
+5. Verify the live navigation order, dedicated report route, authentication boundary and Container App health.
+
+---
 
 ## 0. Temporary shared-browser egress range (2026-10-19)
 
@@ -677,6 +696,11 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 2. Confirm `20.236.10.0`–`20.236.11.255` is added with no resource creation or deletion
   - [x] 3. Azure Policy and static RBAC review
   - [x] 4. Record validation evidence
+- [x] Advanced Analytics portal validation, 2026-10-20
+  - [x] 1. Portal tests and JavaScript syntax check
+  - [x] 2. Bicep build/lint, subscription validation and what-if
+  - [x] 3. Azure Policy and static RBAC review
+  - [x] 4. Record validation evidence
 
 ### Phase 4: Deployment
 
@@ -697,6 +721,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command | Result | Timestamp |
 |-------|---------|--------|-----------|
+| Advanced Analytics portal | `python -m unittest tests.test_services.PortalTests -q`; `node --check src\services\treasury_services\portal\app.js`; `az bicep lint/build`; `az deployment sub validate/what-if` with `imageTag=0d31025` | Pass: 5 portal tests, JavaScript syntax, Bicep lint/build and subscription validation; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-20 10:02 BST |
+| Advanced Analytics policy/RBAC review | `az policy state summarize`; `git diff 0d31025^ 0d31025 -- infra` | Pass: no reported non-compliant policies/resources and no infrastructure or RBAC change | 2026-10-20 10:02 BST |
 | Shared-browser egress range | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` with `apimAllowedClientIpRanges=[{from:'20.236.10.0',to:'20.236.11.255'}]` | Pass: validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:57 BST |
 | Shared-browser range policy/RBAC review | `az policy state summarize`; review `infra/apps.bicep` range-only policy change | Pass: no reported non-compliant policies/resources and no RBAC change | 2026-10-19 17:57 BST |
 | Shared-browser egress allow-list | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` with `20.236.11.42` appended to the live parameters | Pass: validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:35 BST |
@@ -761,6 +787,8 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Advanced Analytics portal image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=0d31025 -c src` | Succeeded as ACR task run `dtg`; image `treasury-services:0d31025` | 2026-10-20 10:05 BST |
+| Advanced Analytics portal deployment | `az deployment sub create --name treasury-apps-advanced-analytics-20261020 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `252c67af-6a59-46fb-b3fa-112c337ddeb3`. The live navigation places Advanced Analytics directly below Regulatory Reporting; Power BI is absent from the Liquidity Cockpit and present only on the dedicated route. All nine Container Apps run image `0d31025` and remain healthy; unauthenticated `/treasury` remains `401`. | 2026-10-20 10:12 BST |
 | Shared-browser egress range deployment | `az deployment sub create --name treasury-apps-portal-egress-range-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `bf661eee-1f5f-4423-9a0c-d983e15bc9c3`. The live portal policy contains `20.236.10.0`–`20.236.11.255`; the shared browser loaded the HTML, styles, application JavaScript and MSAL and reached the Entra sign-in screen without the previous `403`/`msal is not defined` failure. `/treasury` remains `401` without a token and all nine Container Apps remain Running/Succeeded. | 2026-10-19 18:02 BST |
 | Portal allow-list reapplication | `az deployment sub create --name treasury-apps-portal-allowlist-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `ce29ed0f-b9f9-4ab2-8600-52e209e12c42`. The live `/portal` policy contains the private `10.0.0.0/8` range and exactly the five approved public addresses, including `5.80.211.152`. | 2026-10-19 17:19 BST |
 | Portal allow-list post-deployment verification | ARM policy reads; unauthenticated `GET /treasury`; `az apim list`; `az containerapp list`; live `AcrPull` role query | Pass: `/treasury` remains `401`; the Agent and Execution gateways remain Developer tier in External/Internal VNet modes; all nine Container Apps are Running/Succeeded; the agent identity retains `AcrPull`. This runner receives the expected `403` for `/portal` because its egress IP is not in the approved list; browser verification must originate from `5.80.211.152`. | 2026-10-19 17:19 BST |

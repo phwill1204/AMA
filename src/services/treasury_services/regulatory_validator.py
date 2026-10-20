@@ -13,7 +13,7 @@ import logging
 
 from fastapi import FastAPI
 
-from . import bus, evidence, execution, gold, ledger, telemetry
+from . import bus, delegated_authority, evidence, execution, gold, ledger, telemetry
 from .config import settings
 from .worker import Consumer, Poison
 
@@ -80,7 +80,7 @@ def process(body: str, properties: dict | None, message_id: str) -> str:
     outcome = execution.pre_execution_checks(
         message, proposal, evidence.sha256_of(message.get("evidenceUri", "")), snapshot,
         require_distinct_approver=cfg.require_distinct_approver, now=now,
-        max_data_age_hours=cfg.max_data_age_hours)
+        max_data_age_hours=cfg.max_data_age_hours, delegated_limits_sek=delegated_authority.limits_sek())
     instruction_hash = execution.instruction_sha256(outcome.instruction) if outcome.instruction else None
     record = {
         "recordType": "PreExecutionValidation", "proposalId": proposal_id, "stage": STAGE,

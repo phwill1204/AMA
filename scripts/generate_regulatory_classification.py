@@ -291,7 +291,7 @@ def build_tables() -> dict[str, list[dict]]:
         ("CTL-11", "IFRS 9 designation", "Hedge relationship documented at inception with effectiveness evidence", "Hedge-accounted trades", "Hedge accounting register"),
         ("CTL-12", "Swedish archive", "Accounting records remain readable, retrievable and reproducible for authorities", "Swedish accounting records", "Immutable archive + export procedure"),
         ("CTL-13", "Agent data boundary", "Prompt, grounding, state, telemetry and abuse-monitoring locations are approved", "AI services", "Foundry deployment policy"),
-        ("CTL-14", "Human approval", "External trades and policy exceptions cannot execute without threshold approval", "L3 agent actions", "Policy engine + approval service"),
+        ("CTL-14", "Human approval", "In-limit funding/hedges are auto-approved by delegated authority; external trades above thresholds and policy exceptions need the Treasurer", "L3 agent actions", "Policy engine (DA-LIMIT-01) + approval service"),
         ("CTL-15", "Country legal gate", "No production export from flagged countries before signed assessment", "High/Very High countries", "Deployment gate in CI/CD"),
     ]
     control_rows = [

@@ -7,7 +7,7 @@
 
 The six treasury agents do different kinds of work. Some reason over money and policy: FX hedging and intercompany funding. Some do high-volume, structured comparison: forecast review, EMIR reconciliation and supervision. One reads long, scanned bank and loan documents: covenants and fees.
 
-All agents only **propose**. Every number that matters is recalculated by the deterministic policy engine (`src/control-plane/policy/regulatory-checks.json`, [ADR 0005](0005-regulatory-controls-by-design.md)). So a model's job is to explain, compare, extract and cite accurately. It is never trusted to calculate or approve.
+All agents only **propose**. Every number that matters is recalculated by the deterministic policy engine (`src/control-plane/policy/regulatory-checks.json`, [ADR 0005](0005-regulatory-controls-by-design.md)). So a model's job is to explain, compare, extract and cite accurately. It is never trusted to calculate or approve; delegated approval is a deterministic rule, not a model decision.
 
 The PoV must look and behave like production, so evaluation results, latency and cost it produces carry over directly. It therefore runs the same models as production rather than a cheaper stand-in.
 

@@ -1,0 +1,111 @@
+"""Delegated authority: deterministic auto-approval of Funding and Hedge proposals that sit inside policy limits.
+
+The brief asks agents to propose *and execute* within policy limits while the Treasurer approves external trades above
+thresholds. The agent never decides: this module applies the written limits (POL-FUND-001, POL-FUND-002, POL-FX-003)
+to a proposal that has already passed every policy rule, records the decision in the same WORM evidence and ledger as a
+human approval, and hands it to the same pre-execution validator. Anything outside the limits, or any doubt (missing FX
+rate, Gold unavailable), stays PendingApproval for the Treasurer.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+
+from . import bus, evidence, ledger, policy
+from .config import settings
+
+log = logging.getLogger("treasury.delegated_authority")
+
+SYSTEM_APPROVER = "SVC-DELEGATED-AUTHORITY"
+RULE_ID = "DA-LIMIT-01"
+ELIGIBLE_TYPES = ("Funding", "Hedge")
+
+
+def limits_sek() -> dict[str, float]:
+    cfg = settings()
+    return {"Funding": cfg.auto_approve_funding_limit_sek, "Hedge": cfg.auto_approve_hedge_limit_sek}
+
+
+def is_delegated(approver: str | None) -> bool:
+    return approver == SYSTEM_APPROVER
+
+
+def notional_sek(payload: dict, fx_to_sek: dict[str, float]) -> float | None:
+    amounts = payload.get("amounts") or []
+    if len(amounts) != 1 or not amounts[0].get("amount"):
+        return None
+    currency, amount = amounts[0].get("currency"), abs(float(amounts[0]["amount"]))
+    if currency == "SEK":
+        return amount
+    rate = fx_to_sek.get(currency)
+    return None if not rate else amount * float(rate)
+
+
+def assess(kind: str, payload: dict, evaluation: policy.Evaluation, fx_to_sek: dict[str, float],
+           limits: dict[str, float] | None = None, enabled: bool | None = None) -> tuple[bool, str]:
+    """Return (eligible, reason). Eligible only when every deterministic rule passed and the notional is in limit."""
+    if enabled is None:
+        enabled = settings().auto_approve_enabled
+    if not enabled:
+        return False, "Delegated authority is switched off; the Treasurer approves."
+    if kind not in ELIGIBLE_TYPES:
+        return False, f"{kind} proposals are not executable and are never auto-approved."
+    if payload.get("abstained"):
+        return False, "Agent abstained."
+    if evaluation.status != "PendingApproval" or any(d.outcome != policy.PASS for d in evaluation.decisions):
+        return False, "A policy rule did not pass outright."
+    limit = (limits or limits_sek()).get(kind)
+    value = notional_sek(payload, fx_to_sek)
+    if limit is None or value is None:
+        return False, "Notional in SEK could not be established; the Treasurer approves."
+    if value > limit:
+        return False, f"Notional SEK {value:,.0f} exceeds the delegated limit SEK {limit:,.0f}; the Treasurer approves."
+    return True, f"Notional SEK {value:,.0f} is within the delegated limit SEK {limit:,.0f}."
+
+
+def _fx_to_sek() -> dict[str, float] | None:
+    from . import gold
+    try:
+        rows = gold.query("fx_rate_latest", {}, 200)["rows"]
+    except Exception as error:  # fail safe: no reference data means no delegated authority
+        log.warning("Delegated authority skipped, Gold unavailable: %s", error.__class__.__name__)
+        return None
+    return {r["currency"]: float(r["rate_to_sek"]) for r in rows if r.get("rate_to_sek")}
+
+
+def apply(proposal_id: str, kind: str, payload: dict, evaluation: policy.Evaluation) -> bool:
+    """Auto-approve if eligible: evidence record, ledger approval and approval message, same path as a person."""
+    if kind not in ELIGIBLE_TYPES or not settings().auto_approve_enabled or evaluation.status != "PendingApproval":
+        return False
+    rates = _fx_to_sek()
+    if rates is None:
+        return False
+    eligible, reason = assess(kind, payload, evaluation, rates)
+    if not eligible:
+        log.info("Proposal %s stays with the Treasurer: %s", proposal_id, reason)
+        return False
+    cfg = settings()
+    decided_at = dt.datetime.now(dt.timezone.utc)
+    record = {
+        "recordType": "TreasuryDecision", "approvalType": "DelegatedAuthority", "proposalId": proposal_id,
+        "decision": "Approved", "comment": f"{RULE_ID}: {reason}", "approverPseudonym": SYSTEM_APPROVER,
+        "approverRoles": ["DelegatedAuthority"], "decidedAtUtc": decided_at.isoformat(),
+        "policyVersion": cfg.policy_version, "delegatedLimitsSek": limits_sek(),
+        "policyDecisions": [asdict(d) for d in evaluation.decisions], "proposal": payload, "aiGenerated": True,
+    }
+    path = f"{decided_at:%Y/%m/%d}/{proposal_id}/approved-{decided_at:%H%M%S%f}.json"
+    stored = evidence.write(evidence.DECISION_RECORDS, path, record)
+    try:
+        ledger.record_approval(proposal_id, "Approved", SYSTEM_APPROVER, f"{RULE_ID}: {reason}", stored["uri"])
+    except ledger.LedgerConflict:
+        return False
+    bus.send(
+        bus.APPROVAL_REQUESTS,
+        {"proposalId": proposal_id, "proposalType": kind, "evidenceUri": stored["uri"],
+         "evidenceSha256": stored["sha256"], "approverPseudonym": SYSTEM_APPROVER,
+         "approvedAtUtc": decided_at.isoformat()},
+        message_id=f"{proposal_id}-approved", subject=kind,
+    )
+    log.info("Proposal %s auto-approved under delegated authority", proposal_id)
+    return True

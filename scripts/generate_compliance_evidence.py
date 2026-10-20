@@ -682,8 +682,8 @@ def _retention():
 
 AGENTS = [
     ("Cash Forecast Agent", "Explain forecasts, confidence and anomalies; publish highly-probable evidence", "L4 analysis", "gpt-5.4-mini"),
-    ("Intercompany Funding Agent", "Propose intercompany loans and sweeps with transfer-pricing evidence", "L3 within policy", "gpt-6-sol"),
-    ("FX Hedging Agent", "Propose exposure-linked hedges with draft IFRS 9 designation and EMIR classification", "L3 under threshold", "gpt-6-sol"),
+    ("Intercompany Funding Agent", "Propose intercompany loans and sweeps with transfer-pricing evidence", "L3 auto-approved within limits", "gpt-6-sol"),
+    ("FX Hedging Agent", "Propose exposure-linked hedges with draft IFRS 9 designation and EMIR classification", "L3 auto-approved within limits", "gpt-6-sol"),
     ("Covenant & Fee Monitoring Agent", "Explain covenant, fee and guarantee exceptions; route potential inside information", "L4 alerts", "mistral-document-ai-2512 + gpt-5.4-mini"),
     ("Regulatory Reporting Agent", "Reconcile bank EMIR reports, draft self-reports, evidence confirmations and disputes", "L4 drafts", "gpt-5.4-mini"),
     ("Treasury Supervisor Agent", "Coordinate the cycle and escalate exceptions", "No execution", "gpt-5.4-mini"),

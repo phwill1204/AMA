@@ -19,7 +19,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from treasury_services import agent_cost, agent_runner, catalog, control_api, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
+from treasury_services import agent_cost, agent_runner, catalog, control_api, delegated_authority, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
 from treasury_services import proposals as contract  # noqa: E402
 from treasury_services.auth import AGENT, APPROVER, VIEWER, Caller, authenticate, caller_from_claims  # noqa: E402
 
@@ -383,6 +383,47 @@ class PolicyEngineTests(unittest.TestCase):
         evaluation = record.call_args.args[1]
         self.assertEqual(evaluation.status, "PolicyRejected")
         self.assertIn("PE-SCOPE-01", outcomes(evaluation))
+
+
+class DelegatedAuthorityTests(unittest.TestCase):
+    def evaluation(self, status="PendingApproval", outcome=policy.PASS):
+        return policy.Evaluation(status, [policy.Decision("PE-X", outcome, "ok")])
+
+    def payload(self, amount, currency="SEK"):
+        return {"amounts": [{"currency": currency, "amount": amount}]}
+
+    def assess(self, kind, payload, evaluation=None, rates=None, enabled=True):
+        return delegated_authority.assess(kind, payload, evaluation or self.evaluation(), rates or {"EUR": 11.0},
+                                          {"Funding": 50e6, "Hedge": 100e6}, enabled)
+
+    def test_in_limit_funding_and_hedge_are_eligible(self):
+        self.assertTrue(self.assess("Funding", self.payload(50_000_000))[0])
+        self.assertTrue(self.assess("Hedge", self.payload(100_000_000))[0])
+
+    def test_above_limit_goes_to_treasurer(self):
+        self.assertFalse(self.assess("Funding", self.payload(50_000_001))[0])
+        self.assertFalse(self.assess("Hedge", self.payload(10_000_000, "EUR"))[0])  # SEK 110m
+
+    def test_foreign_currency_converted_and_unknown_currency_fails_safe(self):
+        self.assertTrue(self.assess("Funding", self.payload(4_000_000, "EUR"))[0])  # SEK 44m
+        self.assertFalse(self.assess("Funding", self.payload(1, "JPY"))[0])
+
+    def test_non_pass_non_executable_abstained_or_disabled_stay_human(self):
+        self.assertFalse(self.assess("Funding", self.payload(1), self.evaluation("Routed", policy.ROUTE))[0])
+        self.assertFalse(self.assess("Funding", self.payload(1), self.evaluation("Blocked", policy.BLOCK))[0])
+        self.assertFalse(self.assess("Covenant", self.payload(1))[0])
+        self.assertFalse(self.assess("Funding", {**self.payload(1), "abstained": True})[0])
+        self.assertFalse(self.assess("Funding", self.payload(1), enabled=False)[0])
+
+    def test_process_auto_approves_when_applied(self):
+        message = proposal("Funding")
+        props = {"agentName": "intercompany-funding", "goldAsOfDate": AS_OF, "tablesRead": "liquidity_position_entity",
+                 "runId": "r1", "requestedBy": "USR-0123456789"}
+        with mock.patch.object(policy_engine.ledger, "record_evaluation", return_value=True), \
+                mock.patch.object(policy_engine.delegated_authority, "apply", return_value=True) as apply:
+            _, status = policy_engine.process(__import__("json").dumps(message), props, "m1")
+        apply.assert_called_once()
+        self.assertEqual(status, "Approved")
 
 
 def as_caller(*roles: str, app: bool = False) -> Caller:

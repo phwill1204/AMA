@@ -46,6 +46,12 @@ class Settings:
     )
     # Four-eyes: the person who asked the agent to run may not approve its proposal. Production: true.
     require_distinct_approver: bool = field(default_factory=lambda: _flag("REQUIRE_DISTINCT_APPROVER", True))
+    # Delegated authority (POL-FUND-001 / POL-FX-003): in-limit Funding and Hedge proposals are auto-approved.
+    auto_approve_enabled: bool = field(default_factory=lambda: _flag("AUTO_APPROVE_ENABLED", True))
+    auto_approve_funding_limit_sek: float = field(
+        default_factory=lambda: float(os.getenv("AUTO_APPROVE_FUNDING_LIMIT_SEK", "50000000")))
+    auto_approve_hedge_limit_sek: float = field(
+        default_factory=lambda: float(os.getenv("AUTO_APPROVE_HEDGE_LIMIT_SEK", "100000000")))
     max_data_age_hours: int = field(default_factory=lambda: int(os.getenv("MAX_DATA_AGE_HOURS", "36")))
     policy_version: str = field(default_factory=lambda: os.getenv("POLICY_VERSION", "2026.09-draft"))
     # Task 5 execution lane.

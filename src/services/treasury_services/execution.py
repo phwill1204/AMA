@@ -32,6 +32,7 @@ BANK_HOLIDAYS = frozenset(
     dt.date.fromisoformat(d) for d in ("2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01",
                                        "2027-01-06"))
 
+DELEGATED_APPROVER = "SVC-DELEGATED-AUTHORITY"
 PASS_OUTCOME, BLOCK_OUTCOME, NO_EXECUTION = "Pass", "Block", "NoExecution"
 MATCHED, PARTIAL_FILL, BREAK, AWAITING = "Matched", "PartialFill", "Break", "AwaitingConfirmation"
 _TRUE = {"Y", "YES", "TRUE", "1"}
@@ -144,6 +145,7 @@ def pre_execution_checks(
     require_distinct_approver: bool,
     now: dt.datetime,
     max_data_age_hours: float = 0,
+    delegated_limits_sek: dict[str, float] | None = None,
 ) -> PreExecutionResult:
     """Re-verify an approved proposal immediately before execution and build the payment/trade instruction.
 
@@ -223,6 +225,15 @@ def pre_execution_checks(
     if amount_sek is None:
         add("PX-INSTR-01", policy.BLOCK, f"No validated FX rate to SEK for {currency}.")
         return result()
+    if approver == DELEGATED_APPROVER:
+        limit = (delegated_limits_sek or {}).get(kind)
+        if limit is None or amount_sek > limit:
+            add("PX-AUTH-01", policy.BLOCK,
+                f"Delegated authority covers up to SEK {limit or 0:,.0f}; this is SEK {amount_sek:,.0f}. "
+                "The Treasurer must approve.")
+            return result()
+        add("PX-AUTH-01", policy.PASS,
+            f"Notional SEK {amount_sek:,.0f} is within delegated authority (SEK {limit:,.0f}).")
 
     exec_id = execution_id(proposal_row["proposal_id"])
     trade_date = now.date()

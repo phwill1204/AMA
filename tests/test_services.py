@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "src" / "services"))
 os.environ.setdefault("TREASURY_ASSETS", str(ROOT / "src"))
 os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 
+from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from treasury_services import agent_cost, agent_runner, catalog, control_api, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
@@ -206,8 +207,11 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertIn("abstain", text.lower())
 
     def test_tools_are_the_three_generic_tools(self):
-        names = [t["name"] for t in agent_runner.tool_definitions(catalog.CATALOG["cash-forecast"])]
+        tools = agent_runner.tool_definitions(catalog.CATALOG["cash-forecast"])
+        names = [t["name"] for t in tools]
         self.assertEqual(sorted(names), ["get_policy", "query_gold", "submit_proposal"])
+        query_tool = next(t for t in tools if t["name"] == "query_gold")
+        self.assertEqual(query_tool["parameters"]["properties"]["top"]["maximum"], 40)
 
     def test_cash_forecast_agent_reads_governed_ml_products(self):
         products = set(catalog.CATALOG["cash-forecast"].products)
@@ -221,6 +225,23 @@ class AgentRunnerTests(unittest.TestCase):
     def test_query_gold_refuses_products_outside_allowlist(self):
         state = agent_runner.RunState(catalog.CATALOG["cash-forecast"], "1", "run00001", "USR-0123456789")
         self.assertIn("error", agent_runner.query_gold(state, {"product": "fx_hedge_coverage"}))
+
+    def test_query_gold_defaults_to_25_and_caps_at_40_rows(self):
+        state = agent_runner.RunState(catalog.CATALOG["cash-forecast"], "1", "run00001", "USR-0123456789")
+        response = mock.Mock(status_code=200)
+        response.json.return_value = {"rows": [], "watermark": {}}
+        cfg = mock.Mock(gateway_url="https://gateway", api_scope="api://gateway/.default")
+        token = mock.Mock(token="token")
+        with (
+            mock.patch.object(agent_runner, "settings", return_value=cfg),
+            mock.patch.object(agent_runner, "credential",
+                              return_value=mock.Mock(get_token=mock.Mock(return_value=token))),
+            mock.patch.object(agent_runner.httpx, "get", return_value=response) as get,
+        ):
+            agent_runner.query_gold(state, {"product": "fact_cash_forecast_13_week"})
+            self.assertEqual(get.call_args.kwargs["params"]["top"], "25")
+            agent_runner.query_gold(state, {"product": "fact_cash_forecast_13_week", "top": 500})
+            self.assertEqual(get.call_args.kwargs["params"]["top"], "40")
 
     def test_submit_proposal_stamps_provenance_and_queues(self):
         state = agent_runner.RunState(catalog.CATALOG["covenant-fee"], "7", "abcdef1234", "USR-0123456789")
@@ -309,6 +330,48 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertEqual(event["status"], "completed")
         self.assertEqual(event["estimatedCostUsd"], result["usage"]["estimatedCostUsd"])
 
+    def test_run_returns_clear_rate_limit_error(self):
+        class TemporaryRateLimit(Exception):
+            pass
+
+        responses = mock.Mock()
+        responses.create.side_effect = TemporaryRateLimit()
+        project = mock.Mock()
+        project.get_openai_client.return_value = mock.Mock(responses=responses)
+        caller = Caller("control-api", "app", frozenset(), "Control API", True)
+
+        with (
+            mock.patch.object(agent_runner, "ensure_agent", return_value="9"),
+            mock.patch.object(agent_runner, "project_client", return_value=project),
+            mock.patch.object(agent_runner, "RateLimitError", TemporaryRateLimit),
+            mock.patch.object(agent_runner.telemetry, "record_agent_request") as record,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                agent_runner.run(
+                    "cash-forecast",
+                    agent_runner.RunRequest(task="Review the forecast.", requestedBy="USR-0123456789"),
+                    caller,
+                )
+
+        self.assertEqual(raised.exception.status_code, 429)
+        self.assertIn("temporarily busy", raised.exception.detail)
+        self.assertEqual(record.call_args.args[0]["status"], "rate_limited")
+
+    def test_queued_run_publishes_correlated_result(self):
+        result = {"runId": "run-1", "summary": "Complete"}
+        request = {"runId": "run-1", "agent": "cash-forecast",
+                   "body": {"task": "Review", "requestedBy": "USR-0123456789"}}
+        with (
+            mock.patch.object(agent_runner, "execute_run", return_value=result) as execute,
+            mock.patch.object(agent_runner.bus, "send") as send,
+        ):
+            label = agent_runner.process_queued_run(__import__("json").dumps(request), None, "message-1")
+        self.assertEqual(label, "run-1")
+        self.assertEqual(execute.call_args.kwargs["run_id"], "run-1")
+        self.assertEqual(send.call_args.args[0], agent_runner.bus.AGENT_RUN_RESULTS)
+        self.assertEqual(send.call_args.kwargs["session_id"], "run-1")
+        self.assertEqual(send.call_args.args[1]["statusCode"], 200)
+
 
 class PolicyEngineTests(unittest.TestCase):
     def test_process_uses_catalogue_scope_not_message_claims(self):
@@ -388,6 +451,51 @@ class ControlApiTests(unittest.TestCase):
                 mock.patch.object(control_api.ledger, "get_proposal", return_value=stored):
             response = client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"})
         self.assertEqual(response.status_code, 409)
+
+    def test_queued_agent_failure_is_safe_json(self):
+        caller = as_caller(VIEWER)
+        with (
+            mock.patch.object(control_api.bus, "send"),
+            mock.patch.object(
+                control_api.bus,
+                "receive_session_json",
+                return_value={"statusCode": 502, "body": {"detail": "The agent service is temporarily unavailable."}},
+            ),
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
+        self.assertEqual(raised.exception.status_code, 502)
+        self.assertEqual(raised.exception.detail, "The agent service is temporarily unavailable.")
+
+    def test_agent_run_is_queued_and_correlated(self):
+        caller = as_caller(VIEWER)
+        result = {"runId": "result-1", "summary": "Complete"}
+        with (
+            mock.patch.object(control_api.uuid, "uuid4", return_value=mock.Mock(hex="request-1")),
+            mock.patch.object(control_api.bus, "send") as send,
+            mock.patch.object(
+                control_api.bus,
+                "receive_session_json",
+                return_value={"statusCode": 200, "body": result},
+            ) as receive,
+        ):
+            response = control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
+        self.assertEqual(response, result)
+        self.assertEqual(send.call_args.args[0], control_api.bus.AGENT_RUN_REQUESTS)
+        self.assertEqual(send.call_args.kwargs["message_id"], "request-1")
+        receive.assert_called_once_with(control_api.bus.AGENT_RUN_RESULTS, "request-1",
+                                        control_api.AGENT_RUN_WAIT_SECONDS)
+
+    def test_agent_queue_timeout_is_explicit(self):
+        caller = as_caller(VIEWER)
+        with (
+            mock.patch.object(control_api.bus, "send"),
+            mock.patch.object(control_api.bus, "receive_session_json", return_value=None),
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
+        self.assertEqual(raised.exception.status_code, 503)
+        self.assertEqual(raised.exception.headers["Retry-After"], "30")
 
 
 class AuthTests(unittest.TestCase):

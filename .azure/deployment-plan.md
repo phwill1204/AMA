@@ -1,8 +1,71 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — Advanced Analytics portal page deployed and verified 2026-10-20
+> **Status:** Deployed — AI capacity hardening deployed and verified 2026-10-20
 
 Generated: 2026-09-30
+
+## 0. AI capacity hardening (2026-10-20)
+
+### Confirmed scope
+
+- Increase the existing `gpt-5.4-mini` Data Zone Standard deployment from 30K to 100K TPM, within the verified
+  1,000K TPM Sweden Central subscription quota.
+- Use the existing private Premium Service Bus namespace to queue agent runs so bursts wait instead of sending
+  simultaneous model requests directly.
+- Preserve the synchronous portal experience: the Control API waits for the correlated queued result and returns
+  the same response shape. A bounded timeout returns an explicit service-unavailable response.
+- Add dedicated `agent-run-requests` and session-enabled `agent-run-results` queues with queue-scoped managed
+  identity sender/receiver roles only for the Control API and Agent Runner.
+- Limit model-facing Gold queries to 40 rows per tool call, with a default of 25, while preserving the existing
+  product and filter allowlists, watermarks and deterministic proposal workflow.
+- Include the already validated JSON-safe Azure OpenAI rate-limit handling in the same immutable service release.
+- Preserve portal authentication, APIM boundaries, all approval/execution controls, existing model selections,
+  Fabric products, private networking and unrelated RBAC.
+
+### Planned implementation
+
+1. Parameterise the `gpt-5.4-mini` deployment at 100 capacity units in `infra/ai-services.bicep`.
+2. Extend the Service Bus module with per-queue session and lock-duration settings, then create the two agent-run
+   queues and least-privilege role assignments in `infra/data-services.bicep`.
+3. Add request/reply helpers to the Service Bus client. The Control API enqueues a run with a correlation ID and
+   waits only for that result session.
+4. Move Agent Runner execution into a reusable function and start one Service Bus consumer per replica. Each
+   consumer completes the request only after its correlated result has been sent.
+5. Cap the `query_gold` tool contract and runtime enforcement at 40 rows, defaulting to 25.
+6. Add tests for queue correlation, timeout/error propagation, queued execution and Gold row caps.
+7. Run service tests, Python/JavaScript checks, Bicep lint/build, subscription validation, what-if, policy and RBAC
+   review through the mandatory validation workflow.
+8. Build an immutable image, deploy AI capacity, data services and applications in dependency order, then verify
+   model capacity, queue health, all nine Container Apps, authentication boundaries and one live queued run.
+
+### Cost and safety
+
+- Standard model capacity and the two queues add no expected fixed monthly charge; model billing remains based on
+  tokens actually consumed and the existing Premium Service Bus messaging unit is reused.
+- No resource deletion, public-network change, credential change, Fabric refresh or destructive action is planned.
+- User approved implementation and deployment to subscription `ME-MngEnvMCAP778902-phwill-1`
+  (`374a14f9-ffda-4eb9-a628-8ae60a2de9d0`) in Sweden Central on 2026-10-20.
+
+---
+
+## 0. Agent rate-limit error handling (2026-10-20)
+
+### Confirmed scope
+
+- Convert Azure OpenAI `429 rate_limit_exceeded` failures into a clear JSON response telling the user to retry after one minute.
+- Make the Control API safely handle non-JSON downstream failures instead of raising a second JSON-decoding exception.
+- Make the portal display a safe service-unavailable message when an upstream response is not JSON.
+- Preserve agent tools, model selection, proposals, approvals, execution, networking, identities and RBAC.
+
+### Deployment plan
+
+1. Run the treasury service tests, Python compilation and portal JavaScript syntax check.
+2. Build and validate `infra/apps.bicep` with a new immutable service image tag.
+3. Build the current `src` tree through the trusted ACR task.
+4. Deploy the existing application template without infrastructure changes.
+5. Verify all Container Apps are healthy and rate-limit failures produce JSON rather than an unhandled server error.
+
+---
 
 ## 0. Advanced Analytics portal page (2026-10-20)
 
@@ -323,7 +386,7 @@ The regional packages are the ingestion sources. `Group_Wide` is used for reconc
 |-----------|---------------|-----------------------|
 | Agent project | Microsoft Foundry | One S0 AIServices account and one project |
 | Reasoning model (FX Hedging, Intercompany Funding) | Foundry model deployment | `gpt-6-sol` 2026-09-22, Data Zone Standard, initial 50 capacity units |
-| Reasoning model (Cash Forecast, Regulatory Reporting, Supervisor, Covenant reasoning) | Foundry model deployment | `gpt-5.4-mini` 2026-03-17, Data Zone Standard, initial 30 capacity units |
+| Reasoning model (Cash Forecast, Regulatory Reporting, Supervisor, Covenant reasoning) | Foundry model deployment | `gpt-5.4-mini` 2026-03-17, Data Zone Standard, 100 capacity units |
 | Document extraction (Covenant and Fee) | Foundry model deployment | `mistral-document-ai-2512` v1, Data Zone Standard, initial 10 capacity units |
 | Embeddings | Foundry model deployment | `text-embedding-3-small`, Data Zone Standard, initial 10 capacity units |
 | Policy retrieval | Azure AI Search | S1, one partition, **three replicas** (one per zone; required for zone spread and the read/write SLA) |
@@ -494,7 +557,7 @@ Not deployed for the PoV. Use this design if the customer needs to survive the l
 | Fabric capacities F2 | 1 | 0 | F2 SKU returned for Sweden Central | Capacity SKU available; Fabric user license blocked |
 | Foundry AIServices accounts | 1 | 0 | 30 S0 accounts | Pass; Cognitive Services regional usage |
 | `gpt-6-sol` Data Zone Standard | 50 capacity units | 0 | 333 available units | Pass; Cognitive Services regional usage |
-| `gpt-5.4-mini` Data Zone Standard | 30 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
+| `gpt-5.4-mini` Data Zone Standard | 100 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
 | `mistral-document-ai-2512` Data Zone Standard | 10 capacity units | 0 | 40 available units | Pass; Cognitive Services regional usage (AIServices) |
 | `text-embedding-3-small` Data Zone Standard | 10 capacity units | 0 | 1,000 available units | Pass; Cognitive Services regional usage |
 | Container Apps managed environments | 1 | 0 | Subscription-specific quota; quota API returned no numeric limit | One environment is the minimum deployment; recheck in portal/what-if before provision |
@@ -701,6 +764,19 @@ Fabric-dependent tests remain blocked until the account is licensed.
   - [x] 2. Bicep build/lint, subscription validation and what-if
   - [x] 3. Azure Policy and static RBAC review
   - [x] 4. Record validation evidence
+- [x] Agent rate-limit handling validation, 2026-10-20
+  - [x] 1. Treasury service tests, Python compilation and JavaScript syntax check
+  - [x] 2. Bicep build/lint, subscription validation and what-if
+  - [x] 3. Azure Policy and static RBAC review
+  - [x] 4. Record validation evidence
+- [x] AI capacity hardening validation, 2026-10-20
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if) for `infra/ai-services.bicep`,
+    `infra/data-services.bicep` and `infra/apps.bicep`
+  - [x] 2. Bicep linting
+  - [x] 3. Azure Policy validation
+  - [x] 4. Repository tests, source compilation and generated architecture consistency
+  - [x] 5. Static least-privilege RBAC review for the two new queues
+  - [x] 6. Record validation evidence
 
 ### Phase 4: Deployment
 
@@ -712,6 +788,13 @@ Fabric-dependent tests remain blocked until the account is licensed.
 - [x] Land synthetic data and run the medallion pipelines (2026-10-05; 25/25 reconciliation passed)
 - [x] Record deployment result and blocked/deferred items
 - [x] Set plan status to `Deployed` after the agreed resource-group-only scope was verified
+- [x] AI capacity hardening deployment, 2026-10-20
+  - [x] Build immutable image `treasury-services:110f03c`
+  - [x] Deploy `gpt-5.4-mini` at 100K TPM
+  - [x] Deploy the two private agent-run queues and queue-scoped RBAC
+  - [x] Deploy all nine Container Apps on image `110f03c`
+  - [x] Verify Container App health, portal availability, API authentication and empty dead-letter queues
+  - [x] Record deployment and live RBAC evidence
 
 ---
 
@@ -721,6 +804,13 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command | Result | Timestamp |
 |-------|---------|--------|-----------|
+| AI capacity hardening core validation | `validate-deployment.ps1` for `infra\ai-services.bicep`, `infra\data-services.bicep` and `infra\apps.bicep` with the approved live PoV parameters | Pass: Azure CLI, authentication, Bicep build and subscription validation succeeded for all three entrypoints | 2026-10-20 11:17 BST |
+| AI capacity hardening resource preview | `az deployment sub what-if --result-format ResourceIdOnly --no-pretty-print` for all three entrypoints | Pass: AI 9 Deploy, 2 Ignore, 1 Unsupported; data 2 Create, 40 Deploy, 37 Ignore, 42 Unsupported; apps 40 Deploy, 106 Ignore, 15 Unsupported; zero Deletes. The only Creates are `agent-run-requests` and `agent-run-results` | 2026-10-20 11:19 BST |
+| AI capacity hardening tests and diagrams | `python -m unittest discover -s tests -q`; `python -m compileall -q src scripts`; `node --check src\services\treasury_services\portal\app.js`; `python scripts\generate_architecture_diagrams.py`; `git diff --check` | Pass: 121 tests, Python/JavaScript compilation, whitespace validation and synchronized SVG/Excalidraw labels for 100K TPM and queued agent runs | 2026-10-20 11:22 BST |
+| AI capacity hardening policy review | `az policy assignment list --disable-scope-strict-match true`; `az policy state summarize` | Pass: the same three Defender/data-protection assignments; no reported non-compliant policies or resources | 2026-10-20 11:20 BST |
+| AI capacity hardening static RBAC review | Review `infra\data-services.bicep` and `infra\modules\servicebus.bicep` against the runtime send/receive operations | Pass: Control API is Data Sender on `agent-run-requests` and Data Receiver on `agent-run-results`; Agent Runner has the inverse roles; every assignment is scoped to one queue and no generic management role is added | 2026-10-20 11:20 BST |
+| Agent rate-limit handling | `python -m unittest tests.test_services -q`; `python -m compileall -q src\services\treasury_services`; `node --check src\services\treasury_services\portal\app.js`; `az bicep lint/build`; `az deployment sub validate/what-if` with `imageTag=96ce54c` | Pass: 48 tests, Python/JavaScript syntax, Bicep lint/build and subscription validation; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-20 10:39 BST |
+| Agent rate-limit policy/RBAC review | `az policy state summarize`; `git diff 96ce54c^ 96ce54c -- infra` | Pass: no reported non-compliant policies/resources and no infrastructure or RBAC change | 2026-10-20 10:39 BST |
 | Advanced Analytics portal | `python -m unittest tests.test_services.PortalTests -q`; `node --check src\services\treasury_services\portal\app.js`; `az bicep lint/build`; `az deployment sub validate/what-if` with `imageTag=0d31025` | Pass: 5 portal tests, JavaScript syntax, Bicep lint/build and subscription validation; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-20 10:02 BST |
 | Advanced Analytics policy/RBAC review | `az policy state summarize`; `git diff 0d31025^ 0d31025 -- infra` | Pass: no reported non-compliant policies/resources and no infrastructure or RBAC change | 2026-10-20 10:02 BST |
 | Shared-browser egress range | `az bicep lint/build --file infra\apps.bicep`; `az deployment sub validate/what-if` with `apimAllowedClientIpRanges=[{from:'20.236.10.0',to:'20.236.11.255'}]` | Pass: validation `Succeeded`; what-if 40 Deploy, 106 Ignore, 15 Unsupported and zero Create/Delete changes | 2026-10-19 17:57 BST |
@@ -787,6 +877,12 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Capacity-hardening image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=110f03c -c src` | Succeeded as ACR task run `dtj`; image `treasury-services:110f03c` | 2026-10-20 11:29 BST |
+| AI capacity deployment | `az deployment sub create --name treasury-ai-capacity-20261020 ...` | Succeeded; correlation ID `fb3d0e3f-9c7d-4d69-89c2-da15de13f037`. Live `gpt-5.4-mini` is DataZoneStandard capacity 100 with 100K TPM and 100 RPM | 2026-10-20 11:29 BST |
+| Agent queue deployment | `az deployment sub create --name treasury-data-agent-queues-20261020 ...` | Succeeded; correlation ID `64d8dc81-8828-4114-893a-2ea16165eb8f`. `agent-run-requests` is active with a five-minute lock; session-enabled `agent-run-results` is active; both use a ten-minute TTL | 2026-10-20 11:29 BST |
+| Capacity-hardening application deployment | `az deployment sub create --name treasury-apps-capacity-hardening-20261020 ...` | Succeeded; correlation ID `b59d509e-7467-462d-9ffd-11798cb1d304`. All nine Container Apps are Running/Succeeded on `treasury-services:110f03c`; Control API and Agent Runner revisions are Healthy | 2026-10-20 11:34 BST |
+| Capacity-hardening live RBAC | `az role assignment list` at each new queue scope | Pass: Control API has Data Sender on requests and Data Receiver on results; Agent Runner has Data Receiver on requests and Data Sender on results; no broader role was added | 2026-10-20 11:31 BST |
+| Capacity-hardening endpoint and queue health | Portal/API probes; queue runtime properties; Container App logs and revisions | Pass: portal HTTP 200; unauthenticated `/treasury` remains 401; request/result queues have zero active and zero dead-letter messages; health probes return 200. An automated delegated-user run was not attempted because Azure CLI requires interactive consent for the portal API scope | 2026-10-20 11:43 BST |
 | Advanced Analytics portal image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=0d31025 -c src` | Succeeded as ACR task run `dtg`; image `treasury-services:0d31025` | 2026-10-20 10:05 BST |
 | Advanced Analytics portal deployment | `az deployment sub create --name treasury-apps-advanced-analytics-20261020 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `252c67af-6a59-46fb-b3fa-112c337ddeb3`. The live navigation places Advanced Analytics directly below Regulatory Reporting; Power BI is absent from the Liquidity Cockpit and present only on the dedicated route. All nine Container Apps run image `0d31025` and remain healthy; unauthenticated `/treasury` remains `401`. | 2026-10-20 10:12 BST |
 | Shared-browser egress range deployment | `az deployment sub create --name treasury-apps-portal-egress-range-20261019 --location swedencentral --template-file infra\apps.bicep --parameters <validated-parameters>` | Succeeded; correlation ID `bf661eee-1f5f-4423-9a0c-d983e15bc9c3`. The live portal policy contains `20.236.10.0`–`20.236.11.255`; the shared browser loaded the HTML, styles, application JavaScript and MSAL and reached the Entra sign-in screen without the previous `403`/`msal is not defined` failure. `/treasury` remains `401` without a token and all nine Container Apps remain Running/Succeeded. | 2026-10-19 18:02 BST |

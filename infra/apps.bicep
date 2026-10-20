@@ -130,7 +130,6 @@ var agentGatewayUrl = 'https://${agentApimName}.azure-api.net'
 var defaultDomain = containerAppsEnv.properties.defaultDomain
 var controlApiUrl = 'https://ca-treasury-control-api.${defaultDomain}'
 var portalUrl = 'https://ca-treasury-portal.${defaultDomain}'
-var agentRunnerUrl = 'https://ca-treasury-agent-runner.internal.${defaultDomain}'
 var bankSimulatorUrl = 'https://ca-treasury-bank-simulator.${defaultDomain}'
 var executionGatewayUrl = 'https://${executionApimName}.azure-api.net/execution'
 
@@ -299,7 +298,6 @@ module controlApi 'modules/container-app.bicep' = {
       { name: 'GOLD_SQL_SERVER', value: goldSqlServer }
       { name: 'SERVICEBUS_FQDN', value: serviceBusFqdn }
       { name: 'AUDIT_BLOB_ENDPOINT', value: auditBlobEndpoint }
-      { name: 'AGENT_RUNNER_URL', value: agentRunnerUrl }
       { name: 'MAX_DATA_AGE_HOURS', value: string(maxDataAgeHours) }
       { name: 'REQUIRE_DISTINCT_APPROVER', value: string(requireDistinctApprover) }
     ])

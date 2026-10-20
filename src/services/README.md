@@ -4,8 +4,8 @@ These are the Python services behind the Valeron treasury agents. All of them sh
 
 | `SERVICE` | Role | Ingress |
 |---|---|---|
-| `control_api` | The single API used by the portal and agents. It handles Entra JWT validation and role checks, Gold reads, proposals, approvals with four-eyes control, ledger and evidence writes, and the decision events. | Behind the agent APIM at `/treasury` |
-| `agent_runner` | Runs the Foundry agents with allow-listed tools (`query_gold`, `submit_proposal`). It stamps provenance on each proposal and queues it for policy checks. Agents never execute anything. | Internal only, called by `control_api` |
+| `control_api` | The single API used by the portal and agents. It handles Entra JWT validation and role checks, Gold reads, proposals, approvals with four-eyes control, ledger and evidence writes, and the decision events. Agent runs are placed on Service Bus and correlated results are returned synchronously to the portal. | Behind the agent APIM at `/treasury` |
+| `agent_runner` | Consumes queued run requests and runs the Foundry agents with allow-listed tools (`query_gold`, `submit_proposal`). Model-facing Gold results default to 25 rows and are capped at 40. It stamps provenance on each proposal and queues it for policy checks. Agents never execute anything. | Internal worker; its health endpoint uses internal ingress |
 | `policy_engine` | A Service Bus consumer. It evaluates proposals against `control-plane/policy/regulatory-checks.json` and writes `PolicyPassed`/`PolicyRejected` to the ledger. | None (worker) |
 | `regulatory_validator` | Task 5. Consumes `regulatory-checks`. Re-verifies an approved proposal against the ledger, its WORM evidence hash, the policy rules and current Gold limits (mandate, liquidity headroom, counterparty utilisation, FX), then builds the deterministic instruction and its SHA-256. Writes the result to WORM and `regulatory-results`. | None (worker) |
 | `execution_adapter` | Task 5. Consumes `execution-requests`. Refuses anything without a stored `Pass` whose hash matches, then `POST`s the instruction through the execution APIM with `Idempotency-Key = executionId`, using the only identity holding `Treasury.Execute`. | None (worker) |
@@ -24,9 +24,8 @@ The migrator job uses the same image with the command `python -m treasury_servic
 | `AZURE_CLIENT_ID` | all | The client ID of the user-assigned managed identity. |
 | `SQL_SERVER`, `SQL_DATABASE` | control_api, policy_engine, migrate | The ledger database. Default database: `sqldb-treasury-ledger`. |
 | `GOLD_SQL_SERVER`, `GOLD_DATABASE` | control_api | The Fabric warehouse SQL endpoint. Default database: `wh_treasury_gold`. |
-| `SERVICEBUS_FQDN` | control_api, agent_runner, policy_engine | The proposal and decision queues. |
+| `SERVICEBUS_FQDN` | control_api, agent_runner, policy_engine | Correlated agent-run request/result queues plus the proposal and decision queues. |
 | `AUDIT_BLOB_ENDPOINT` | control_api | The WORM evidence container. |
-| `AGENT_RUNNER_URL` | control_api | The internal FQDN of the agent-runner. |
 | `CONTROL_API_IDENTITY_CLIENT_ID`, `AGENT_GATEWAY_URL` | agent_runner | The agent calls Gold back through the agent APIM using its own identity. |
 | `FOUNDRY_PROJECT_ENDPOINT` | agent_runner | The Foundry project endpoint (network-injected). |
 

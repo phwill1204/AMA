@@ -38,7 +38,6 @@ class Settings:
     gold_database: str = field(default_factory=lambda: os.getenv("GOLD_DATABASE", "wh_treasury_gold"))
     servicebus_fqdn: str = field(default_factory=lambda: os.getenv("SERVICEBUS_FQDN", ""))
     audit_blob_endpoint: str = field(default_factory=lambda: os.getenv("AUDIT_BLOB_ENDPOINT", ""))
-    agent_runner_url: str = field(default_factory=lambda: os.getenv("AGENT_RUNNER_URL", ""))
     control_api_client_id: str = field(default_factory=lambda: os.getenv("CONTROL_API_IDENTITY_CLIENT_ID", ""))
     gateway_url: str = field(default_factory=lambda: os.getenv("AGENT_GATEWAY_URL", ""))
     foundry_project_endpoint: str = field(default_factory=lambda: os.getenv("FOUNDRY_PROJECT_ENDPOINT", ""))

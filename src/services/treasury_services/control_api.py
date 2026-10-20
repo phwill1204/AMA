@@ -9,14 +9,13 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import uuid
 
-import httpx
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from . import bus, evidence, gold, ledger, telemetry
 from .auth import AGENT, APPROVER, VIEWER, Caller, require_roles
-from .azure_clients import credential
 from .catalog import CATALOG, GOLD_PRODUCTS, foundry_agent_name
 from .config import ASSETS, settings
 
@@ -26,6 +25,7 @@ app = FastAPI(title="Treasury Control API", version="0.4.0", docs_url=None, redo
 
 PEOPLE = (VIEWER, APPROVER)
 AGENT_HEADER = "x-treasury-agent"
+AGENT_RUN_WAIT_SECONDS = 220
 
 
 class DecisionRequest(BaseModel):
@@ -169,20 +169,46 @@ def run_agent(name: str, body: RunRequest = Body(default_factory=RunRequest),
               caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
     if name not in CATALOG:
         raise HTTPException(status_code=404, detail="Unknown agent.")
-    cfg = settings()
-    token = credential().get_token(cfg.api_scope).token
+    run_id = uuid.uuid4().hex
     try:
-        response = httpx.post(
-            f"{cfg.agent_runner_url.rstrip('/')}/runs/{name}",
-            json={"task": body.task, "entityIds": body.entityIds, "requestedBy": caller.pseudonym},
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=225,
+        bus.send(
+            bus.AGENT_RUN_REQUESTS,
+            {
+                "runId": run_id,
+                "agent": name,
+                "body": {"task": body.task, "entityIds": body.entityIds, "requestedBy": caller.pseudonym},
+            },
+            message_id=run_id,
+            correlation_id=run_id,
+            reply_to=bus.AGENT_RUN_RESULTS,
+            subject=name,
         )
-    except httpx.HTTPError as error:
-        raise HTTPException(status_code=502, detail=f"Agent runner unreachable: {error.__class__.__name__}")
-    if response.status_code >= 400:
-        raise HTTPException(status_code=response.status_code, detail=response.json().get("detail", response.text))
-    return response.json()
+        response = bus.receive_session_json(bus.AGENT_RUN_RESULTS, run_id, AGENT_RUN_WAIT_SECONDS)
+    except Exception as error:
+        log.exception("Agent run queue failed for %s", run_id)
+        raise HTTPException(status_code=502, detail=f"Agent queue unavailable: {error.__class__.__name__}") from error
+    if response is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The queued agent run did not complete in time. Please try again shortly.",
+            headers={"Retry-After": "30"},
+        )
+    status_code = int(response.get("statusCode") or 502)
+    payload = response.get("body")
+    if status_code >= 400:
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        if not detail:
+            detail = (
+                "The agent service is temporarily unavailable. Please try again shortly."
+                if status_code >= 500
+                else f"Agent runner returned HTTP {status_code}."
+            )
+        response_headers = response.get("headers") if isinstance(response.get("headers"), dict) else None
+        raise HTTPException(status_code=502 if status_code >= 500 else status_code, detail=detail,
+                            headers=response_headers)
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=502, detail="The agent service returned an invalid response.")
+    return payload
 
 
 @app.get("/policy/checks")

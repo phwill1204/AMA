@@ -4,11 +4,19 @@
 
 Generated: 2026-09-30
 
-## 0. Delegated auto-approval (2026-10-20) - code complete, not yet deployed
+## 0. Delegated auto-approval (2026-10-20) - deployed and verified
 
 In-limit Funding (<= SEK 50m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) proposals that pass every policy rule are approved by the policy engine as `SVC-DELEGATED-AUTHORITY` (rule `DA-LIMIT-01`), then follow the normal validation, execution and reconciliation path. Above-limit or doubtful cases stay with the Treasurer. The validator re-checks the limit (`PX-AUTH-01`). Kill switch: `AUTO_APPROVE_ENABLED`. See ADR 0001.
 
-**Before deploying:** the policy-engine identity needs read access to the Fabric Gold warehouse (it now receives `GOLD_SQL_SERVER`); without it the rule fails safe and every proposal goes to the Treasurer. Build a new immutable image, deploy `infra/apps.bicep`, and run the end-to-end runbook (section 10) with an in-limit and an above-limit proposal.
+**Deployment proof (2026-10-20):**
+
+- Gold refresh (`scripts/refresh_gold.py --resume --redeploy --views`, run `391fd697-da91-4cc8-9a71-db6ade392368`) published `treasury.treasury_policy` (9 rows, 17 views).
+- Image `treasury-services:4c01824` (ACR run `dtn`) is live on all nine apps via `infra/apps.bicep`. The SQL migrator job re-ran and applied `GRANT SELECT, INSERT ON treasury.approvals TO treasury_policy_engine`. The first rollout failed on a missing `asdict` import and then on that missing grant; both were fixed and re-tested.
+- Manual step, not in IaC: `id-treasury-policy-engine-pov-swc` (objectId `983091e1-37e4-446f-a6f1-ff51ef6ace13`) was given **Viewer** on the Fabric `Treasury-Gold-PoV` workspace through the Fabric roleAssignments API.
+- In-limit test: Hedge EUR 2,000,000 (SEK 22.5m) became `Approved` by `SVC-DELEGATED-AUTHORITY`, passed validation including `PX-AUTH-01` ("within delegated authority (SEK 100,000,000)") and reached `Executed`.
+- Above-limit test: Hedge EUR 10,000,000 (SEK 112.5m) stayed `PendingApproval` ("exceeds the delegated limit SEK 100,000,000; the Treasurer approves").
+
+**Before deploying (done):** the policy-engine identity needs read access to the Fabric Gold warehouse (it now receives `GOLD_SQL_SERVER`); without it the rule fails safe and every proposal goes to the Treasurer. Build a new immutable image, deploy `infra/apps.bicep`, and run the end-to-end runbook (section 10) with an in-limit and an above-limit proposal.
 
 ## 0. AI capacity hardening (2026-10-20)
 

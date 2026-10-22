@@ -1,0 +1,65 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "github-copilot",
+  "elements": [
+    {"id":"title","type":"text","x":60,"y":20,"width":1500,"height":85,"text":"How the deterministic policy engine uses files and trusted data","fontSize":34,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"principle-box","type":"rectangle","x":60,"y":90,"width":1680,"height":100,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"principle","type":"text","x":90,"y":112,"width":1620,"height":80,"text":"Simple principle: The AI proposes an action. Ordinary software checks it using fixed rules and trusted records. If a required fact cannot be verified, the proposal is blocked or sent for review.","fontSize":20,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+
+    {"id":"sources-container","type":"rectangle","x":60,"y":230,"width":430,"height":520,"strokeColor":"#605e5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"sources-title","type":"text","x":85,"y":248,"width":380,"height":55,"text":"1. Files and trusted sources","fontSize":22,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"schema-box","type":"rectangle","x":85,"y":300,"width":380,"height":78,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"schema-text","type":"text","x":105,"y":315,"width":340,"height":70,"text":"Proposal schema — JSON\nproposal.schema.json","fontSize":17,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"code-box","type":"rectangle","x":85,"y":395,"width":380,"height":78,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"code-text","type":"text","x":105,"y":410,"width":340,"height":70,"text":"Actual calculations — Python\npolicy.py + execution.py","fontSize":17,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"catalogue-box","type":"rectangle","x":85,"y":490,"width":380,"height":78,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"catalogue-text","type":"text","x":105,"y":505,"width":340,"height":70,"text":"Rule catalogue — JSON\nregulatory-checks.json","fontSize":17,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"gold-box","type":"rectangle","x":85,"y":585,"width":180,"height":115,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"gold-text","type":"text","x":103,"y":600,"width":145,"height":105,"text":"Fabric Gold\nFX rates\nCash and limits\nData watermark","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"sql-box","type":"rectangle","x":285,"y":585,"width":180,"height":115,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"sql-text","type":"text","x":303,"y":600,"width":145,"height":105,"text":"Azure SQL\nProposal state\nApproval\nDecision history","fontSize":16,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"evidence-text","type":"text","x":100,"y":710,"width":350,"height":40,"text":"Immutable Storage: evidence and hashes","fontSize":15,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+
+    {"id":"engine-container","type":"rectangle","x":595,"y":230,"width":610,"height":520,"strokeColor":"#605e5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"engine-title","type":"text","x":620,"y":248,"width":500,"height":55,"text":"2. Deterministic checks","fontSize":22,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"engine-box","type":"rectangle","x":635,"y":305,"width":530,"height":345,"strokeColor":"#F7630C","backgroundColor":"#FFF4CE","fillStyle":"solid","strokeWidth":3,"roundness":{"type":3}},
+    {"id":"engine-text","type":"text","x":670,"y":330,"width":465,"height":310,"text":"Policy Engine + Pre-execution Validator\n\n1. Required JSON format?\n2. Agent read the evidence it cites?\n3. Source data current?\n4. Regulatory rules pass?\n5. Cash, limits and approval valid now?\n6. Approved instruction hash unchanged?","fontSize":19,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"fail-box","type":"rectangle","x":675,"y":670,"width":450,"height":55,"strokeColor":"#D13438","backgroundColor":"#FDE7E9","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"fail-text","type":"text","x":700,"y":684,"width":400,"height":45,"text":"Missing or unverifiable data = do not execute","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"center","verticalAlign":"top"},
+
+    {"id":"outcomes-container","type":"rectangle","x":1310,"y":230,"width":430,"height":520,"strokeColor":"#605e5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"outcomes-title","type":"text","x":1335,"y":248,"width":350,"height":55,"text":"3. Possible outcomes","fontSize":22,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"pass-box","type":"rectangle","x":1345,"y":310,"width":360,"height":80,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"pass-text","type":"text","x":1370,"y":327,"width":310,"height":70,"text":"Continue to approval\nRelevant checks pass","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"route-box","type":"rectangle","x":1345,"y":415,"width":360,"height":80,"strokeColor":"#0078D4","backgroundColor":"#CFE4FA","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"route-text","type":"text","x":1370,"y":432,"width":310,"height":70,"text":"Route for review\nLegal, Tax or Accounting","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"block-box","type":"rectangle","x":1345,"y":520,"width":360,"height":80,"strokeColor":"#D13438","backgroundColor":"#FDE7E9","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"block-text","type":"text","x":1370,"y":537,"width":310,"height":70,"text":"Reject or block\nRule failed or evidence missing","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"execute-box","type":"rectangle","x":1345,"y":625,"width":360,"height":90,"strokeColor":"#107C10","backgroundColor":"#DFF6DD","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"execute-text","type":"text","x":1370,"y":642,"width":310,"height":80,"text":"Execute only after rechecking\nFunding and Hedge only","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+
+    {"id":"arrow-sources","type":"arrow","x":490,"y":480,"width":135,"height":0,"strokeColor":"#323130","strokeWidth":3,"points":[[0,0],[135,0]],"endArrowhead":"arrow"},
+    {"id":"arrow-outcomes","type":"arrow","x":1205,"y":480,"width":130,"height":0,"strokeColor":"#323130","strokeWidth":3,"points":[[0,0],[130,0]],"endArrowhead":"arrow"},
+
+    {"id":"examples-title","type":"text","x":60,"y":790,"width":1000,"height":85,"text":"Worked example for each treasury agent","fontSize":32,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+
+    {"id":"cash-box","type":"rectangle","x":60,"y":870,"width":530,"height":300,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"cash-text","type":"text","x":85,"y":890,"width":480,"height":270,"text":"Cash Forecast Agent\n\nProposes: “Company A may have a week-6 shortfall.”\nChecks: forecast, model accuracy, liquidity and watermark.\nResult: create an alert; no payment is created.","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"funding-box","type":"rectangle","x":635,"y":870,"width":530,"height":300,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"funding-text","type":"text","x":660,"y":890,"width":480,"height":270,"text":"Intercompany Funding Agent\n\nProposes: “Lend €5m from A to B.”\nChecks: €5m × 11 = SEK 55m; mandate SEK 50m; available cash SEK 45m.\nResult: BLOCK — too large and insufficient cash.","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"hedge-box","type":"rectangle","x":1210,"y":870,"width":530,"height":300,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"hedge-text","type":"text","x":1235,"y":890,"width":480,"height":270,"text":"FX Hedging Agent\n\nProposes: “Buy a €3m forward.”\nChecks: exposure link, SEK value, mandate, entity currency, bank limit and designation evidence.\nResult: send for human APPROVAL if all pass.","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"covenant-box","type":"rectangle","x":60,"y":1210,"width":530,"height":300,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"covenant-text","type":"text","x":85,"y":1230,"width":480,"height":270,"text":"Covenant and Fee Agent\n\nProposes: “Headroom is below 10%; raise an alert.”\nChecks: covenant evidence and potential inside-information flag.\nResult: ROUTE to the Disclosure Committee.","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"reg-box","type":"rectangle","x":635,"y":1210,"width":530,"height":300,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"reg-text","type":"text","x":660,"y":1230,"width":480,"height":270,"text":"Regulatory Reporting Agent\n\nProposes: “Draft the missing EMIR report.”\nChecks: submission status, entity/bank records and regulatory rules.\nResult: DRAFT or Legal review; the agent never submits.","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"},
+    {"id":"supervisor-box","type":"rectangle","x":1210,"y":1210,"width":530,"height":300,"strokeColor":"#5C2D91","backgroundColor":"#E8DAEF","fillStyle":"solid","strokeWidth":2,"roundness":{"type":3}},
+    {"id":"supervisor-text","type":"text","x":1235,"y":1230,"width":480,"height":270,"text":"Treasury Supervisor Agent\n\nProposes: “Escalate overdue EMIR and liquidity exceptions.”\nChecks: allowed data, evidence read, watermark and proposal type.\nResult: ESCALATE for people to act; no financial execution.","fontSize":18,"fontFamily":2,"strokeColor":"#000000","textAlign":"left","verticalAlign":"top"}
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": 20
+  },
+  "files": {}
+}

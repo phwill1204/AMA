@@ -754,12 +754,14 @@ const pages = {
     const availableSurplus = sum(locations.filter((r) => Number(r.headroom_to_buffer_sek) > 0), "headroom_to_buffer_sek");
     const disputedReceipts = sum(locations, "ar_disputed_sek");
     const openingCash = sum(locations, "cash_sek");
-    let centralCash = openingCash; let lowerCash = openingCash; let upperCash = openingCash;
+    let centralCash = openingCash; let variance = 0;
     const forecastPoints = future.rows.slice().sort((a, b) => a.horizon_week - b.horizon_week).map((r) => {
       centralCash += Number(r.forecast_amount_sek);
-      lowerCash += Number(r.forecast_lower_sek);
-      upperCash += Number(r.forecast_upper_sek);
-      return { ...r, centralCash, lowerCash, upperCash };
+      // Category and weekly errors are treated as independent, so they add in quadrature rather than linearly.
+      const half = Number(r.uncertainty_sek ?? (Number(r.forecast_upper_sek) - Number(r.forecast_lower_sek)) / 2);
+      variance += half * half;
+      const width = Math.sqrt(variance);
+      return { ...r, centralCash, lowerCash: centralCash - width, upperCash: centralCash + width };
     });
     const finalCash = forecastPoints.at(-1)?.centralCash ?? sum(locations, "projected_cash_sek");
     const f0 = forecastPoints[0]?.week_start;

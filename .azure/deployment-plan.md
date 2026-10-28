@@ -891,6 +891,7 @@ This section must be populated by the `azure-validate` workflow before deploymen
 
 | Check | Command/result | Outcome | Timestamp |
 |-------|----------------|---------|-----------|
+| Forecast band and SQL resume image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=4e880b6 -c src`, then `az containerapp update --image` on the nine apps and the migrator job | Succeeded as ACR task run `dtq`; image `treasury-services:4e880b6`; 130 tests pass | 2026-10-28 18:00 UTC |
 | Capacity-hardening image | `az acr task run -r crtreasurypovicxcj5t6 -n build-treasury-services --set tag=110f03c -c src` | Succeeded as ACR task run `dtj`; image `treasury-services:110f03c` | 2026-10-20 11:29 BST |
 | AI capacity deployment | `az deployment sub create --name treasury-ai-capacity-20261020 ...` | Succeeded; correlation ID `fb3d0e3f-9c7d-4d69-89c2-da15de13f037`. Live `gpt-5.4-mini` is DataZoneStandard capacity 100 with 100K TPM and 100 RPM | 2026-10-20 11:29 BST |
 | Agent queue deployment | `az deployment sub create --name treasury-data-agent-queues-20261020 ...` | Succeeded; correlation ID `64d8dc81-8828-4114-893a-2ea16165eb8f`. `agent-run-requests` is active with a five-minute lock; session-enabled `agent-run-results` is active; both use a ten-minute TTL | 2026-10-20 11:29 BST |

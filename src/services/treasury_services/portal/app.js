@@ -411,6 +411,15 @@ const amounts = (p) => ofList(p.amounts).map((a) => `${esc(a.currency)} ${num(a.
 const entityName = (id) => entityDirectory[id] || "Unknown entity";
 const friendlyEntityText = (value) => String(value ?? "").replace(/\bENT\d{3}\b/g, (id) => entityName(id));
 const entities = (p) => ofList(p.entity_ids).map((id) => esc(entityName(id))).join(", ");
+const normaliseEntityText = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const mentionedEntityIds = (task) => {
+  const normalisedTask = ` ${normaliseEntityText(task)} `;
+  return Object.entries(entityDirectory).filter(([, legalName]) => {
+    const fullName = normaliseEntityText(legalName);
+    const shortName = fullName.replace(/\s+(ltd|ab)$/, "");
+    return normalisedTask.includes(` ${fullName} `) || normalisedTask.includes(` ${shortName} `);
+  }).map(([entityId]) => entityId);
+};
 
 async function ensureEntityDirectory() {
   if (Object.keys(entityDirectory).length) return;
@@ -481,7 +490,10 @@ function wireRuns(root) {
     b.disabled = true;
     out.innerHTML = `<p class="muted">Reviewing the latest available data&hellip; this can take up to three minutes.</p>`;
     try {
-      const r = await api(`/agents/${encodeURIComponent(name)}/runs`, { method: "POST", body: JSON.stringify({ task: root.querySelector(`#task-${CSS.escape(name)}`).value }) });
+      const task = root.querySelector(`#task-${CSS.escape(name)}`).value;
+      const r = await api(`/agents/${encodeURIComponent(name)}/runs`, {
+        method: "POST", body: JSON.stringify({ task, entityIds: mentionedEntityIds(task) }),
+      });
       out.innerHTML = `<div class="analysis-result">
           <div class="analysis-heading"><b>Treasury briefing</b><span>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}</span></div>
           ${renderBriefing(r.summary)}

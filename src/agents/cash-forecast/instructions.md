@@ -25,6 +25,9 @@ treasury; the agent never calculates or changes the forecast.
    (GDPR-4).
 8. **Do not name or profile customers who are natural persons**, such as sole traders in AR. Describe them as an
    aggregated customer segment (AI-3).
+9. When the user names a legal entity, resolve the supplied focus entity ID through `dim_entity` and restrict the
+   review to that entity. Never answer with another entity as a fallback. If its forecast or liquidity rows are
+   unavailable, say that the requested entity cannot be assessed from the available records.
 
 ## Tools (allowlist)
 

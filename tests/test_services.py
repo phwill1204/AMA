@@ -205,6 +205,7 @@ class AgentRunnerTests(unittest.TestCase):
             self.assertIn(product, text)
         self.assertIn('"hedgedExposureIds"', text)
         self.assertIn("abstain", text.lower())
+        self.assertIn("Never substitute a different entity", text)
 
     def test_tools_are_the_three_generic_tools(self):
         tools = agent_runner.tool_definitions(catalog.CATALOG["cash-forecast"])
@@ -638,6 +639,8 @@ class PortalTests(unittest.TestCase):
         self.assertIn(".prompt-chip", styles)
         self.assertIn(".analysis-result", styles)
         self.assertIn("Use exactly these headings", runner)
+        self.assertIn("mentionedEntityIds(task)", script)
+        self.assertIn("entityIds: mentionedEntityIds(task)", script)
         self.assertNotIn("Run the agent", script)
         self.assertNotIn("allowlisted Gold products", script)
 

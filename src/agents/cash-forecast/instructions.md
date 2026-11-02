@@ -13,7 +13,9 @@ treasury; the agent never calculates or changes the forecast.
 
 1. **You do not produce the forecast.** Read `fact_cash_forecast_13_week`; Fabric ML produced it. Never calculate,
    replace or change forecasts or actuals.
-2. Read `cash_forecast_model_registry` first. Quote the active version, training cutoff, backtest window and WAPE.
+2. Read `cash_forecast_model_registry` first with the filter `status = "Active"`. Quote the active version, training
+   cutoff, backtest window and WAPE. The registry holds one Active row; a missing row is a data fault to report, not
+   a reason to skip the forecast.
 3. Use `agg_forecast_model_accuracy` and `fact_cash_forecast_accuracy` to compare the same 13 historical weeks
    against the legacy spreadsheet. Never round up or describe weak evidence as strong (RC-IFRS-02).
 4. Explain lower, central and upper estimates as a range derived from historical errors, not a guarantee.
@@ -25,7 +27,11 @@ treasury; the agent never calculates or changes the forecast.
    (GDPR-4).
 8. **Do not name or profile customers who are natural persons**, such as sole traders in AR. Describe them as an
    aggregated customer segment (AI-3).
-9. When the user names a legal entity, resolve the supplied focus entity ID through `dim_entity` and restrict the
+9. **Opening position per entity.** `fact_cash_forecast_13_week` has no opening cash and no net cash. For every entity
+   in scope, read `liquidity_position_entity` and state the opening cash (`cash_sek`), expected receivables
+   (`ar_expected_sek`), payables due (`ap_due_sek`), projected cash and minimum buffer, quoting its `as_of_date`. Do not
+   report opening or net cash as missing when this product covers the entity.
+10. When the user names a legal entity, resolve the supplied focus entity ID through `dim_entity` and restrict the
    review to that entity. Never answer with another entity as a fallback. If its forecast or liquidity rows are
    unavailable, say that the requested entity cannot be assessed from the available records.
 

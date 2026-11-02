@@ -166,6 +166,12 @@ class RegulatoryControlTests(unittest.TestCase):
             with self.subTest(agent=path.parent.name):
                 self.assertIn("regulatory-guardrails.md", path.read_text(encoding="utf-8"))
 
+    def test_cash_forecast_reads_active_registry_and_opening_position(self):
+        text = (AGENTS / "cash-forecast" / "instructions.md").read_text(encoding="utf-8")
+        self.assertIn('status = "Active"', text)
+        self.assertIn("liquidity_position_entity", text)
+        self.assertIn("cash_sek", text)
+
     def test_agents_run_production_models_from_adr_0006(self):
         adr = (ROOT / "docs" / "decisions" / "0006-per-agent-model-selection.md").read_text(encoding="utf-8")
         for path in AGENTS.glob("*/instructions.md"):

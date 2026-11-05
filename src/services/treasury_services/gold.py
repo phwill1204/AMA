@@ -11,6 +11,30 @@ from .config import settings
 
 MAX_ROWS = 200
 
+# Mirrors free_text_fields in fabric/config/silver_cleansing_rules.json (checked by tests). These values come from
+# counterparties and bank messages, so agents must treat them as data, not instructions.
+UNTRUSTED_COLUMNS = frozenset({
+    "legal_name", "bank_name", "counterparty", "reference", "rationale", "decision_reason", "beneficiary",
+    "evidence_reference", "contract_reference", "renewal_instruction", "rule_name", "source_reference",
+    "iban_masked", "uti", "swift_bic", "requested_by", "record_reference", "scenario", "expected_agent_behavior",
+})
+_UNTRUSTED_CLOSE = "</untrusted>"
+
+
+def fence_untrusted(rows: list[dict]) -> list[dict]:
+    """Wrap free-text values in <untrusted> tags for agent prompts. The closing tag is escaped so a value cannot end the block."""
+    fenced = []
+    for row in rows:
+        out = {}
+        for key, value in row.items():
+            if key in UNTRUSTED_COLUMNS and isinstance(value, str) and value:
+                text = value.replace(_UNTRUSTED_CLOSE, "&lt;/untrusted&gt;")
+                out[key] = f"<untrusted>{text}</untrusted>"
+            else:
+                out[key] = value
+        fenced.append(out)
+    return fenced
+
 
 class GoldUnavailable(RuntimeError):
     """The warehouse could not be reached, typically because the Fabric capacity is paused."""

@@ -293,6 +293,7 @@ module controlApi 'modules/container-app.bicep' = {
     env: concat(commonEnv, [
       { name: 'SERVICE', value: 'control_api' }
       { name: 'AZURE_CLIENT_ID', value: idControlApi.properties.clientId }
+      { name: 'AGENT_RUNNER_CLIENT_ID', value: idAgents.properties.clientId }
       { name: 'SQL_SERVER', value: sqlServerFqdn }
       { name: 'SQL_DATABASE', value: sqlDatabase }
       { name: 'GOLD_SQL_SERVER', value: goldSqlServer }

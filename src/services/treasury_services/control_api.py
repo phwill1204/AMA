@@ -62,6 +62,10 @@ def gold_product(
     caller: Caller = Depends(require_roles(VIEWER, APPROVER, AGENT)),
 ) -> dict:
     if caller.has_any(AGENT) and not caller.has_any(VIEWER, APPROVER):
+        # The agent header is caller-supplied, so only the agent runner's managed identity may use agent access.
+        runner_id = settings().agent_runner_client_id
+        if not runner_id or caller.app_id != runner_id:
+            raise HTTPException(status_code=403, detail="Agent access is limited to the agent runner identity.")
         spec = CATALOG.get(request.headers.get(AGENT_HEADER, ""))
         if spec is None or product not in spec.products:
             raise HTTPException(status_code=403, detail=f"Product '{product}' is not in this agent's allowlist.")

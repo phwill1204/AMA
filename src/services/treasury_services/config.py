@@ -39,6 +39,8 @@ class Settings:
     servicebus_fqdn: str = field(default_factory=lambda: os.getenv("SERVICEBUS_FQDN", ""))
     audit_blob_endpoint: str = field(default_factory=lambda: os.getenv("AUDIT_BLOB_ENDPOINT", ""))
     control_api_client_id: str = field(default_factory=lambda: os.getenv("CONTROL_API_IDENTITY_CLIENT_ID", ""))
+    # The only identity allowed to call the control API with the Treasury.Agent role. Unset means no agent access.
+    agent_runner_client_id: str = field(default_factory=lambda: os.getenv("AGENT_RUNNER_CLIENT_ID", ""))
     gateway_url: str = field(default_factory=lambda: os.getenv("AGENT_GATEWAY_URL", ""))
     foundry_project_endpoint: str = field(default_factory=lambda: os.getenv("FOUNDRY_PROJECT_ENDPOINT", ""))
     app_insights_connection_string: str = field(

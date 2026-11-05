@@ -20,7 +20,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from treasury_services import agent_cost, agent_runner, agent_runs, catalog, control_api, delegated_authority, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
+from treasury_services import agent_cost, agent_runner, agent_runs, catalog, config, control_api, delegated_authority, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
 from treasury_services import proposals as contract  # noqa: E402
 from treasury_services.auth import AGENT, APPROVER, VIEWER, Caller, authenticate, caller_from_claims  # noqa: E402
 
@@ -681,6 +681,23 @@ class AgentRunCacheTests(unittest.TestCase):
         self.assertEqual(agent_runs.to_utc_date("2026-11-04T00:00:00Z").day, 4)
         self.assertIsNone(agent_runs.to_utc_date("not a date"))
         self.assertIsNone(agent_runs.to_utc_date(None))
+
+class ProductionGuardTests(unittest.TestCase):
+    def test_production_rejects_weakened_controls(self):
+        env = {"TREASURY_ENV": "production", "REQUIRE_DISTINCT_APPROVER": "false", "MAX_DATA_AGE_HOURS": "0"}
+        with mock.patch.dict(os.environ, env):
+            with self.assertRaises(RuntimeError) as ctx:
+                config.settings()
+        self.assertIn("REQUIRE_DISTINCT_APPROVER", str(ctx.exception))
+        self.assertIn("MAX_DATA_AGE_HOURS", str(ctx.exception))
+
+    def test_production_accepts_hardened_values_and_pov_may_relax(self):
+        with mock.patch.dict(os.environ, {"TREASURY_ENV": "production"}):
+            self.assertTrue(config.settings().require_distinct_approver)
+        relaxed = {"TREASURY_ENV": "pov", "REQUIRE_DISTINCT_APPROVER": "false", "MAX_DATA_AGE_HOURS": "0"}
+        with mock.patch.dict(os.environ, relaxed):
+            self.assertFalse(config.settings().require_distinct_approver)
+
 
 class AuthTests(unittest.TestCase):
     def test_user_and_app_tokens(self):

@@ -88,7 +88,8 @@ Production and nonproduction use separate subscriptions, data stores, identities
 - **Connectivity hub:** Azure Firewall Premium, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
 - **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
 - **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Container Registry (Premium), Foundry and Purview use Private Link where supported. Log Analytics and Application Insights ingestion and queries go through an Azure Monitor Private Link Scope. The Fabric workspace uses inbound private link with public internet access blocked.
-- **Corporate access:** the Treasurer portal is available through the corporate WAN and Application Gateway WAF, authenticated by Entra ID with MFA and Conditional Access.
+- **Corporate access:** the Treasurer portal is available through the corporate WAN and **Application Gateway WAF_v2** (Prevention mode, zones 1–3, DRS and Bot Manager rules, rate limiting and geo/IP allow-list), authenticated by Entra ID with phishing-resistant MFA and Conditional Access. APIM is Standard v2 with a private inbound endpoint, reachable only from the gateway. Front Door Premium is added only for multi-region or global access ([ADR 0014](decisions/0014-production-edge-and-security-hardening.md)).
+- **Fabric and monitoring:** Fabric workspace-level private link applies to the data workspaces. Power BI semantic models and reports sit in a separate workspace because workspace-level private link does not support semantic models. Azure Monitor Private Link Scope uses query mode `PrivateOnly`, so operators need VPN, Bastion or Global Secure Access.
 
 ### 3.1 Treasurer portal
 
@@ -458,7 +459,8 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 ### Identity and access
 
 - Entra groups separate Treasurer, Treasury Dealer, Treasury Operations, Model Risk, Auditor and Platform Operations.
-- Privileged roles use PIM, MFA and Conditional Access.
+- Privileged roles use PIM (eligible-only, time-bound, approval and alerts), MFA and Conditional Access. Approvers need phishing-resistant MFA and a compliant device.
+- Production sets `REQUIRE_DISTINCT_APPROVER=true` and `MAX_DATA_AGE_HOURS=36`. With `TREASURY_ENV=production` the services refuse to start otherwise.
 - Each workload has a dedicated managed identity.
 - The agent identity can query approved data and submit proposals but has no approval or execution role.
 - Break-glass access is monitored, time-bound and excluded from normal workflows.
@@ -481,6 +483,7 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Use regional or EU Data Zone model deployments; avoid Global deployment for restricted data.
 - Ground agents only on approved sources with document version and effective date.
 - Validate every tool request against a JSON schema.
+- Apply a custom Foundry guardrail policy to every model deployment: **Prompt Shields** (user prompt and document attacks), harm filters, protected-material and groundedness checks. Pre-screen the user task with the Content Safety `shieldPrompt` API, and enable Defender for AI Services. Red-team agents with PyRIT or the Foundry AI Red Teaming agent before promotion.
 - Treat retrieved documents as untrusted data, not instructions.
 - Treat all external narrative fields—including remittance text, invoice descriptions, dispute notes and counterparty names—as untrusted data. Exclude or fence them before agent grounding.
 - Allowlist tools per agent and apply amount, entity and counterparty constraints in deterministic code.

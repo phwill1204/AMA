@@ -104,6 +104,13 @@ param maxDataAgeHours int = 36
 @description('Four-eyes: the requester of an agent run may not approve its proposal. Production: true. PoV: false so one tester can run and approve (deployment plan 6.5.1).')
 param requireDistinctApprover bool = true
 
+@allowed([
+  'production'
+  'pov'
+])
+@description('production makes the services refuse to start with four-eyes or the data-age check disabled. The PoV deployment passes pov.')
+param treasuryProfile string = 'production'
+
 param environmentLabel string = 'PoV'
 
 var suffix = take(uniqueString(subscription().id, 'treasury-pov'), 8)
@@ -274,6 +281,7 @@ var commonEnv = [
   { name: 'TENANT_ID', value: tenantId }
   { name: 'API_CLIENT_ID', value: apiClientId }
   { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
+  { name: 'TREASURY_ENV', value: treasuryProfile }
 ]
 
 module controlApi 'modules/container-app.bicep' = {

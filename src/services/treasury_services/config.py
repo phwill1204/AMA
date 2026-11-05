@@ -67,6 +67,15 @@ class Settings:
     confirm_delay_seconds: float = field(default_factory=lambda: float(os.getenv("CONFIRM_DELAY_SECONDS", "45")))
     max_recon_attempts: int = field(default_factory=lambda: int(os.getenv("MAX_RECON_ATTEMPTS", "6")))
 
+    def production_violations(self) -> list[str]:
+        """Controls that must not be weakened when TREASURY_ENV=production."""
+        problems = []
+        if not self.require_distinct_approver:
+            problems.append("REQUIRE_DISTINCT_APPROVER must be true")
+        if self.max_data_age_hours <= 0:
+            problems.append("MAX_DATA_AGE_HOURS must be greater than 0")
+        return problems
+
     @property
     def api_scope(self) -> str:
         return f"api://{self.api_client_id}/.default"
@@ -77,4 +86,9 @@ class Settings:
 
 
 def settings() -> Settings:
-    return Settings()
+    current = Settings()
+    if os.getenv("TREASURY_ENV", "").strip().lower() == "production":
+        problems = current.production_violations()
+        if problems:
+            raise RuntimeError("Refusing to start with weakened production controls: " + "; ".join(problems))
+    return current

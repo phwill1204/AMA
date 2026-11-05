@@ -18,6 +18,7 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0011](0011-fabric-batch-ml-cash-forecast.md) | Fabric Spark ML batch scoring, recursive 13-week backtesting, monthly retraining and no online endpoint for cash forecasting | Accepted |
 | [0012](0012-production-zone-resilience-and-backups.md) | Production zone-resilience, SQL backup and reconstruction baseline | Accepted |
 | [0013](0013-async-agent-runs-and-briefing-cache.md) | Asynchronous agent runs with progress and cached briefings | Accepted |
+| [0014](0014-production-edge-and-security-hardening.md) | Production edge (WAF), private access, mandatory controls and AI protection | Accepted |
 
 ```markdown
 # NNNN. Title

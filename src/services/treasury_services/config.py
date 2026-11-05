@@ -56,6 +56,9 @@ class Settings:
         default_factory=lambda: float(os.getenv("AUTO_APPROVE_HEDGE_LIMIT_SEK", "100000000")))
     max_data_age_hours: int = field(default_factory=lambda: int(os.getenv("MAX_DATA_AGE_HOURS", "36")))
     policy_version: str = field(default_factory=lambda: os.getenv("POLICY_VERSION", "2026.09-draft"))
+    # Asynchronous agent runs: how long a completed briefing can be reused, and when a stuck run is failed.
+    agent_cache_ttl_minutes: int = field(default_factory=lambda: int(os.getenv("AGENT_CACHE_TTL_MINUTES", "360")))
+    agent_run_max_seconds: int = field(default_factory=lambda: int(os.getenv("AGENT_RUN_MAX_SECONDS", "600")))
     # Task 5 execution lane.
     execution_gateway_url: str = field(default_factory=lambda: os.getenv("EXECUTION_GATEWAY_URL", ""))
     execution_api_client_id: str = field(default_factory=lambda: os.getenv("EXECUTION_API_CLIENT_ID", ""))

@@ -14,6 +14,7 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from functools import lru_cache
 
 import httpx
@@ -325,10 +326,21 @@ def health() -> dict:
     }
 
 
-def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
+def execute_run(name: str, body: RunRequest, run_id: str | None = None,
+                progress: Callable[[str], None] | None = None) -> dict:
     spec = CATALOG.get(name)
     if spec is None:
         raise HTTPException(status_code=404, detail="Unknown agent.")
+
+    def report(stage: str) -> None:
+        if progress is None:
+            return
+        try:
+            progress(stage)
+        except Exception:
+            log.warning("Could not publish run progress", exc_info=True)
+
+    report("Preparing the specialist")
     version = ensure_agent(spec)
     state = RunState(spec, version, run_id or uuid.uuid4().hex, body.requestedBy)
     task = body.task or "Run your standard daily review and submit proposals or abstentions."
@@ -341,6 +353,7 @@ def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
     started = time.monotonic()
     status = "failed"
     try:
+        report("Reviewing the question")
         response = openai.responses.create(input=task, extra_body=reference)
         state.usage.add_response(response)
         for _ in range(MAX_TURNS):
@@ -357,8 +370,10 @@ def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
                 state.tool_log.append({"tool": call.name, "ok": "error" not in result})
                 outputs.append({"type": "function_call_output", "call_id": call.call_id,
                                 "output": json.dumps(result, default=str)})
+            report(f"Read approved treasury data ({len(state.tables_read)} data sets, {len(state.tool_log)} checks)")
             response = openai.responses.create(input=outputs, previous_response_id=response.id, extra_body=reference)
             state.usage.add_response(response)
+            report("Drafting the briefing")
         else:
             status = "turn_limit_reached"
 
@@ -410,7 +425,18 @@ def process_queued_run(raw_body: str, _properties: dict | None, message_id: str)
         name = str(request.get("agent") or "")
         run_id = str(request.get("runId") or message_id)
         body = RunRequest.model_validate(request.get("body") or {})
-        result = execute_run(name, body, run_id=run_id)
+
+        def publish_progress(stage: str) -> None:
+            bus.send(
+                bus.AGENT_RUN_RESULTS,
+                {"kind": "progress", "stage": stage},
+                message_id=f"{run_id}-progress-{uuid.uuid4().hex[:8]}",
+                correlation_id=run_id,
+                session_id=run_id,
+                subject="agent-run-progress",
+            )
+
+        result = execute_run(name, body, run_id=run_id, progress=publish_progress)
         response = {"statusCode": 200, "body": result}
     except HTTPException as error:
         response = {

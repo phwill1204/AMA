@@ -9,12 +9,13 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import time
 import uuid
 
-from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from . import bus, evidence, gold, ledger, telemetry
+from . import agent_runs, bus, evidence, gold, ledger, telemetry
 from .auth import AGENT, APPROVER, VIEWER, Caller, require_roles
 from .catalog import CATALOG, GOLD_PRODUCTS, foundry_agent_name
 from .config import ASSETS, settings
@@ -25,7 +26,6 @@ app = FastAPI(title="Treasury Control API", version="0.4.0", docs_url=None, redo
 
 PEOPLE = (VIEWER, APPROVER)
 AGENT_HEADER = "x-treasury-agent"
-AGENT_RUN_WAIT_SECONDS = 220
 
 
 class DecisionRequest(BaseModel):
@@ -36,6 +36,7 @@ class DecisionRequest(BaseModel):
 class RunRequest(BaseModel):
     task: str = Field(default="", max_length=2000)
     entityIds: list[str] = Field(default_factory=list, max_length=20)
+    refresh: bool = False
 
 
 @app.get("/health")
@@ -168,12 +169,52 @@ def agents(caller: Caller = Depends(require_roles(*PEOPLE))) -> list[dict]:
              "proposalTypes": list(s.proposal_types), "description": s.description} for s in CATALOG.values()]
 
 
-@app.post("/agents/{name}/runs")
-def run_agent(name: str, body: RunRequest = Body(default_factory=RunRequest),
+_data_date_cache: dict = {"value": None, "at": 0.0}
+
+
+def _current_data_date() -> dt.datetime | None:
+    """Latest Gold as-of date, refreshed at most every 5 minutes. None when Gold cannot be reached."""
+    now = time.monotonic()
+    if now - _data_date_cache["at"] < 300:
+        return _data_date_cache["value"]
+    try:
+        value = agent_runs.to_utc_date(gold.query("liquidity_position_entity", {}, 1)["watermark"]["as_of_date"])
+    except (gold.GoldUnavailable, gold.GoldQueryError, KeyError):
+        return None
+    _data_date_cache.update(value=value, at=now)
+    return value
+
+
+def _public_run(run: dict, cached: bool = False) -> dict:
+    status = run["status"]
+    out = {"runId": run["run_id"], "agent": run["agent_name"], "status": status, "progress": run.get("progress"),
+           "cached": cached, "createdAt": run.get("created_at"), "completedAt": run.get("completed_at")}
+    if status == "Succeeded":
+        out["result"] = run["result"]
+    elif status == "Failed":
+        out["error"] = run.get("error") or "The agent run failed."
+        out["statusCode"] = run.get("status_code") or 502
+    return out
+
+
+@app.post("/agents/{name}/runs", status_code=202)
+def run_agent(name: str, response: Response, body: RunRequest = Body(default_factory=RunRequest),
               caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    """Start an agent run without waiting for it. A repeat of a recent identical question on the same data date is
+    answered from the stored briefing; poll GET /agents/runs/{runId} for anything still running."""
     if name not in CATALOG:
         raise HTTPException(status_code=404, detail="Unknown agent.")
+    cfg = settings()
+    key = agent_runs.cache_key(name, body.task, body.entityIds)
+    if not body.refresh:
+        completed_after = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=cfg.agent_cache_ttl_minutes)
+        reusable = agent_runs.find_reusable(key, completed_after, _current_data_date())
+        if reusable:
+            done = reusable["status"] == "Succeeded"
+            response.status_code = 200 if done else 202
+            return _public_run(reusable, cached=done)
     run_id = uuid.uuid4().hex
+    agent_runs.create(run_id, name, key, body.task, body.entityIds, caller.pseudonym)
     try:
         bus.send(
             bus.AGENT_RUN_REQUESTS,
@@ -187,33 +228,53 @@ def run_agent(name: str, body: RunRequest = Body(default_factory=RunRequest),
             reply_to=bus.AGENT_RUN_RESULTS,
             subject=name,
         )
-        response = bus.receive_session_json(bus.AGENT_RUN_RESULTS, run_id, AGENT_RUN_WAIT_SECONDS)
     except Exception as error:
         log.exception("Agent run queue failed for %s", run_id)
+        agent_runs.complete(run_id, 502, None, "The agent queue is unavailable. Please try again shortly.")
         raise HTTPException(status_code=502, detail=f"Agent queue unavailable: {error.__class__.__name__}") from error
-    if response is None:
-        raise HTTPException(
-            status_code=503,
-            detail="The queued agent run did not complete in time. Please try again shortly.",
-            headers={"Retry-After": "30"},
-        )
-    status_code = int(response.get("statusCode") or 502)
-    payload = response.get("body")
-    if status_code >= 400:
-        detail = payload.get("detail") if isinstance(payload, dict) else None
-        if not detail:
-            detail = (
-                "The agent service is temporarily unavailable. Please try again shortly."
-                if status_code >= 500
-                else f"Agent runner returned HTTP {status_code}."
-            )
-        response_headers = response.get("headers") if isinstance(response.get("headers"), dict) else None
-        raise HTTPException(status_code=502 if status_code >= 500 else status_code, detail=detail,
-                            headers=response_headers)
-    if not isinstance(payload, dict):
-        raise HTTPException(status_code=502, detail="The agent service returned an invalid response.")
-    return payload
+    return {"runId": run_id, "agent": name, "status": "Queued", "progress": "Queued", "cached": False}
 
+
+def _fold_messages(run_id: str) -> None:
+    """Apply progress and result messages from the runner to the stored run. Another poller may hold the session;
+    that is harmless because it will persist the same messages."""
+    for index in range(8):
+        try:
+            message = bus.receive_session_json(bus.AGENT_RUN_RESULTS, run_id, 2 if index == 0 else 0.3)
+        except Exception:
+            log.debug("Could not read run messages for %s", run_id, exc_info=True)
+            return
+        if message is None:
+            return
+        if message.get("kind") == "progress":
+            agent_runs.record_progress(run_id, str(message.get("stage") or "Working"))
+            continue
+        status_code = int(message.get("statusCode") or 502)
+        payload = message.get("body")
+        error = None
+        if status_code >= 400 or not isinstance(payload, dict):
+            detail = payload.get("detail") if isinstance(payload, dict) else None
+            error = detail or ("The agent service is temporarily unavailable. Please try again shortly."
+                               if status_code >= 500 else f"Agent runner returned HTTP {status_code}.")
+            status_code = status_code if status_code >= 400 else 502
+        agent_runs.complete(run_id, status_code, payload if error is None else None, error)
+        return
+
+
+@app.get("/agents/runs/{run_id}")
+def agent_run_status(run_id: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
+    run = agent_runs.get(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    if run["status"] in agent_runs.IN_FLIGHT:
+        _fold_messages(run_id)
+        run = agent_runs.get(run_id) or run
+    if run["status"] in agent_runs.IN_FLIGHT:
+        age = (dt.datetime.now(dt.timezone.utc) - run["created_at"]).total_seconds()
+        if age > settings().agent_run_max_seconds:
+            agent_runs.complete(run_id, 503, None, "The agent run did not complete in time. Please try again.")
+            run = agent_runs.get(run_id) or run
+    return _public_run(run)
 
 @app.get("/policy/checks")
 def policy_checks(caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:

@@ -292,6 +292,7 @@ demonstrate measurable incremental value. The agent explains the forecast; it do
 | Storage queues | No sessions, ordering, duplicate detection or transactions. |
 | Synchronous API chaining | A bank or TMS outage would fail the whole chain and lose intent. |
 
+**Agent runs (implemented, [ADR 0013](decisions/0013-async-agent-runs-and-briefing-cache.md)):** the portal used to wait up to three minutes on one request for an agent answer. Runs are now asynchronous. The Control API returns a run id at once, the runner reports progress and the result on the session-enabled `agent-run-results` queue, and the portal polls for status. Completed briefings are cached in `treasury.agent_runs` by agent, question and entities, and are reused while the Gold data date is unchanged and within a six-hour TTL, so repeat questions return in seconds without a model call. *Trade-offs accepted:* an uncached run still takes as long as the model, a cached briefing can be a few hours old (the portal shows when it was prepared and offers "Run a fresh analysis"), and a cache hit does not resubmit proposals.
 ### 5.4 Workflow ledger: Azure SQL Database
 
 **Chosen:** Azure SQL Database (serverless General Purpose for the PoV; Business Critical, zone-redundant, with an EU failover group in production), Entra-only authentication.

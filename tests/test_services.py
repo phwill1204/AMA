@@ -20,7 +20,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from treasury_services import agent_cost, agent_runner, catalog, control_api, delegated_authority, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
+from treasury_services import agent_cost, agent_runner, agent_runs, catalog, control_api, delegated_authority, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
 from treasury_services import proposals as contract  # noqa: E402
 from treasury_services.auth import AGENT, APPROVER, VIEWER, Caller, authenticate, caller_from_claims  # noqa: E402
 
@@ -396,6 +396,23 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertEqual(send.call_args.kwargs["session_id"], "run-1")
         self.assertEqual(send.call_args.args[1]["statusCode"], 200)
 
+    def test_queued_run_publishes_progress_on_the_same_session(self):
+        request = {"runId": "run-1", "agent": "cash-forecast", "body": {"task": "Review"}}
+
+        def fake_execute(name, body, run_id, progress):
+            progress("Drafting the briefing")
+            return {"runId": run_id}
+
+        with (
+            mock.patch.object(agent_runner, "execute_run", side_effect=fake_execute),
+            mock.patch.object(agent_runner.bus, "send") as send,
+        ):
+            agent_runner.process_queued_run(__import__("json").dumps(request), None, "message-1")
+        first, last = send.call_args_list[0], send.call_args_list[-1]
+        self.assertEqual(first.args[1], {"kind": "progress", "stage": "Drafting the briefing"})
+        self.assertEqual(first.kwargs["session_id"], "run-1")
+        self.assertEqual(last.args[1]["statusCode"], 200)
+
 
 class PolicyEngineTests(unittest.TestCase):
     def test_process_uses_catalogue_scope_not_message_claims(self):
@@ -547,51 +564,123 @@ class ControlApiTests(unittest.TestCase):
             response = client.post("/proposals/ALR-X-01/decision", json={"decision": "Approved"})
         self.assertEqual(response.status_code, 409)
 
-    def test_queued_agent_failure_is_safe_json(self):
-        caller = as_caller(VIEWER)
-        with (
-            mock.patch.object(control_api.bus, "send"),
-            mock.patch.object(
-                control_api.bus,
-                "receive_session_json",
-                return_value={"statusCode": 502, "body": {"detail": "The agent service is temporarily unavailable."}},
-            ),
-        ):
-            with self.assertRaises(HTTPException) as raised:
-                control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
-        self.assertEqual(raised.exception.status_code, 502)
-        self.assertEqual(raised.exception.detail, "The agent service is temporarily unavailable.")
-
-    def test_agent_run_is_queued_and_correlated(self):
-        caller = as_caller(VIEWER)
-        result = {"runId": "result-1", "summary": "Complete"}
+    def start(self, caller, request=None, reusable=None):
+        response = mock.Mock()
         with (
             mock.patch.object(control_api.uuid, "uuid4", return_value=mock.Mock(hex="request-1")),
+            mock.patch.object(control_api, "_current_data_date", return_value=None),
+            mock.patch.object(control_api.agent_runs, "find_reusable", return_value=reusable),
+            mock.patch.object(control_api.agent_runs, "create") as create,
             mock.patch.object(control_api.bus, "send") as send,
-            mock.patch.object(
-                control_api.bus,
-                "receive_session_json",
-                return_value={"statusCode": 200, "body": result},
-            ) as receive,
         ):
-            response = control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
-        self.assertEqual(response, result)
+            body = control_api.run_agent("cash-forecast", response, request or control_api.RunRequest(task="Review"),
+                                         caller)
+        return body, response, create, send
+
+    def test_agent_run_returns_immediately_and_is_queued(self):
+        body, _, create, send = self.start(as_caller(VIEWER))
+        self.assertEqual(body["status"], "Queued")
+        self.assertEqual(body["runId"], "request-1")
+        create.assert_called_once()
         self.assertEqual(send.call_args.args[0], control_api.bus.AGENT_RUN_REQUESTS)
         self.assertEqual(send.call_args.kwargs["message_id"], "request-1")
-        receive.assert_called_once_with(control_api.bus.AGENT_RUN_RESULTS, "request-1",
-                                        control_api.AGENT_RUN_WAIT_SECONDS)
 
-    def test_agent_queue_timeout_is_explicit(self):
-        caller = as_caller(VIEWER)
+    def test_repeat_question_is_served_from_cache_without_queueing(self):
+        stored = {"run_id": "old-1", "agent_name": "cash-forecast", "status": "Succeeded", "progress": "Complete",
+                  "result": {"summary": "Cached"}, "created_at": None, "completed_at": None}
+        body, response, create, send = self.start(as_caller(VIEWER), reusable=stored)
+        self.assertTrue(body["cached"])
+        self.assertEqual(body["result"], {"summary": "Cached"})
+        self.assertEqual(response.status_code, 200)
+        create.assert_not_called()
+        send.assert_not_called()
+
+    def test_identical_run_in_flight_is_joined(self):
+        stored = {"run_id": "old-1", "agent_name": "cash-forecast", "status": "Running", "progress": "Reading"}
+        body, response, create, send = self.start(as_caller(VIEWER), reusable=stored)
+        self.assertEqual(body["runId"], "old-1")
+        self.assertFalse(body["cached"])
+        send.assert_not_called()
+
+    def test_refresh_bypasses_cache(self):
+        stored = {"run_id": "old-1", "agent_name": "cash-forecast", "status": "Succeeded", "result": {}}
+        body, _, create, send = self.start(
+            as_caller(VIEWER), control_api.RunRequest(task="Review", refresh=True), reusable=stored)
+        self.assertEqual(body["runId"], "request-1")
+        send.assert_called_once()
+
+    def test_queue_failure_marks_run_failed(self):
         with (
-            mock.patch.object(control_api.bus, "send"),
-            mock.patch.object(control_api.bus, "receive_session_json", return_value=None),
+            mock.patch.object(control_api, "_current_data_date", return_value=None),
+            mock.patch.object(control_api.agent_runs, "find_reusable", return_value=None),
+            mock.patch.object(control_api.agent_runs, "create"),
+            mock.patch.object(control_api.agent_runs, "complete") as complete,
+            mock.patch.object(control_api.bus, "send", side_effect=RuntimeError("down")),
         ):
             with self.assertRaises(HTTPException) as raised:
-                control_api.run_agent("cash-forecast", control_api.RunRequest(task="Review"), caller)
-        self.assertEqual(raised.exception.status_code, 503)
-        self.assertEqual(raised.exception.headers["Retry-After"], "30")
+                control_api.run_agent("cash-forecast", mock.Mock(), control_api.RunRequest(task="Review"),
+                                      as_caller(VIEWER))
+        self.assertEqual(raised.exception.status_code, 502)
+        self.assertEqual(complete.call_args.args[1], 502)
 
+    def poll(self, messages, stored_states):
+        with (
+            mock.patch.object(control_api.agent_runs, "get", side_effect=stored_states),
+            mock.patch.object(control_api.bus, "receive_session_json", side_effect=messages),
+            mock.patch.object(control_api.agent_runs, "record_progress") as progress,
+            mock.patch.object(control_api.agent_runs, "complete") as complete,
+        ):
+            body = control_api.agent_run_status("run-1", as_caller(VIEWER))
+        return body, progress, complete
+
+    def test_poll_folds_progress_and_result(self):
+        now = control_api.dt.datetime.now(control_api.dt.timezone.utc)
+        running = {"run_id": "run-1", "agent_name": "cash-forecast", "status": "Running", "created_at": now}
+        done = {**running, "status": "Succeeded", "result": {"summary": "Done"}}
+        messages = [{"kind": "progress", "stage": "Drafting the briefing"},
+                    {"statusCode": 200, "body": {"summary": "Done", "dataAsOf": "2026-11-04"}}]
+        body, progress, complete = self.poll(messages, [running, done])
+        progress.assert_called_once_with("run-1", "Drafting the briefing")
+        self.assertEqual(complete.call_args.args[:2], ("run-1", 200))
+        self.assertEqual(body["status"], "Succeeded")
+
+    def test_poll_failure_message_is_safe(self):
+        now = control_api.dt.datetime.now(control_api.dt.timezone.utc)
+        running = {"run_id": "run-1", "agent_name": "cash-forecast", "status": "Running", "created_at": now}
+        failed = {**running, "status": "Failed", "error": "The agent service is temporarily unavailable.",
+                  "status_code": 502}
+        messages = [{"statusCode": 502, "body": {"detail": "The agent service is temporarily unavailable."}}]
+        body, _, complete = self.poll(messages, [running, failed])
+        self.assertEqual(complete.call_args.args[1], 502)
+        self.assertEqual(body["status"], "Failed")
+        self.assertEqual(body["error"], "The agent service is temporarily unavailable.")
+
+    def test_stuck_run_is_failed_after_ceiling(self):
+        old = control_api.dt.datetime.now(control_api.dt.timezone.utc) - control_api.dt.timedelta(hours=1)
+        running = {"run_id": "run-1", "agent_name": "cash-forecast", "status": "Running", "created_at": old}
+        failed = {**running, "status": "Failed", "error": "timed out", "status_code": 503}
+        body, _, complete = self.poll([None], [running, running, failed])
+        self.assertEqual(complete.call_args.args[1], 503)
+        self.assertEqual(body["status"], "Failed")
+
+    def test_unknown_run_is_404(self):
+        with mock.patch.object(control_api.agent_runs, "get", return_value=None):
+            with self.assertRaises(HTTPException) as raised:
+                control_api.agent_run_status("nope", as_caller(VIEWER))
+        self.assertEqual(raised.exception.status_code, 404)
+
+
+class AgentRunCacheTests(unittest.TestCase):
+    def test_cache_key_ignores_case_spacing_and_entity_order(self):
+        key = agent_runs.cache_key
+        self.assertEqual(key("a", "  Forecast   Madrid ", ["ENT2", "ent1"]), key("a", "forecast madrid", ["ENT1", "ENT2"]))
+        self.assertNotEqual(key("a", "forecast", []), key("b", "forecast", []))
+        self.assertNotEqual(key("a", "forecast", ["ENT1"]), key("a", "forecast", ["ENT2"]))
+
+    def test_data_date_parsing(self):
+        self.assertEqual(agent_runs.to_utc_date("2026-11-04T00:00:00Z").day, 4)
+        self.assertIsNone(agent_runs.to_utc_date("not a date"))
+        self.assertIsNone(agent_runs.to_utc_date(None))
 
 class AuthTests(unittest.TestCase):
     def test_user_and_app_tokens(self):

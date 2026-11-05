@@ -403,6 +403,23 @@ async function api(path, options = {}) {
 }
 
 const gold = (product, params = {}) => api(`/gold/${product}?${new URLSearchParams({ top: 200, ...params })}`);
+
+// Starts an agent run and polls until it finishes. A repeat question on the same data date returns at once.
+async function runAgent(name, payload, onProgress = () => {}) {
+  let run = await api(`/agents/${encodeURIComponent(name)}/runs`, { method: "POST", body: JSON.stringify(payload) });
+  const started = Date.now();
+  const limitMs = 6 * 60 * 1000;
+  while (run.status === "Queued" || run.status === "Running") {
+    onProgress(run.progress || "Queued", Math.round((Date.now() - started) / 1000));
+    if (Date.now() - started > limitMs) throw new Error("The analysis is taking longer than expected. Check Recent recommendations shortly, or ask again.");
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    run = await api(`/agents/runs/${encodeURIComponent(run.runId)}`);
+  }
+  if (run.status === "Failed") throw new Error(run.error || "The analysis could not be completed.");
+  return { ...run.result, cached: run.cached, completedAt: run.completedAt };
+}
+const progressText = (stage, seconds) => `${esc(stage)}&hellip; <span class="muted">${seconds}s</span>`;
+const cachedNote = (r) => (r.cached ? `<div class="note">Reused the briefing prepared at ${esc(String(r.completedAt || "").slice(11, 16))} UTC for the same question and data date. Any recommendations were sent when it was first prepared. <button type="button" class="btn" data-refresh>Run a fresh analysis</button></div>` : "");
 const isApprover = () => me.roles.includes("Treasury.Approver");
 
 const view = (name) => api(`/views/${encodeURIComponent(name)}`);
@@ -471,7 +488,7 @@ function renderBriefing(value) {
 
 function runPanel(name, placeholder = "Ask a treasury question or add a specific focus") {
   const prompts = AGENT_PROMPTS[name] || [];
-  return `<p class="muted">Ask for a fresh review of the approved treasury data. Any recommendation is sent through policy checks and, where required, waits for a treasurer's approval. Allow up to three minutes.</p>
+  return `<p class="muted">Ask for a fresh review of the approved treasury data. Any recommendation is sent through policy checks and, where required, waits for a treasurer's approval. A repeat of a recent question on the same data returns immediately; a new analysis can take up to three minutes and shows its progress.</p>
     <div class="prompt-label">Suggested questions</div>
     <div class="prompt-chips">${prompts.map((p) => `<button type="button" class="prompt-chip" data-prompt="${esc(p)}" data-agent="${esc(name)}">${esc(p)}</button>`).join("")}</div>
     <div class="runbox"><input id="task-${esc(name)}" placeholder="${esc(placeholder)}"><button class="btn primary" data-run="${esc(name)}">Ask for analysis</button></div>
@@ -488,13 +505,12 @@ function wireRuns(root) {
     const name = b.dataset.run;
     const out = root.querySelector(`#out-${CSS.escape(name)}`);
     b.disabled = true;
-    out.innerHTML = `<p class="muted">Reviewing the latest available data&hellip; this can take up to three minutes.</p>`;
+    out.innerHTML = `<p class="muted">Starting the review&hellip;</p>`;
     try {
       const task = root.querySelector(`#task-${CSS.escape(name)}`).value;
-      const r = await api(`/agents/${encodeURIComponent(name)}/runs`, {
-        method: "POST", body: JSON.stringify({ task, entityIds: mentionedEntityIds(task) }),
-      });
-      out.innerHTML = `<div class="analysis-result">
+      const r = await runAgent(name, { task, entityIds: mentionedEntityIds(task), refresh: b.dataset.fresh === "1" },
+        (stage, s) => { out.innerHTML = `<p class="muted">${progressText(stage, s)}</p>`; });
+      out.innerHTML = `${cachedNote(r)}<div class="analysis-result">
           <div class="analysis-heading"><b>Treasury briefing</b><span>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}</span></div>
           ${renderBriefing(r.summary)}
         </div>
@@ -507,6 +523,8 @@ function wireRuns(root) {
       refreshBadge();
     } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
     b.disabled = false;
+    b.dataset.fresh = "";
+    out.querySelector("[data-refresh]")?.addEventListener("click", () => { b.dataset.fresh = "1"; b.click(); });
   }));
 }
 
@@ -716,13 +734,13 @@ const pages = {
       const q = $("#ask").value.trim();
       if (!q) return;
       const chat = $("#chat");
-      chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(q)}</div><div class="msg agentmsg" id="thinking">Reviewing today's treasury data&hellip; (up to three minutes)</div>`);
+      chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(q)}</div><div class="msg agentmsg" id="thinking">Starting the review&hellip;</div>`);
       $("#ask").value = "";
       $("#ask-go").disabled = true;
       chat.scrollTop = chat.scrollHeight;
       try {
-        const r = await api("/agents/treasury-supervisor/runs", { method: "POST", body: JSON.stringify({ task: q }) });
-        $("#thinking").outerHTML = `<div class="msg agentmsg">${renderBriefing(r.summary)}<small>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}${r.proposals.length ? ` · ${r.proposals.length} recommendation${r.proposals.length === 1 ? "" : "s"} sent for review` : " · no recommendation raised"}</small></div>`;
+        const r = await runAgent("treasury-supervisor", { task: q }, (stage, s) => { $("#thinking").innerHTML = progressText(stage, s); });
+        $("#thinking").outerHTML = `<div class="msg agentmsg">${r.cached ? "<small>Reused a recent briefing for the same question and data date.</small>" : ""}${renderBriefing(r.summary)}<small>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}${r.proposals.length ? ` · ${r.proposals.length} recommendation${r.proposals.length === 1 ? "" : "s"} sent for review` : " · no recommendation raised"}</small></div>`;
         refreshBadge();
       } catch (e) { $("#thinking").outerHTML = `<div class="msg agentmsg error">${esc(e.message)}</div>`; }
       $("#ask-go").disabled = false;

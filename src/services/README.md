@@ -4,7 +4,7 @@ These are the Python services behind the Valeron treasury agents. All of them sh
 
 | `SERVICE` | Role | Ingress |
 |---|---|---|
-| `control_api` | The single API used by the portal and agents. It handles Entra JWT validation and role checks, Gold reads, proposals, approvals with four-eyes control, ledger and evidence writes, and the decision events. Agent runs are placed on Service Bus and correlated results are returned synchronously to the portal. | Behind the agent APIM at `/treasury` |
+| `control_api` | The single API used by the portal and agents. It handles Entra JWT validation and role checks, Gold reads, proposals, approvals with four-eyes control, ledger and evidence writes, and the decision events. Agent runs are asynchronous: `POST /agents/{name}/runs` returns 202 with a run id, the runner reports progress and the result on Service Bus, and the portal polls `GET /agents/runs/{id}`. Completed briefings are cached in `treasury.agent_runs` by agent, question and entities. | Behind the agent APIM at `/treasury` |
 | `agent_runner` | Consumes queued run requests and runs the Foundry agents with allow-listed tools (`query_gold`, `submit_proposal`). Model-facing Gold results default to 25 rows and are capped at 40. It stamps provenance on each proposal and queues it for policy checks. Agents never execute anything. | Internal worker; its health endpoint uses internal ingress |
 | `policy_engine` | A Service Bus consumer. It evaluates proposals against `control-plane/policy/regulatory-checks.json` and writes `PolicyPassed`/`PolicyRejected` to the ledger. | None (worker) |
 | `regulatory_validator` | Task 5. Consumes `regulatory-checks`. Re-verifies an approved proposal against the ledger, its WORM evidence hash, the policy rules and current Gold limits (mandate, liquidity headroom, counterparty utilisation, FX), then builds the deterministic instruction and its SHA-256. Writes the result to WORM and `regulatory-results`. | None (worker) |
@@ -14,7 +14,7 @@ These are the Python services behind the Valeron treasury agents. All of them sh
 | `bank_simulator` | Task 5, PoV only. Stands in for the TMS/bank behind the execution APIM: idempotent `POST /instructions` and delayed `GET /instructions/{id}` confirmations with partial fills and holiday rolls. | VNet only, the execution APIM backend |
 | `portal_app` | The treasurer portal: an MSAL SPA served under a strict CSP. Settings come from `/config.json`. | Behind the agent APIM at `/portal/` |
 
-The migrator job uses the same image with the command `python -m treasury_services.migrate`. It applies `sql/001_ledger.sql` and `sql/002_execution.sql` and creates the contained database users given in `SQL_USERS`.
+The migrator job uses the same image with the command `python -m treasury_services.migrate`. It applies `sql/001_ledger.sql`, `sql/002_execution.sql` and `sql/003_agent_runs.sql` and creates the contained database users given in `SQL_USERS`.
 
 ## Environment variables
 
@@ -24,8 +24,9 @@ The migrator job uses the same image with the command `python -m treasury_servic
 | `AZURE_CLIENT_ID` | all | The client ID of the user-assigned managed identity. |
 | `SQL_SERVER`, `SQL_DATABASE` | control_api, policy_engine, migrate | The ledger database. Default database: `sqldb-treasury-ledger`. |
 | `GOLD_SQL_SERVER`, `GOLD_DATABASE` | control_api | The Fabric warehouse SQL endpoint. Default database: `wh_treasury_gold`. |
-| `SERVICEBUS_FQDN` | control_api, agent_runner, policy_engine | Correlated agent-run request/result queues plus the proposal and decision queues. |
+| `SERVICEBUS_FQDN` | control_api, agent_runner, policy_engine | Agent-run request queue, the session-enabled result and progress queue, plus the proposal and decision queues. |
 | `AUDIT_BLOB_ENDPOINT` | control_api | The WORM evidence container. |
+| `AGENT_CACHE_TTL_MINUTES`, `AGENT_RUN_MAX_SECONDS` | control_api | Defaults `360` and `600`. A cached briefing is reused within the TTL while the Gold data date is unchanged. A run unfinished after the ceiling is failed. |
 | `CONTROL_API_IDENTITY_CLIENT_ID`, `AGENT_GATEWAY_URL` | agent_runner | The agent calls Gold back through the agent APIM using its own identity. |
 | `FOUNDRY_PROJECT_ENDPOINT` | agent_runner | The Foundry project endpoint (network-injected). |
 

@@ -21,7 +21,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from openai import RateLimitError
 from pydantic import BaseModel, Field
 
-from . import bus, proposals, telemetry, worker
+from . import bus, gold, proposals, telemetry, worker
 from .agent_cost import RequestUsage
 from .auth import Caller, authenticate
 from .azure_clients import credential
@@ -225,6 +225,8 @@ def query_gold(state: RunState, args: dict) -> dict:
     if response.status_code != 200:
         return {"error": f"Gold request failed ({response.status_code}): {response.text[:300]}"}
     result = response.json()
+    if isinstance(result.get("rows"), list):
+        result["rows"] = gold.fence_untrusted(result["rows"])
     state.tables_read.add(product)
     watermark = result.get("watermark") or {}
     if watermark.get("as_of_date"):

@@ -63,10 +63,10 @@ param apimCapacity int = 2
 param apimSkuName string = 'StandardV2'
 
 @description('Agent gateway resource name. Use a new name for staged tier migration.')
-param agentApimName string = 'apim-treasury-agent-pov-swc'
+param agentApimName string = 'apim-treasury-agent-dev-pov-swc'
 
 @description('Execution gateway resource name. Use a new name for staged tier migration.')
-param executionApimName string = 'apim-treasury-execution-pov-swc'
+param executionApimName string = 'apim-treasury-execution-dev-pov-swc'
 
 @description('APIM zone redundancy (Standard v2, creation-time only). Production: true.')
 param apimZoneRedundant bool = true

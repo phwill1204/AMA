@@ -20,7 +20,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from treasury_services import agent_cost, agent_runner, agent_runs, catalog, config, control_api, delegated_authority, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
+from treasury_services import agent_cost, agent_runner, agent_runs, catalog, config, control_api, delegated_authority, evaluation_gate, gold, migrate, policy, policy_engine, portal_app  # noqa: E402
 from treasury_services import proposals as contract  # noqa: E402
 from treasury_services.auth import AGENT, APPROVER, VIEWER, Caller, authenticate, caller_from_claims  # noqa: E402
 
@@ -692,11 +692,40 @@ class ProductionGuardTests(unittest.TestCase):
         self.assertIn("MAX_DATA_AGE_HOURS", str(ctx.exception))
 
     def test_production_accepts_hardened_values_and_pov_may_relax(self):
-        with mock.patch.dict(os.environ, {"TREASURY_ENV": "production"}):
+        with mock.patch.dict(os.environ, {"TREASURY_ENV": "production", "EVALUATION_GATE_MODE": "enforce"}):
             self.assertTrue(config.settings().require_distinct_approver)
+        with mock.patch.dict(os.environ, {"TREASURY_ENV": "production", "EVALUATION_GATE_MODE": "warn"}):
+            with self.assertRaises(RuntimeError):
+                config.settings()
         relaxed = {"TREASURY_ENV": "pov", "REQUIRE_DISTINCT_APPROVER": "false", "MAX_DATA_AGE_HOURS": "0"}
         with mock.patch.dict(os.environ, relaxed):
             self.assertFalse(config.settings().require_distinct_approver)
+
+
+class EvaluationGateTests(unittest.TestCase):
+    def test_recorded_results_block_only_the_failing_agents(self):
+        decisions = {name: evaluation_gate.check(name) for name in catalog.CATALOG}
+        self.assertEqual({n for n, d in decisions.items() if not d.passed}, {"fx-hedging", "covenant-fee"})
+        self.assertTrue(decisions["cash-forecast"].evaluation_id.startswith("EVALSET-cash-forecast-"))
+
+    def test_missing_metric_fails_and_latest_result_wins(self):
+        row = {"agent": "a", "threshold": 0.9, "score": 0.5, "evaluatedOn": "2026-01-01"}
+        results = [dict(row, metric=m) for m in evaluation_gate.REQUIRED_METRICS]
+        self.assertFalse(evaluation_gate.check("a", results).passed)
+        results += [dict(row, metric=m, score=1.0, evaluatedOn="2026-02-01") for m in evaluation_gate.REQUIRED_METRICS]
+        self.assertTrue(evaluation_gate.check("a", results).passed)
+        self.assertFalse(evaluation_gate.check("unknown", results).passed)
+
+    def test_enforce_blocks_warn_allows(self):
+        spec = catalog.CATALOG["fx-hedging"]
+        with mock.patch.dict(os.environ, {"EVALUATION_GATE_MODE": "enforce"}):
+            with self.assertRaises(HTTPException) as ctx:
+                agent_runner.apply_evaluation_gate(spec)
+        self.assertEqual(ctx.exception.status_code, 409)
+        with mock.patch.dict(os.environ, {"EVALUATION_GATE_MODE": "warn"}):
+            self.assertFalse(agent_runner.apply_evaluation_gate(spec).passed)
+        with mock.patch.dict(os.environ, {"EVALUATION_GATE_MODE": "enforce"}):
+            self.assertTrue(agent_runner.apply_evaluation_gate(catalog.CATALOG["cash-forecast"]).passed)
 
 
 class AuthTests(unittest.TestCase):

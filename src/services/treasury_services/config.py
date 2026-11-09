@@ -54,6 +54,9 @@ class Settings:
         default_factory=lambda: float(os.getenv("AUTO_APPROVE_FUNDING_LIMIT_SEK", "50000000")))
     auto_approve_hedge_limit_sek: float = field(
         default_factory=lambda: float(os.getenv("AUTO_APPROVE_HEDGE_LIMIT_SEK", "100000000")))
+    # Evaluation gate (RC-AI-01): off, warn (log and record) or enforce (refuse to run an agent that fails). Production: enforce.
+    evaluation_gate_mode: str = field(
+        default_factory=lambda: os.getenv("EVALUATION_GATE_MODE", "warn").strip().lower())
     max_data_age_hours: int = field(default_factory=lambda: int(os.getenv("MAX_DATA_AGE_HOURS", "36")))
     policy_version: str = field(default_factory=lambda: os.getenv("POLICY_VERSION", "2026.09-draft"))
     # Asynchronous agent runs: how long a completed briefing can be reused, and when a stuck run is failed.
@@ -74,6 +77,8 @@ class Settings:
             problems.append("REQUIRE_DISTINCT_APPROVER must be true")
         if self.max_data_age_hours <= 0:
             problems.append("MAX_DATA_AGE_HOURS must be greater than 0")
+        if self.evaluation_gate_mode != "enforce":
+            problems.append("EVALUATION_GATE_MODE must be enforce")
         return problems
 
     @property

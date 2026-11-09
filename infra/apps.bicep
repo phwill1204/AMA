@@ -282,6 +282,7 @@ var commonEnv = [
   { name: 'API_CLIENT_ID', value: apiClientId }
   { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
   { name: 'TREASURY_ENV', value: treasuryProfile }
+  { name: 'EVALUATION_GATE_MODE', value: treasuryProfile == 'production' ? 'enforce' : 'warn' }
 ]
 
 module controlApi 'modules/container-app.bicep' = {

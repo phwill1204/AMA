@@ -490,7 +490,7 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Record prompt template, model, grounding references, tool calls and output hash without logging unnecessary sensitive content.
 - **Transparency (AI Act Art. 50).** Every proposal carries `provenance.aiGenerated = true`, the agent and model versions, the evaluation ID and grounding references. The portal, reports and EMIR drafts label agent-generated content.
 - **Prohibited use.** No agent may score, rank or decide on natural persons. An output classifier and the tool allowlist enforce this (RC-AI-02).
-- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01).
+- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01). It is implemented in `evaluation_gate.py`: production runs in `enforce` mode and the agent runner refuses to run an agent below its thresholds, while the PoV runs in `warn` mode. A CI workflow runs the gate on every change to prompts, tools or schemas and monthly. The passing evaluation set ID is stamped on each proposal's `provenance.evaluationId`. Details are in [ADR 0006](decisions/0006-per-agent-model-selection.md).
 - **Abuse monitoring.** Apply for modified abuse monitoring on Foundry deployments so that prompts are not retained for human review (GDPR-5).
 
 ## 11. Geographic topology

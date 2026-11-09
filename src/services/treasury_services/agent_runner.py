@@ -22,7 +22,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from openai import RateLimitError
 from pydantic import BaseModel, Field
 
-from . import bus, gold, proposals, telemetry, worker
+from . import bus, evaluation_gate, gold, proposals, telemetry, worker
 from .agent_cost import RequestUsage
 from .auth import Caller, authenticate
 from .azure_clients import credential
@@ -207,7 +207,7 @@ class RunState:
         self.submitted: list[dict] = []
         self.tool_log: list[dict] = []
         self.usage = RequestUsage()
-
+        self.evaluation_id = ""
 
 def query_gold(state: RunState, args: dict) -> dict:
     product = args.get("product", "")
@@ -260,7 +260,7 @@ def submit_proposal(state: RunState, args: dict) -> dict:
         "generatedAtUtc": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
         "requestedByPseudonym": state.requested_by,
     })
-    provenance.pop("evaluationId", None)
+    provenance["evaluationId"] = state.evaluation_id
     proposal["provenance"] = provenance
     errors = proposals.validate(proposal)
     if errors:
@@ -326,6 +326,17 @@ def health() -> dict:
     }
 
 
+def apply_evaluation_gate(spec: AgentSpec) -> evaluation_gate.GateDecision:
+    """RC-AI-01: in enforce mode an agent whose evaluation set fails is not run; warn mode logs and carries on."""
+    mode = settings().evaluation_gate_mode
+    decision = evaluation_gate.check(spec.name)
+    if mode != "off" and not decision.passed:
+        log.warning("Evaluation gate failed for %s: %s", spec.name, "; ".join(decision.failures))
+        if mode == "enforce":
+            raise HTTPException(status_code=409, detail=f"{spec.name} is blocked: it has not passed its evaluation gate.")
+    return decision
+
+
 def execute_run(name: str, body: RunRequest, run_id: str | None = None,
                 progress: Callable[[str], None] | None = None) -> dict:
     spec = CATALOG.get(name)
@@ -341,8 +352,10 @@ def execute_run(name: str, body: RunRequest, run_id: str | None = None,
             log.warning("Could not publish run progress", exc_info=True)
 
     report("Preparing the specialist")
+    gate = apply_evaluation_gate(spec)
     version = ensure_agent(spec)
     state = RunState(spec, version, run_id or uuid.uuid4().hex, body.requestedBy)
+    state.evaluation_id = gate.evaluation_id
     task = body.task or "Run your standard daily review and submit proposals or abstentions."
     if body.entityIds:
         task += f" Focus on entities: {', '.join(body.entityIds)}."

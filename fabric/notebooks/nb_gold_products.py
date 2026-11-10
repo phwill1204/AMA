@@ -205,6 +205,28 @@ lei_status = (
 )
 publish("lei_status", lei_status, "LEI status per group entity and relationship bank (RC-EMIR-03).")
 
+# Intercompany funding constraints. Embedded at deployment from the jurisdiction register and TP evidence.
+funding_ref = json.loads(r'''__FUNDING_REFERENCE_JSON__''')
+jurisdiction_df = spark.createDataFrame(funding_ref["jurisdictions"], "country string, cross_border_risk string")
+funding_eligibility = (
+    entities.join(jurisdiction_df, "country", "left")
+    .withColumn("cash_transfer_status", F.when(F.col("cross_border_risk") == "Very High", "Restricted")
+                .when(F.col("cross_border_risk") == "High", "Restricted - Treasurer approval")
+                .otherwise("Eligible"))
+    .withColumn("pool_status", F.when(F.col("cash_pool_member") == "Y", "Cash-pool member").otherwise("Bilateral loan only"))
+    .withColumn("board_authority", F.lit("Not evidenced - Treasury to confirm"))
+    .select("entity_id", "legal_name", "country", "functional_currency", "risk_tier", "cash_pool_member",
+            "pool_status", "cross_border_risk", "cash_transfer_status", "board_authority")
+)
+publish("funding_eligibility", funding_eligibility,
+        "Per entity: cash-pool membership and jurisdiction transfer restrictions (lender and borrower eligibility).")
+
+tp_benchmark = spark.createDataFrame(
+    funding_ref["tp_benchmarks"],
+    "risk_tier string, method string, benchmark_rate_pct double, arm_length_low_pct double, "
+    "arm_length_high_pct double, basis string")
+publish("tp_benchmark", tp_benchmark, "Arm's-length interest band per borrower risk tier (CUP method).")
+
 # %% Counterparty exposure
 deposits = latest_received.join(accounts.select("account_id", "bank_id"), "account_id") \
     .groupBy("bank_id").agg(F.sum("closing_balance_sek").alias("deposits_sek"))

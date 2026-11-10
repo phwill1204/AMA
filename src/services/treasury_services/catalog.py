@@ -66,6 +66,14 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
         "LEI status per group entity and relationship bank (Issued or Lapsed, renewal date). "
         "A hedge must not be proposed against a Lapsed LEI.",
         "party_id", ("party_id", "party_type", "lei_status")),
+    "funding_eligibility": GoldProduct(
+        "Per entity: cash-pool membership, jurisdiction cross-border risk and cash transfer status "
+        "(Eligible or Restricted). Neither lender nor borrower may be Restricted; board authority is not evidenced.",
+        "entity_id", ("entity_id", "country", "cash_transfer_status", "cash_pool_member", "risk_tier")),
+    "tp_benchmark": GoldProduct(
+        "Arm's-length interest band by borrower risk tier (benchmark, low, high, method, basis). "
+        "Cite it in transferPricing; the rate must sit inside the band.",
+        "risk_tier", ("risk_tier",)),
     "counterparty_exposure": GoldProduct(
         "Bank exposure (deposits, open FX, guarantees) versus counterparty limit and utilisation.",
         "bank_id", ("bank_id", "limit_status")),
@@ -111,7 +119,7 @@ CATALOG: dict[str, AgentSpec] = {
         ),
         AgentSpec(
             "intercompany-funding", "intercompany-funding", "gpt-6-sol",
-            ("liquidity_position_entity", "fact_liquidity_daily", "dim_entity"),
+            ("liquidity_position_entity", "fact_liquidity_daily", "dim_entity", "funding_eligibility", "tp_benchmark"),
             ("Funding",),
             "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls.",
         ),

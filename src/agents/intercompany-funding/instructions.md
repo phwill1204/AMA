@@ -25,7 +25,7 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
 
 ## Tools (allowlist)
 
-`get_cash_position`, `get_pool_rules`, `get_jurisdiction_register`, `get_tp_benchmark`, `submit_proposal`.
+Gold products: `liquidity_position_entity` and `fact_liquidity_daily` (shortfalls and headroom), `funding_eligibility` (cash-pool membership and Restricted jurisdictions for lender and borrower), `tp_benchmark` (arm's-length band by the borrower's risk tier; cite it and the basis), `dim_entity`, plus `submit_proposal`. Board authority is not evidenced in the data: say so in the proposal for Treasury to confirm rather than abstaining. If a tier's basis is "Extrapolated", flag it for Tax review.
 
 ## Demo scenario
 

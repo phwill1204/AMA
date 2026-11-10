@@ -350,6 +350,25 @@ Asia,hedge_proposals,target_hedge_ratio,WHITESPACE_PADDING,1,\xa00.7094,0.7094
 Asia,hedge_proposals,value_date,DATE_COMPACT_FORMAT,5,20261008,2026-10-08
 Asia,hedge_proposals,value_date,DATE_REGIONAL_FORMAT,7,2026/10/25,2026-10-25
 Asia,hedge_proposals,value_date,WHITESPACE_PADDING,2,2026-11-16\t,2026-11-16
+Asia,jurisdiction_register,*,COLUMN_ORDER_SHUFFLED,1,,
+Asia,jurisdiction_register,country,WHITESPACE_PADDING,1,Spain\t,Spain
+Asia,jurisdiction_register,country_assessment_required,BOOLEAN_SYNONYM,4,FALSE,N
+Asia,jurisdiction_register,country_assessment_required,WHITESPACE_PADDING,1,\xa0N,N
+Asia,jurisdiction_register,cross_border_risk,DOMAIN_CASE_VARIANT,2,mEDIUM,Medium
+Asia,jurisdiction_register,cross_border_risk,WHITESPACE_PADDING,2,Medium\t,Medium
+Asia,jurisdiction_register,entity_count,WHITESPACE_PADDING,2,2 ,2
+Asia,jurisdiction_register,functional_currencies,WHITESPACE_PADDING,3,\tEUR,EUR
+Asia,jurisdiction_register,owner,DOMAIN_CASE_VARIANT,3,pRIVACY + lEGAL + lOCAL fINANCE + sECURITY,Privacy + Legal + Local Finance + Security
+Asia,jurisdiction_register,personal_data_transfer_basis,WHITESPACE_PADDING,2,PDPO contractual and due-diligence controls ,PDPO contractual and due-diligence controls
+Asia,jurisdiction_register,preliminary_hosting_decision,DOMAIN_CASE_VARIANT,3,centralise in sweden,Centralise in Sweden
+Asia,jurisdiction_register,preliminary_hosting_decision,WHITESPACE_PADDING,2,  Centralise in Sweden,Centralise in Sweden
+Asia,jurisdiction_register,privacy_transfer_zone,DOMAIN_CASE_VARIANT,1,eea,EEA
+Asia,jurisdiction_register,privacy_transfer_zone,WHITESPACE_PADDING,1,Third country ,Third country
+Asia,jurisdiction_register,regional_fabric_trigger,DOMAIN_CASE_VARIANT,3,cONDITIONAL,Conditional
+Asia,jurisdiction_register,review_status,DOMAIN_CASE_VARIANT,2,PRELIMINARY - LEGAL VALIDATION REQUIRED,Preliminary - legal validation required
+Asia,jurisdiction_register,review_status,WHITESPACE_PADDING,1,  Preliminary - legal validation required,Preliminary - legal validation required
+Asia,jurisdiction_register,source_ids,DOMAIN_CASE_VARIANT,3,src-01;src-03,SRC-01;SRC-03
+Asia,jurisdiction_register,source_ids,WHITESPACE_PADDING,2,SRC-01;SRC-03\xa0,SRC-01;SRC-03
 Asia,treasury_policy,*,COLUMN_ORDER_SHUFFLED,1,,
 Asia,treasury_policy,approval_role,WHITESPACE_PADDING,1,Group Treasurer\xa0,Group Treasurer
 Asia,treasury_policy,domain,WHITESPACE_PADDING,1,FX hedging\xa0,FX hedging
@@ -750,6 +769,27 @@ Europe,hedge_proposals,target_hedge_ratio,NUMBER_LOCALE_FORMAT,57,"0,7654",0.765
 Europe,hedge_proposals,target_hedge_ratio,WHITESPACE_PADDING,3,"0,7061\xa0",0.7061
 Europe,hedge_proposals,value_date,DATE_REGIONAL_FORMAT,42,09.11.2026,2026-11-09
 Europe,hedge_proposals,value_date,WHITESPACE_PADDING,1,28.09.2026\t,2026-09-28
+Europe,jurisdiction_register,*,SEMICOLON_DELIMITER_CRLF,1,,
+Europe,jurisdiction_register,country_assessment_required,BOOLEAN_SYNONYM,6,0 ,N
+Europe,jurisdiction_register,country_assessment_required,DOMAIN_CASE_VARIANT,1,n,N
+Europe,jurisdiction_register,country_assessment_required,WHITESPACE_PADDING,4,0 ,N
+Europe,jurisdiction_register,cross_border_risk,DOMAIN_CASE_VARIANT,2,VERY HIGH,Very High
+Europe,jurisdiction_register,cross_border_risk,WHITESPACE_PADDING,1,\xa0Low,Low
+Europe,jurisdiction_register,functional_currencies,WHITESPACE_PADDING,1,ILS\xa0,ILS
+Europe,jurisdiction_register,geography,DOMAIN_CASE_VARIANT,3,ASIA,Asia
+Europe,jurisdiction_register,geography,WHITESPACE_PADDING,2,\xa0europe,Europe
+Europe,jurisdiction_register,key_validation_questions,WHITESPACE_PADDING,1,"\tAssess federal/free-zone privacy law, banking secrecy, financial free-zone rules and sector localisation.","Assess federal/free-zone privacy law, banking secrecy, financial free-zone rules and sector localisation."
+Europe,jurisdiction_register,owner,DOMAIN_CASE_VARIANT,2,PRIVACY + LEGAL + LOCAL FINANCE + SECURITY,Privacy + Legal + Local Finance + Security
+Europe,jurisdiction_register,owner,WHITESPACE_PADDING,2, Privacy + Legal + Local Finance + Security,Privacy + Legal + Local Finance + Security
+Europe,jurisdiction_register,personal_data_transfer_basis,DOMAIN_CASE_VARIANT,3,eea processing,EEA processing
+Europe,jurisdiction_register,preliminary_hosting_decision,DOMAIN_CASE_VARIANT,2,CENTRALISE IN SWEDEN,Centralise in Sweden
+Europe,jurisdiction_register,preliminary_hosting_decision,WHITESPACE_PADDING,7,\tCentralise in Sweden,Centralise in Sweden
+Europe,jurisdiction_register,privacy_transfer_zone,DOMAIN_CASE_VARIANT,2,eea,EEA
+Europe,jurisdiction_register,privacy_transfer_zone,WHITESPACE_PADDING,3,\xa0EEA,EEA
+Europe,jurisdiction_register,regional_fabric_trigger,DOMAIN_CASE_VARIANT,2,conditional,Conditional
+Europe,jurisdiction_register,regional_fabric_trigger,WHITESPACE_PADDING,3, Conditional,Conditional
+Europe,jurisdiction_register,review_status,DOMAIN_CASE_VARIANT,1,pRELIMINARY - LEGAL VALIDATION REQUIRED,Preliminary - legal validation required
+Europe,jurisdiction_register,review_status,WHITESPACE_PADDING,1, Preliminary - legal validation required,Preliminary - legal validation required
 Europe,treasury_policy,*,SEMICOLON_DELIMITER_CRLF,1,,
 Europe,treasury_policy,effective_from,DATE_REGIONAL_FORMAT,6,01.01.2026,2026-01-01
 Europe,treasury_policy,operator,WHITESPACE_PADDING,1,  <=,<=
@@ -1073,6 +1113,25 @@ MEA,hedge_proposals,status,DOMAIN_CASE_VARIANT,3,executed,Executed
 MEA,hedge_proposals,target_hedge_ratio,WHITESPACE_PADDING,2,\xa00.7624,0.7624
 MEA,hedge_proposals,value_date,DATE_REGIONAL_FORMAT,17,22/11/2026,2026-11-22
 MEA,hedge_proposals,value_date,WHITESPACE_PADDING,1,13/12/2026 ,2026-12-13
+MEA,jurisdiction_register,country,WHITESPACE_PADDING,2,  Portugal,Portugal
+MEA,jurisdiction_register,country_assessment_required,BOOLEAN_SYNONYM,4,TRUE,Y
+MEA,jurisdiction_register,country_assessment_required,WHITESPACE_PADDING,2,  Y,Y
+MEA,jurisdiction_register,cross_border_risk,DOMAIN_CASE_VARIANT,4,\xa0low,Low
+MEA,jurisdiction_register,cross_border_risk,WHITESPACE_PADDING,1,\xa0low,Low
+MEA,jurisdiction_register,entity_count,WHITESPACE_PADDING,1,\xa01,1
+MEA,jurisdiction_register,functional_currencies,WHITESPACE_PADDING,1,ILS  ,ILS
+MEA,jurisdiction_register,geography,DOMAIN_CASE_VARIANT,1,europe,Europe
+MEA,jurisdiction_register,geography,WHITESPACE_PADDING,4,  Europe,Europe
+MEA,jurisdiction_register,owner,DOMAIN_CASE_VARIANT,2,privacy + legal + local finance + security,Privacy + Legal + Local Finance + Security
+MEA,jurisdiction_register,owner,WHITESPACE_PADDING,1,\tPrivacy + Legal + Local Finance + Security,Privacy + Legal + Local Finance + Security
+MEA,jurisdiction_register,personal_data_transfer_basis,WHITESPACE_PADDING,1,PDPO contractual and due-diligence controls\xa0,PDPO contractual and due-diligence controls
+MEA,jurisdiction_register,preliminary_hosting_decision,DOMAIN_CASE_VARIANT,2,cENTRALISE IN sWEDEN,Centralise in Sweden
+MEA,jurisdiction_register,preliminary_hosting_decision,WHITESPACE_PADDING,2,Centralise in Sweden  ,Centralise in Sweden
+MEA,jurisdiction_register,privacy_transfer_zone,WHITESPACE_PADDING,1,  EEA,EEA
+MEA,jurisdiction_register,regional_fabric_trigger,DOMAIN_CASE_VARIANT,4,CONDITIONAL,Conditional
+MEA,jurisdiction_register,regional_fabric_trigger,WHITESPACE_PADDING,1,\tcONDITIONAL,Conditional
+MEA,jurisdiction_register,review_status,DOMAIN_CASE_VARIANT,1,pRELIMINARY - LEGAL VALIDATION REQUIRED,Preliminary - legal validation required
+MEA,jurisdiction_register,source_ids,WHITESPACE_PADDING,3,\tSRC-01;SRC-03,SRC-01;SRC-03
 MEA,treasury_policy,approval_role,DOMAIN_CASE_VARIANT,1,GROUP TREASURER,Group Treasurer
 MEA,treasury_policy,approval_role,WHITESPACE_PADDING,1,\xa0CFO,CFO
 MEA,treasury_policy,effective_from,DATE_REGIONAL_FORMAT,5,01/01/2026,2026-01-01

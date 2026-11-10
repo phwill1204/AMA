@@ -28,7 +28,7 @@ BUSINESS_KEYS = {
     "bank_balances": ["balance_date", "account_id"],
     "fx_rates": ["rate_date", "base_currency", "quote_currency"],
 }
-SHARED_REFERENCE_TABLES = {"banks", "fx_rates", "treasury_policy"}
+SHARED_REFERENCE_TABLES = {"banks", "fx_rates", "treasury_policy", "jurisdiction_register"}
 SIX_DP = Decimal("0.000001")
 
 

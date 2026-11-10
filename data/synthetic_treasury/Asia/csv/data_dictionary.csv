@@ -227,3 +227,17 @@ audit_log,End-to-end agent action and evidence trail.,result,str,SUCCESS,12
 audit_log,End-to-end agent action and evidence trail.,correlation_id,str,CYCLE-20260918-001,12
 audit_log,End-to-end agent action and evidence trail.,evidence_hash,str,sha256:synthetic-00000001,12
 audit_log,End-to-end agent action and evidence trail.,human_override,str,N,12
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,country,str,Austria,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,geography,str,Europe,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,entity_count,int,2,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,functional_currencies,str,EUR,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,privacy_transfer_zone,str,EEA,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,preliminary_hosting_decision,str,Centralise in Sweden,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,cross_border_risk,str,Low,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,personal_data_transfer_basis,str,EEA processing,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,country_assessment_required,str,N,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,regional_fabric_trigger,str,Conditional,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,key_validation_questions,str,Validate Austrian accounting and tax retention.,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,source_ids,str,SRC-01;SRC-03,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,owner,str,Privacy + Legal + Local Finance + Security,36
+jurisdiction_register,Country-level privacy transfer and hosting classification (preliminary; legal validation required).,review_status,str,Preliminary - legal validation required,36

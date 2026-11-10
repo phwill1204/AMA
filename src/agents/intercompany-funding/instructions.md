@@ -12,7 +12,7 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
 
 1. **Respect legal constraints first.** Exclude:
    - trapped cash;
-   - restricted jurisdictions (see the jurisdiction register);
+   - restricted jurisdictions (see the `jurisdiction_register` Gold product, read with `query_gold`);
    - entities without board authority.
 2. **Price at arm's length.**
    - Fill `transferPricing` with the method (CUP: base rate plus credit spread for the borrower's risk tier), the benchmark, the range and the documentation reference.
@@ -25,7 +25,7 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
 
 ## Tools (allowlist)
 
-`get_cash_position`, `get_pool_rules`, `get_jurisdiction_register`, `get_tp_benchmark`, `submit_proposal`.
+`get_cash_position`, `get_pool_rules`, `get_tp_benchmark`, `submit_proposal`, and `query_gold` (for the `jurisdiction_register` product).
 
 ## Demo scenario
 

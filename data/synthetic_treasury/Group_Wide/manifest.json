@@ -3,7 +3,7 @@
   "geography": "Group_Wide",
   "as_of_date": "2026-09-18",
   "seed": 410926,
-  "workbook": "treasury_agent_synthetic_data_group_wide.xlsx",
+  "workbook": null,
   "entity_count": 60,
   "countries": [
     "Austria",
@@ -82,6 +82,7 @@
     "fx_rates": 1625,
     "fx_exposures": 180,
     "treasury_policy": 9,
+    "jurisdiction_register": 36,
     "funding_proposals": 36,
     "hedge_proposals": 90,
     "fx_trades": 85,
@@ -92,6 +93,6 @@
     "emir_reports": 85,
     "demo_scenarios": 12,
     "audit_log": 12,
-    "data_dictionary": 228
+    "data_dictionary": 242
   }
 }

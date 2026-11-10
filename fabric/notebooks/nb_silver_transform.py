@@ -22,7 +22,7 @@ from pyspark.sql.utils import AnalysisException
 SCHEMA = json.loads(r'''__SCHEMA_JSON__''')
 KEYS = json.loads(r'''__KEYS_JSON__''')
 RULES = json.loads(r'''__RULES_JSON__''')
-SHARED_REFERENCE_TABLES = {"banks", "fx_rates", "treasury_policy"}
+SHARED_REFERENCE_TABLES = {"banks", "fx_rates", "treasury_policy", "jurisdiction_register"}
 NULL_TOKENS = RULES["null_tokens"]
 COMMA_REGIONS = [r for r, f in RULES["source_formats"].items() if f["decimal_separator"] == ","]
 FLOAT_PATTERN = r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$"

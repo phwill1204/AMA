@@ -242,6 +242,14 @@ def to_ipynb(source: str, lakehouse: dict, ws_id: str) -> str:
     return json.dumps(nb, indent=1)
 
 
+def lei_register_rows() -> list[dict]:
+    path = ROOT / "data" / "synthetic_treasury" / "Compliance_Evidence" / "csv" / "lei_register.csv"
+    keep = ("party_id", "party_type", "legal_name", "country", "lei", "lei_status", "next_renewal_date",
+            "derivatives_regime", "emir_counterparty_class")
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        return [{k: row[k] for k in keep} for row in csv.DictReader(handle)]
+
+
 def b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
 
@@ -334,6 +342,7 @@ def main() -> None:
         "__RULES_JSON__": json.dumps(notebook_payload({t: [tuple(f) for f in fs] for t, fs in schema.items()})),
         **{f"__{layer.upper()}_WORKSPACE_ID__": ws[layer]["id"] for layer in ws},
         **{f"__{layer.upper()}_LAKEHOUSE_ID__": lh[layer]["id"] for layer in lh},
+        "__LEI_REGISTER_JSON__": json.dumps(lei_register_rows()),
     }
 
     print("\nNotebooks")

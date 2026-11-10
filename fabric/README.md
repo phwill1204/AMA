@@ -67,7 +67,7 @@ flowchart LR
     SEK-normalised WAPE, MAPE and bias for the legacy spreadsheet and Fabric ML.
   - `cash_forecast_model_registry` and `cash_forecast_model_driver`: active model artifact, training cutoff, performance
     and global feature importance.
-- **Risk:** `fx_hedge_coverage`, measured against the POL-FX-001/002 band, and `counterparty_exposure`, measured against the bank limit and POL-CP-001.
+- **Risk:** `fx_hedge_coverage`, measured against the POL-FX-001/002 band, `fx_exposure_detail` (the individual exposures a hedge must cite), `lei_status` (entity and bank LEIs, embedded from the compliance evidence at deployment) and `counterparty_exposure`, measured against the bank limit and POL-CP-001.
 - **Controls:** `covenant_headroom`, `bank_fee_exceptions`, `guarantee_expiry` and `emir_submission_status` (T+1).
 
 Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.

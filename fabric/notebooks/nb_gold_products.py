@@ -171,6 +171,40 @@ hedge_coverage = (
 )
 publish("fx_hedge_coverage", hedge_coverage, "Hedge ratio per entity and currency versus policy band.")
 
+# Underlying exposures a hedge would reduce: a proposal must cite these exposure_ids (no exposure, no trade).
+fx_exposure_detail = (
+    exposures.join(executed_hedges, "exposure_id", "left").join(pending_hedges, "exposure_id", "left")
+    .join(entities.select("entity_id", "legal_name", "country"), "entity_id", "left")
+    .fillna(0, ["new_hedge_sek", "pending_hedge_sek"])
+    .withColumn("gross_exposure_sek", F.abs("gross_amount_sek"))
+    .withColumn("hedged_sek", F.col("existing_hedge_sek") + F.col("new_hedge_sek"))
+    .withColumn("unhedged_sek", F.greatest(F.col("gross_exposure_sek") - F.col("hedged_sek"), F.lit(0.0)))
+    .withColumn("hedge_ratio", F.col("hedged_sek") / nullif(F.col("gross_exposure_sek"), F.lit(0)))
+    .withColumn("days_to_maturity", F.datediff("maturity_date", as_of))
+    .withColumn("policy_min", F.lit(MIN_HEDGE)).withColumn("policy_max", F.lit(MAX_HEDGE))
+    .withColumn("policy_status", F.when(F.col("hedge_ratio") < MIN_HEDGE, "Under-hedged")
+                .when(F.col("hedge_ratio") > MAX_HEDGE, "Over-hedged").otherwise("Within policy"))
+    .select("exposure_id", "entity_id", "legal_name", "country", "currency", "direction", "source_type",
+            "source_reference", "maturity_date", "days_to_maturity", "gross_amount_local", "gross_exposure_sek",
+            "hedged_sek", "pending_hedge_sek", "unhedged_sek", "hedge_ratio", "policy_min", "policy_max",
+            "policy_status", "confidence")
+)
+publish("fx_exposure_detail", fx_exposure_detail,
+        "Individual FX exposures with hedged and unhedged SEK, maturity and policy status; the hedgedExposureIds source.")
+
+# LEI register (EMIR). Embedded at deployment from the compliance evidence until it has its own Bronze feed.
+lei_rows = json.loads(r'''__LEI_REGISTER_JSON__''')
+lei_status = (
+    spark.createDataFrame(lei_rows, "party_id string, party_type string, legal_name string, country string, "
+                                    "lei string, lei_status string, next_renewal_date string, "
+                                    "derivatives_regime string, emir_counterparty_class string")
+    .withColumn("next_renewal_date", F.to_date("next_renewal_date"))
+    .withColumn("days_to_renewal", F.datediff("next_renewal_date", as_of))
+    .withColumn("renewal_alert", F.when(F.col("lei_status") != "Issued", "Lapsed - do not trade")
+                .when(F.col("days_to_renewal") <= 60, "Renewal due within 60 days").otherwise(""))
+)
+publish("lei_status", lei_status, "LEI status per group entity and relationship bank (RC-EMIR-03).")
+
 # %% Counterparty exposure
 deposits = latest_received.join(accounts.select("account_id", "bank_id"), "account_id") \
     .groupBy("bank_id").agg(F.sum("closing_balance_sek").alias("deposits_sek"))

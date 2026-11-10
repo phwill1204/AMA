@@ -1,7 +1,7 @@
 """Agent catalogue: model, instructions and the Gold products each agent may read.
 
 The allowlists are enforced twice: by the agent runner before a tool call and by the control API when the caller
-holds the Treasury.Agent role. Data that is not yet published to Gold (LEI register, transfer-pricing benchmarks,
+holds the Treasury.Agent role. Data that is not yet published to Gold (transfer-pricing benchmarks,
 incident clocks) is out of reach, so the agent must abstain rather than guess.
 """
 
@@ -58,6 +58,14 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
         "Hedge ratio per entity, currency and direction versus the policy band (Under-hedged, Within policy, "
         "Over-hedged).",
         "entity_id", ("entity_id", "currency", "policy_status")),
+    "fx_exposure_detail": GoldProduct(
+        "Individual FX exposures (exposure_id, source type, maturity, hedged and unhedged SEK, policy status). "
+        "The source of hedgedExposureIds for any hedge proposal.",
+        "exposure_id", ("entity_id", "currency", "direction", "policy_status", "source_type")),
+    "lei_status": GoldProduct(
+        "LEI status per group entity and relationship bank (Issued or Lapsed, renewal date). "
+        "A hedge must not be proposed against a Lapsed LEI.",
+        "party_id", ("party_id", "party_type", "lei_status")),
     "counterparty_exposure": GoldProduct(
         "Bank exposure (deposits, open FX, guarantees) versus counterparty limit and utilisation.",
         "bank_id", ("bank_id", "limit_status")),
@@ -109,7 +117,8 @@ CATALOG: dict[str, AgentSpec] = {
         ),
         AgentSpec(
             "fx-hedging", "fx-hedging", "gpt-6-sol",
-            ("fx_hedge_coverage", "agg_forecast_model_accuracy", "counterparty_exposure", "dim_entity", "dim_bank"),
+            ("fx_hedge_coverage", "fx_exposure_detail", "lei_status", "agg_forecast_model_accuracy",
+             "counterparty_exposure", "dim_entity", "dim_bank"),
             ("Hedge",),
             "Proposes exposure-linked hedges to bring coverage inside policy.",
         ),

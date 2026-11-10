@@ -34,6 +34,7 @@
     "fx_trades": 13,
     "guarantees": 13,
     "hedge_proposals": 14,
+    "jurisdiction_register": 36,
     "treasury_policy": 9
   }
 }

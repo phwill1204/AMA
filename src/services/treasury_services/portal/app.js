@@ -94,7 +94,14 @@ function lineChart({ series, hlines = [], xTicks = [], height = 260, yFmt = shor
     const v = lo + ((hi - lo) * i) / 4;
     return `<line class="grid-line" x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axis" x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${esc(yFmt(v))}</text>`;
   }).join("");
-  const ticks = xTicks.map((t) => `<text class="axis" x="${X(t.x)}" y="${height - 8}" text-anchor="middle">${esc(t.label)}</text>`).join("");
+  const ticks = xTicks.map((t, i) => {
+    const anchor = i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle";
+    const label = `<text class="axis" x="${X(t.x)}" y="${height - 8}" text-anchor="${anchor}">${esc(t.label)}</text>`;
+    if (t.y == null) return label;
+    return `<line class="guide" x1="${X(t.x)}" x2="${X(t.x)}" y1="${Y(t.y)}" y2="${height - pad.b}"/>`
+      + `<line class="guide" x1="${pad.l}" x2="${X(t.x)}" y1="${Y(t.y)}" y2="${Y(t.y)}"/>`
+      + `<circle class="guide-dot" cx="${X(t.x)}" cy="${Y(t.y)}" r="3"/>${label}`;
+  }).join("");
   const paths = series.map((s) => {
     if (!s.points.length) return "";
     const d = s.points.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
@@ -789,8 +796,8 @@ const pages = {
         { cls: "c2", points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.lowerCash]) },
         { cls: "c3", points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.upperCash]) },
       ],
-      xTicks: [forecastPoints[0], forecastPoints[Math.floor(forecastPoints.length / 2)], forecastPoints.at(-1)]
-        .map((r) => ({ x: daysBetween(f0, r.week_start), label: day(r.week_start) })),
+      xTicks: forecastPoints.filter((_, i) => i % 2 === 0)
+        .map((r) => ({ x: daysBetween(f0, r.week_start), label: day(r.week_start), y: r.centralCash })),
       yFmt: short,
     }) + legend([
       { cls: "c0", label: "Most likely" }, { cls: "c2", label: "Lower estimate" }, { cls: "c3", label: "Upper estimate" },

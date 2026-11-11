@@ -789,10 +789,12 @@ const pages = {
   },
 
   async "cash-forecast"(main) {
-    const [acc, weekly, liq, future] = await Promise.all([
+    const [acc, weekly, liq, future, entityFuture, rates] = await Promise.all([
       gold("agg_forecast_model_accuracy"), view("forecast-accuracy-weekly"),
       gold("liquidity_position_entity"), view("forecast-13-week-group"),
+      view("forecast-13-week-entity").catch(() => ({ rows: [] })), gold("fx_rate_latest").catch(() => ({ rows: [] })),
     ]);
+    const entityForecast = Object.fromEntries(entityFuture.rows.map((r) => [r.entity_id, r]));
     const models = Object.entries(groupBy(acc.rows, "model_version")).map(([m, rows]) => ({
       m, obs: sum(rows, "observations"), wape: sum(rows, (r) => r.wape * r.observations) / (sum(rows, "observations") || 1), bias: sum(rows, (r) => r.bias * r.observations) / (sum(rows, "observations") || 1),
     })).sort((a, b) => a.wape - b.wape);
@@ -867,14 +869,17 @@ const pages = {
         ${card("Cash above or below the required minimum", outlookChart)}
         ${card("What treasury should review", priorities)}
       </div>
-      ${card("Location cash outlook", table(locations, [
+      ${card("Location cash outlook (SEK)", table(locations, [
         { key: "legal_name", label: "Location" }, { key: "region" },
         { key: "cash_sek", label: "Cash Balance", num: 1, fmt: short }, { key: "ar_expected_sek", label: "Account Receivable Expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "Account Receivable Disputed", num: 1, fmt: short },
         { key: "ap_due_sek", label: "Account Payable", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected Cash Remaining", num: 1, fmt: short },
         { key: "minimum_buffer_sek", label: "Minimum Cash Required", num: 1, fmt: short },
         { key: "headroom_to_buffer_sek", label: "Above / (Below) Minimum", num: 1, fmt: (v) => sek(v, true).replace("SEK ", "") },
+        { key: "entity_id", label: "13-Week Forecast Net Cash Flow", num: 1, fmt: (v) => (entityForecast[v] ? sek(entityForecast[v].forecast_net_sek, true).replace("SEK ", "") : "–") },
+        { key: "entity_id", label: "Forecast Cash at Week 13", num: 1, fmt: (v, r) => (entityForecast[v] ? short(Number(r.cash_sek) + Number(entityForecast[v].forecast_net_sek)) : "–") },
         { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Forecast Reliability", fmt: (v) => badge(v) },
-      ]), "", "spaced")}
+      ]) + `<p class="muted">All amounts are in SEK, the group reporting currency; m = million, k = thousand. Forecast net cash flow is the sum of the approved 13-week forecast for the location; forecast cash at week 13 is the current cash balance plus that flow. Local-currency amounts are converted at the latest validated rate to SEK on or before the data date (${esc(day(liq.watermark.as_of_date))}), held constant across the 13 weeks (no forward rates).</p>
+        ${rates.rows.length ? `<details class="technical"><summary>Exchange rates used (to SEK)</summary><p class="muted">${rates.rows.slice().sort((a, b) => a.currency.localeCompare(b.currency)).map((r) => `${esc(r.currency)} ${Number(r.rate_to_sek).toFixed(4)}`).join(" · ")}</p></details>` : ""}`, "", "spaced")}
       <details class="card technical model-performance">
         <summary>Forecast method performance <span>For forecasting and platform owners</span></summary>
         <p class="muted">These measures monitor how the forecasting methods perform. They support model oversight but do not change the treasury cash outlook above.</p>

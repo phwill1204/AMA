@@ -450,7 +450,7 @@ function autoApprovalCard(rows, scope) {
 const amounts = (p) => ofList(p.amounts).map((a) => `${esc(a.currency)} ${num(a.amount)}`).join(", ");
 const entityName = (id) => entityDirectory[id] || "Unknown entity";
 const friendlyEntityText = (value) => String(value ?? "").replace(/\bENT\d{3}\b/g, (id) => entityName(id));
-const entities = (p) => ofList(p.entity_ids).map((id) => esc(entityName(id))).join(", ");
+const entities = (p) => ofList(p.entity_ids).flatMap((v) => String(v).split(",")).map((id) => id.trim()).filter(Boolean).map((id) => esc(entityName(id))).join(", ");
 const normaliseEntityText = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const mentionedEntityIds = (task) => {
   const normalisedTask = ` ${normaliseEntityText(task)} `;

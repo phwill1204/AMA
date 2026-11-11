@@ -731,7 +731,7 @@ const pages = {
     main.innerHTML = `${topbar("Approvals", "Recommendations ready for accountable review. Your decision is recorded with the supporting evidence before any action can proceed.", isApprover() ? `<span class="pill ok">Can approve</span>` : `<span class="pill warn">Read-only access</span>`)}
       <div class="grid g4" id="appr-kpis"></div>
       <div class="filters">
-        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", "Informational", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
+        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", "Informational", ""].map((s) => `<option value="${s}">${s === "Approved" ? "Approved (incl. executed)" : s || "All statuses"}</option>`).join("")}</select>
         <select id="f-agent"><option value="">All specialists</option>${Object.entries(AGENTS).map(([n, a]) => `<option value="${esc(n)}">${esc(a.title)}</option>`).join("")}</select>
         <select id="f-type"><option value="">All recommendation types</option></select>
       </div>
@@ -754,8 +754,8 @@ const pages = {
     const load = async () => {
       $("#list").innerHTML = `<p class="muted">Loading&hellip;</p>`;
       const status = $("#f-status").value;
-      const [rows, everything] = await Promise.all([proposals(status ? { status } : {}), proposals()]);
-      all = rows;
+      const everything = await proposals();
+      all = status === "Approved" ? everything.filter(approvedish) : status ? everything.filter((p) => p.status === status) : everything;
       const today = new Date().toISOString().slice(0, 10);
       $("#appr-kpis").innerHTML = kpi("Pending approval", String(everything.filter((p) => p.status === "PendingApproval").length), "awaiting a treasurer", "warn") +
         kpi("Approved", String(everything.filter(approvedish).length), `${everything.filter((p) => ["Executed", "PartiallyExecuted"].includes(p.status)).length} executed · ${everything.filter((p) => approvedish(p) && day(p.received_at) === today).length} received today`, "neutral") +

@@ -894,10 +894,10 @@ const pages = {
     const rules = policy.checks.filter((c) => ofList(c.appliesTo).some((t) => /funding|\*|all/i.test(t)));
     main.innerHTML = `${agentHeader("intercompany-funding", liq.watermark, "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls from entities with surplus")}
       <div class="grid g4">
-        ${kpi("Entities in shortfall", String(short_.length), "projected below minimum buffer", short_.length ? "bad" : "")}
-        ${kpi("Funding gap", sek(sum(short_, "headroom_to_buffer_sek")), "to restore all buffers", short_.length ? "bad" : "neutral")}
+        ${kpi("Entities with Cash Shortfall", String(short_.length), "projected below minimum buffer", short_.length ? "bad" : "")}
+        ${kpi("Funding gap", sek(sum(short_, "headroom_to_buffer_sek")), "to restore all cash buffers", short_.length ? "bad" : "neutral")}
         ${kpi("Surplus available", sek(sum(surplus, "headroom_to_buffer_sek")), `across ${surplus.length} entities`, "")}
-        ${kpi("Watch list", String(L.filter((r) => is(r.liquidity_status, /watch/i)).length), "headroom thin within horizon", "warn")}
+        ${kpi("Watch list", String(L.filter((r) => is(r.liquidity_status, /watch/i)).length), "cash headroom under 25% of buffer", "warn")}
       </div>
       <div class="grid g21">
         ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}

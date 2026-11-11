@@ -19,6 +19,14 @@ const day = (v) => String(v ?? "").slice(0, 10);
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 const is = (v, re) => re.test(String(v ?? ""));
 const ofList = (v) => (Array.isArray(v) ? v : typeof v === "string" && v.startsWith("[") ? JSON.parse(v) : v ? [v] : []);
+const PLAIN_RULES = {
+  "RC-SCHEMA-01": "The proposal is complete, correctly structured and clearly labelled as AI-generated.",
+  "RC-TP-01": "The interest rate between group companies is what an outside bank would charge, within a narrow band. This keeps tax authorities satisfied.",
+  "RC-TP-02": "The loan is flagged if it pushes a Swedish company's interest cost close to the amount it can deduct for tax.",
+  "RC-MIF-02": "Every step (request, approval, execution) is time-stamped accurately, so there is a reliable audit trail.",
+  "RC-GDPR-01": "No names, emails or bank account numbers appear in what the AI produces.",
+  "RC-AI-02": "The AI must never score, rank or make decisions about individual people.",
+};
 
 function sek(v, signed = false) {
   const n = Number(v) || 0;
@@ -894,14 +902,14 @@ const pages = {
     const rules = policy.checks.filter((c) => ofList(c.appliesTo).some((t) => /funding|\*|all/i.test(t)));
     main.innerHTML = `${agentHeader("intercompany-funding", liq.watermark, "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls from entities with surplus")}
       <div class="grid g4">
-        ${kpi("Entities in shortfall", String(short_.length), "projected below minimum buffer", short_.length ? "bad" : "")}
-        ${kpi("Funding gap", sek(sum(short_, "headroom_to_buffer_sek")), "to restore all buffers", short_.length ? "bad" : "neutral")}
+        ${kpi("Entities with Cash Shortfall", String(short_.length), "projected below minimum buffer", short_.length ? "bad" : "")}
+        ${kpi("Funding gap", sek(sum(short_, "headroom_to_buffer_sek")), "to restore all cash buffers", short_.length ? "bad" : "neutral")}
         ${kpi("Surplus available", sek(sum(surplus, "headroom_to_buffer_sek")), `across ${surplus.length} entities`, "")}
-        ${kpi("Watch list", String(L.filter((r) => is(r.liquidity_status, /watch/i)).length), "headroom thin within horizon", "warn")}
+        ${kpi("Watch list", String(L.filter((r) => is(r.liquidity_status, /watch/i)).length), "cash headroom under 25% of buffer", "warn")}
       </div>
       <div class="grid g21">
         ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
-        ${card("Funding policy rules", table(rules, [{ key: "ruleId", label: "Rule" }, { key: "check", label: "Check", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }, { key: "failAction", label: "On fail", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
+        ${card("Funding policy rules", `<p class="muted">Why it matters: these fixed checks make sure every group loan is fairly priced, tax-compliant, private and auditable before a person can approve it, so the AI never decides alone.</p>` + table(rules, [{ key: "ruleId", label: "Rule" }, { key: "ruleId", label: "Rule" }, { key: "ruleId", label: "What it checks", fmt: (v, r) => `<span class="wrap">${esc(PLAIN_RULES[v] || r.check)}</span>` }, { key: "failAction", label: "If it fails", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
       </div>
       ${autoApprovalCard(autoRows, "funding")}
       ${card("Entity liquidity", table(L, [

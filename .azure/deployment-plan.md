@@ -4,6 +4,10 @@
 
 Generated: 2026-09-30
 
+## 0a. Funding guardrails (2026-11-11)
+
+Nine deterministic `GR-*` rules (credit headroom, sanctions and jurisdiction, Gold-backed transfer pricing, thin capitalisation, solvency, payables anomalies, FX VaR, SEK 10m daily cap, fail-closed data) run in the policy engine and again before execution, with a SEK 2.5m Treasury alert tier. Three new Gold products need the Fabric deploy, a Gold refresh and the warehouse views script (F2 running). Thresholds are illustrative; see [ADR 0015](../docs/decisions/0015-deterministic-funding-guardrails.md).
+
 ## 0. Delegated auto-approval (2026-10-20) - deployed and verified
 
 In-limit Funding (<= SEK 5m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) proposals that pass every policy rule are approved by the policy engine as `SVC-DELEGATED-AUTHORITY` (rule `DA-LIMIT-01`), then follow the normal validation, execution and reconciliation path. Above-limit or doubtful cases stay with the Treasurer. The validator re-checks the limit (`PX-AUTH-01`). Kill switch: `AUTO_APPROVE_ENABLED`. See ADR 0001.

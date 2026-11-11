@@ -18,6 +18,8 @@
     "hedge_designations": 85,
     "hedge_effectiveness_tests": 31,
     "funding_tp_evidence": 36,
+    "intercompany_facilities": 58,
+    "entity_financials": 60,
     "inside_information_assessments": 3,
     "regulatory_scope_register": 12,
     "ict_third_party_register": 9,
@@ -28,6 +30,6 @@
     "ai_literacy_training": 20,
     "nis2_incidents": 4,
     "compliance_demo_scenarios": 12,
-    "table_catalog": 22
+    "table_catalog": 24
   }
 }

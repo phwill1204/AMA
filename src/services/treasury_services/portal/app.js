@@ -1090,7 +1090,7 @@ const pages = {
         ${card("Segregation of duties", table([
           { who: "Treasury agents (Foundry, managed identity)", can: "Read allowlisted Gold through the agent gateway; submit proposals", cannot: "Approve, execute, or reach the TMS or banks" },
           { who: "Treasury.Viewer", can: "View cockpit, proposals and evidence", cannot: "Decide on proposals" },
-          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 5m and Hedges up to SEK 100m once every policy rule passes; each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
+          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 5m and Hedges up to SEK 100m once every policy rule and funding guardrail passes (loans above SEK 2.5m also raise a Treasury alert; SEK 10m daily cap per borrower); each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
           { who: "Treasury.Approver", can: "Approve or reject (a comment is required to reject)", cannot: "Execute directly or edit amounts" },
           { who: "Execution workflow (deterministic)", can: "Send approved instructions to the TMS through the private execution gateway", cannot: "Act on anything not approved, or change the approved instruction" },
           { who: "Reconciliation service", can: "Match TMS and bank confirmations to approvals", cannot: "Approve or initiate payments" },

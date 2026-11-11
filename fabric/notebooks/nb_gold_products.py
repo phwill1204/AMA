@@ -158,6 +158,31 @@ position = (
 publish("liquidity_position_entity", position,
         "As-of liquidity per entity: cash + expected AR - AP due within horizon versus minimum buffer.")
 
+# AP verification for the fraud and anomaly guardrail: how much of the payables due in the next 14 days is verified
+# (PO-matched, not duplicated, not on hold) versus exceptional.
+ap_window = ap.filter(F.col("due_date") <= F.date_add(as_of, 14))
+ap_median = ap_window.groupBy("entity_id").agg(F.expr("percentile_approx(open_amount_sek, 0.5)").alias("median_invoice_sek"))
+ap_flagged = ap_window.join(ap_median, "entity_id", "left") \
+    .withColumn("is_duplicate", F.col("invoice_id").endswith("-DUP")) \
+    .withColumn("is_exception", F.col("purchase_order_match") == "Exception") \
+    .withColumn("is_hold", F.col("payment_priority") == "Hold") \
+    .withColumn("is_spike", F.col("open_amount_sek") > F.col("median_invoice_sek") * 3)
+ap_verification = ap_flagged.groupBy("entity_id").agg(
+    F.sum("open_amount_sek").alias("ap_due_14d_sek"),
+    F.sum(F.when(~(F.col("is_duplicate") | F.col("is_exception") | F.col("is_hold") | F.col("is_spike")),
+                 F.col("open_amount_sek")).otherwise(0)).alias("ap_verified_sek"),
+    F.sum(F.when(F.col("is_exception"), F.col("open_amount_sek")).otherwise(0)).alias("ap_exception_sek"),
+    F.sum(F.when(F.col("is_duplicate"), F.col("open_amount_sek")).otherwise(0)).alias("ap_duplicate_sek"),
+    F.sum(F.when(F.col("is_hold"), F.col("open_amount_sek")).otherwise(0)).alias("ap_hold_sek"),
+    F.sum(F.when(F.col("is_spike"), F.col("open_amount_sek")).otherwise(0)).alias("ap_spike_sek"),
+    F.count("*").alias("invoice_count"),
+    F.sum(F.when(F.col("is_duplicate") | F.col("is_exception") | F.col("is_hold") | F.col("is_spike"), 1)
+          .otherwise(0)).alias("flagged_invoice_count"),
+)
+publish("ap_payment_verification", ap_verification,
+        "Payables due in 14 days per entity split into verified (PO-matched) and anomalous (exception, duplicate, "
+        "hold, spike). Used to check that a funding need is real and not a fraud or error pattern.")
+
 # %% FX hedging
 executed_hedges = hedges.filter(F.lower("status") == "executed").groupBy("exposure_id") \
     .agg(F.sum("notional_sek").alias("new_hedge_sek"))
@@ -215,13 +240,37 @@ publish("lei_status", lei_status, "LEI status per group entity and relationship 
 # Intercompany funding constraints. Embedded at deployment from the jurisdiction register and TP evidence.
 funding_ref = json.loads(r'''__FUNDING_REFERENCE_JSON__''')
 jurisdiction_df = spark.createDataFrame(funding_ref["jurisdictions"], "country string, cross_border_risk string")
+facilities_df = spark.createDataFrame(
+    funding_ref["facilities"],
+    "facility_id string, borrower_entity_id string, limit_sek double, drawn_sek double, currency string, "
+    "status string, expiry_date string, approved_by string, board_resolution_ref string") \
+    .withColumn("remaining_sek", F.col("limit_sek") - F.col("drawn_sek")) \
+    .withColumn("facility_status", F.when(F.col("status") != "Active", F.col("status"))
+                .when(F.to_date("expiry_date") < as_of, "Expired").otherwise("Active"))
+publish("intercompany_facility", facilities_df,
+        "Approved intercompany credit facility per borrower: limit, drawn, remaining, status, expiry and board "
+        "resolution. A loan must fit the remaining limit of an Active facility.")
+
+financials_df = spark.createDataFrame(
+    funding_ref["financials"],
+    "entity_id string, as_of_date string, share_capital_sek double, equity_sek double, "
+    "interest_bearing_debt_sek double, ebitda_sek double, net_interest_expense_sek double") \
+    .withColumn("equity_to_share_capital", F.col("equity_sek") / F.col("share_capital_sek")) \
+    .withColumn("debt_to_equity", F.col("interest_bearing_debt_sek") / F.col("equity_sek"))
+publish("entity_financials", financials_df,
+        "Equity, share capital, interest-bearing debt and EBITDA per entity: inputs to the thin-capitalisation and "
+        "equity-floor guardrails.")
+
 funding_eligibility = (
     entities.join(jurisdiction_df, "country", "left")
+    .join(facilities_df.select(F.col("borrower_entity_id").alias("entity_id"), "facility_status", "board_resolution_ref"),
+          "entity_id", "left")
     .withColumn("cash_transfer_status", F.when(F.col("cross_border_risk") == "Very High", "Restricted")
                 .when(F.col("cross_border_risk") == "High", "Restricted - Treasurer approval")
                 .otherwise("Eligible"))
     .withColumn("pool_status", F.when(F.col("cash_pool_member") == "Y", "Cash-pool member").otherwise("Bilateral loan only"))
-    .withColumn("board_authority", F.lit("Not evidenced - Treasury to confirm"))
+    .withColumn("board_authority", F.when(F.col("facility_status") == "Active", F.col("board_resolution_ref"))
+                .otherwise(F.lit("Not evidenced - Treasury to confirm")))
     .select("entity_id", "legal_name", "country", "functional_currency", "risk_tier", "cash_pool_member",
             "pool_status", "cross_border_risk", "cash_transfer_status", "board_authority")
 )

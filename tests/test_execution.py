@@ -24,6 +24,7 @@ from treasury_services import regulatory_validator, worker, workflow_router  # n
 from treasury_services.auth import Caller, authenticate  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tests"))
+from test_guardrails import clean_reference  # noqa: E402
 from test_services import NOW, proposal  # noqa: E402
 
 APPROVED_AT = NOW - dt.timedelta(minutes=5)
@@ -68,6 +69,7 @@ def snapshot(**overrides) -> execution.GoldSnapshot:
             {"bank_id": "BNK03", "bank_name": "Breach", "limit_sek": 1_000_000_000, "total_exposure_sek": 0,
              "limit_status": "Limit breach"},
         ],
+        "guardrails": clean_reference(),
     }
     values.update(overrides)
     return execution.GoldSnapshot(**values)
@@ -92,6 +94,25 @@ class PreExecutionTests(unittest.TestCase):
         self.assertEqual(i["executionId"], "EXE-FND-ABCDEF12-01")
         self.assertEqual(i["amountSek"], 23_000_000)
         self.assertTrue(execution.is_business_day(dt.date.fromisoformat(i["valueDate"])))
+
+    def test_funding_guardrail_route_is_blocked_for_delegated_authority_but_signed_off_by_a_person(self):
+        row = ledger_row("Funding")
+        ref = clean_reference(daily_funded_sek=9_000_000)
+        human = check(row, snap=snapshot(guardrails=ref))
+        self.assertEqual(rules(human)["GR-DAILY-01"], policy.INFO)
+        delegated_row = ledger_row("Funding", approval={"decision": "Approved", "approver_pseudonym": execution.DELEGATED_APPROVER,
+                                                        "evidence_uri": EVIDENCE_URI})
+        delegated = execution.pre_execution_checks(approval_message(delegated_row), delegated_row, "a" * 64,
+                                                   snapshot(guardrails=ref), True, NOW, 0,
+                                                   {"Funding": 50_000_000})
+        self.assertEqual(rules(delegated)["GR-DAILY-01"], policy.BLOCK)
+        self.assertEqual(delegated.outcome, execution.BLOCK_OUTCOME)
+
+    def test_funding_blocks_without_credit_facility_or_reference(self):
+        row = ledger_row("Funding")
+        self.assertEqual(rules(check(row, snap=snapshot(guardrails=clean_reference(facilities={}))))["GR-CREDIT-01"],
+                         policy.BLOCK)
+        self.assertEqual(rules(check(row, snap=snapshot(guardrails=None)))["GR-DATA-01"], policy.BLOCK)
 
     def test_hedge_picks_lowest_post_trade_utilisation_and_skips_breached_bank(self):
         result = check(ledger_row("Hedge"))

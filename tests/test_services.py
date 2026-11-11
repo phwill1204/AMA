@@ -481,7 +481,7 @@ class DelegatedAuthorityTests(unittest.TestCase):
         with mock.patch.object(gold, "query", return_value={"rows": rows}):
             self.assertEqual(delegated_authority.limits_sek(), {"Funding": 25e6, "Hedge": 80e6})
         with mock.patch.object(gold, "query", side_effect=gold.GoldUnavailable("paused")):
-            self.assertEqual(delegated_authority.limits_sek(), {"Funding": 50e6, "Hedge": 100e6})
+            self.assertEqual(delegated_authority.limits_sek(), {"Funding": 5e6, "Hedge": 100e6})
 
     def test_process_auto_approves_when_applied(self):
         message = proposal("Funding")

@@ -381,7 +381,7 @@ def build_svg(icons):
         text(1650, 920, "TMS · Banks / SWIFT\nTrade repository", 14, 400, "start", "#323130"),
         rect(1524, 800, 180, 76, "#C25400", "#FFF1E0", 8, 2),
         text(1614, 820, "NEW · Delegated authority", 12, 700, "middle", "#C25400"),
-        text(1614, 840, "Funding ≤ SEK 50m", 11, 500, "middle", "#C25400"),
+        text(1614, 840, "Funding ≤ SEK 5m", 11, 500, "middle", "#C25400"),
         text(1614, 855, "Hedge ≤ SEK 100m", 11, 500, "middle", "#C25400"),
         text(1614, 870, "Above limit → Treasurer", 11, 600, "middle", "#A4262C"),
         text(1710, 993, "Systems of record", 16, 600, "middle", "#1B3A57"),

@@ -84,6 +84,16 @@ def find_reusable(key: str, completed_after: dt.datetime, min_data_as_of: dt.dat
     return _row(rows[0]) if rows else None
 
 
+def latest_by_agent() -> list[dict]:
+    """Most recent successful run per agent, so a note-only run still counts as having run on a data date."""
+    with _connect() as connection:
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT agent_name, MAX(data_as_of) AS data_as_of, MAX(completed_at) AS completed_at"
+            " FROM treasury.agent_runs WHERE status = N'Succeeded' GROUP BY agent_name")
+        return rows_as_dicts(cursor)
+
+
 def record_progress(run_id: str, progress: str) -> None:
     with _connect() as connection:
         connection.cursor().execute(

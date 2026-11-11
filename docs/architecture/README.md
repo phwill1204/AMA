@@ -39,7 +39,7 @@ prompts, completions, entity data or user data.
 
 This diagram shows the deployable Azure topology used for demonstrations, including resource groups, regional placement, private networking, managed identities, Container Apps, Microsoft Fabric, Foundry, Service Bus, SQL, Storage and the two API Management trust boundaries.
 
-Numbered badges 1–7 follow the lifecycle in the header banner (land and curate, agents read Gold, typed proposal, policy and delegated authority, Treasurer above limits, execute via APIM, reconcile and evidence), so arrows stay short and local instead of crossing the diagram. Reporting is served by Gold SQL views through the portal; Power BI is not part of this view. A dashed strip lists the production-only services that are not deployed in the PoV.
+Numbered badges 1–7 follow the lifecycle in the header banner (land and curate, agents read Gold, typed proposal, policy and delegated authority, Treasurer above limits, execute via APIM, reconcile and evidence), so arrows stay short and local instead of crossing the diagram. Reporting is served by Gold SQL views and by Power BI on the portal's Advanced Analytics page. A dashed strip lists the production-only services that are not deployed in the PoV.
 
 Use it when discussing:
 

@@ -54,7 +54,7 @@ function table(rows, columns, opts = {}) {
   if (!rows || !rows.length) return `<p class="muted">${esc(opts.empty || "No rows.")}</p>`;
   const head = columns.map((c) => `<th class="${c.num ? "num" : ""}">${esc(c.label ?? c.key)}</th>`).join("");
   const body = rows.map((r, i) => {
-    const cells = columns.map((c) => `<td class="${c.num ? "num" : ""}">${c.fmt ? c.fmt(r[c.key], r) : esc(r[c.key])}</td>`).join("");
+    const cells = columns.map((c) => `<td class="${[c.num ? "num" : "", c.cls || ""].join(" ").trim()}">${c.fmt ? c.fmt(r[c.key], r) : esc(r[c.key])}</td>`).join("");
     return `<tr${opts.onClick ? ` class="click" data-i="${i}"` : ""}>${cells}</tr>`;
   }).join("");
   return `<div class="${opts.noScroll ? "" : "scroll"}"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -909,7 +909,7 @@ const pages = {
       </div>
       <div class="grid g21">
         ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
-        ${card("Funding policy rules", `<p class="muted">Why it matters: these fixed checks make sure every group loan is fairly priced, tax-compliant, private and auditable before a person can approve it, so the AI never decides alone.</p>` + table(rules, [{ key: "ruleId", label: "Rule" }, { key: "ruleId", label: "Rule" }, { key: "ruleId", label: "What it checks", fmt: (v, r) => `<span class="wrap">${esc(PLAIN_RULES[v] || r.check)}</span>` }, { key: "failAction", label: "If it fails", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
+        ${card("Funding policy rules", `<p class="muted">Why it matters: these fixed checks make sure every group loan is fairly priced, tax-compliant, private and auditable before a person can approve it, so the AI never decides alone.</p>` + table(rules, [{ key: "ruleId", label: "Rule" }, { key: "ruleId", label: "What it checks", cls: "wide", fmt: (v, r) => `<span class="wrap">${esc(PLAIN_RULES[v] || r.check)}</span>` }, { key: "failAction", label: "If it fails", cls: "nowrap", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
       </div>
       ${autoApprovalCard(autoRows, "funding")}
       ${card("Entity liquidity", table(L, [

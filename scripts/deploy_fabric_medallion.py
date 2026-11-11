@@ -242,6 +242,39 @@ def to_ipynb(source: str, lakehouse: dict, ws_id: str) -> str:
     return json.dumps(nb, indent=1)
 
 
+def lei_register_rows() -> list[dict]:
+    path = ROOT / "data" / "synthetic_treasury" / "Compliance_Evidence" / "csv" / "lei_register.csv"
+    keep = ("party_id", "party_type", "legal_name", "country", "lei", "lei_status", "next_renewal_date",
+            "derivatives_regime", "emir_counterparty_class")
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        return [{k: row[k] for k in keep} for row in csv.DictReader(handle)]
+
+
+def funding_reference() -> dict:
+    """Jurisdiction cash-transfer risk and arm's-length bands by borrower risk tier, embedded into the Gold notebook."""
+    base = ROOT / "data" / "synthetic_treasury"
+    with open(base / "Regulatory_Classification" / "csv" / "jurisdiction_register.csv", encoding="utf-8-sig",
+              newline="") as handle:
+        jurisdictions = [{"country": r["country"], "cross_border_risk": r["cross_border_risk"]}
+                         for r in csv.DictReader(handle)]
+    with open(base / "Compliance_Evidence" / "csv" / "funding_tp_evidence.csv", encoding="utf-8-sig",
+              newline="") as handle:
+        tiers: dict[str, dict] = {}
+        for r in csv.DictReader(handle):
+            tiers.setdefault(r["borrower_risk_tier"], {
+                "risk_tier": r["borrower_risk_tier"], "method": r["tp_method"],
+                "benchmark_rate_pct": float(r["benchmark_rate_pct"]), "arm_length_low_pct": float(r["arm_length_low_pct"]),
+                "arm_length_high_pct": float(r["arm_length_high_pct"]), "basis": "Documented benchmark"})
+    medium = tiers["Medium"]
+    tiers.setdefault("High", {  # no documented High-tier benchmark: Medium plus 50bp, flagged for TP review
+        "risk_tier": "High", "method": medium["method"],
+        "benchmark_rate_pct": round(medium["benchmark_rate_pct"] + 0.005, 4),
+        "arm_length_low_pct": round(medium["arm_length_low_pct"] + 0.005, 4),
+        "arm_length_high_pct": round(medium["arm_length_high_pct"] + 0.005, 4),
+        "basis": "Extrapolated (Medium + 50bp); Tax to confirm"})
+    return {"jurisdictions": jurisdictions, "tp_benchmarks": list(tiers.values())}
+
+
 def b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
 
@@ -334,6 +367,8 @@ def main() -> None:
         "__RULES_JSON__": json.dumps(notebook_payload({t: [tuple(f) for f in fs] for t, fs in schema.items()})),
         **{f"__{layer.upper()}_WORKSPACE_ID__": ws[layer]["id"] for layer in ws},
         **{f"__{layer.upper()}_LAKEHOUSE_ID__": lh[layer]["id"] for layer in lh},
+        "__LEI_REGISTER_JSON__": json.dumps(lei_register_rows()),
+        "__FUNDING_REFERENCE_JSON__": json.dumps(funding_reference()),
     }
 
     print("\nNotebooks")

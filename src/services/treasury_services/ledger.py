@@ -86,6 +86,29 @@ def list_proposals(status: str | None = None, agent: str | None = None, limit: i
         return rows_as_dicts(cursor)
 
 
+DELEGATED_APPROVER = "SVC-DELEGATED-AUTHORITY"
+
+
+def list_auto_approvals(proposal_type: str | None = None, since_days: int | None = None, limit: int = 100) -> list[dict]:
+    """Proposals approved by delegated authority rather than a person, newest first, with current status."""
+    clauses, params = ["a.approver_pseudonym = ?", "a.decision = N'Approved'"], [DELEGATED_APPROVER]
+    if proposal_type:
+        clauses.append("p.proposal_type = ?")
+        params.append(proposal_type)
+    if since_days:
+        clauses.append("a.decided_at >= DATEADD(day, -?, SYSDATETIMEOFFSET())")
+        params.append(int(since_days))
+    limit = max(1, min(int(limit), 500))
+    with _connect() as connection:
+        cursor = connection.cursor()
+        cursor.execute(
+            f"SELECT TOP ({limit}) p.proposal_id, p.proposal_type, p.agent_name, p.status, p.entity_ids, p.amounts,"
+            " p.rationale, a.comment, a.evidence_uri, a.decided_at"
+            " FROM treasury.approvals a JOIN treasury.proposals p ON p.proposal_id = a.proposal_id"
+            f" WHERE {' AND '.join(clauses)} ORDER BY a.decided_at DESC", params)
+        return rows_as_dicts(cursor)
+
+
 def get_proposal(proposal_id: str) -> dict | None:
     with _connect() as connection:
         cursor = connection.cursor()

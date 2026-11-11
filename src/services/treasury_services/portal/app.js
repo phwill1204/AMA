@@ -94,7 +94,14 @@ function lineChart({ series, hlines = [], xTicks = [], height = 260, yFmt = shor
     const v = lo + ((hi - lo) * i) / 4;
     return `<line class="grid-line" x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axis" x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${esc(yFmt(v))}</text>`;
   }).join("");
-  const ticks = xTicks.map((t) => `<text class="axis" x="${X(t.x)}" y="${height - 8}" text-anchor="middle">${esc(t.label)}</text>`).join("");
+  const ticks = xTicks.map((t, i) => {
+    const anchor = i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle";
+    const label = `<text class="axis" x="${X(t.x)}" y="${height - 8}" text-anchor="${anchor}">${esc(t.label)}</text>`;
+    if (t.y == null) return label;
+    return `<line class="guide" x1="${X(t.x)}" x2="${X(t.x)}" y1="${Y(t.y)}" y2="${height - pad.b}"/>`
+      + `<line class="guide" x1="${pad.l}" x2="${X(t.x)}" y1="${Y(t.y)}" y2="${Y(t.y)}"/>`
+      + `<circle class="guide-dot" cx="${X(t.x)}" cy="${Y(t.y)}" r="3"/>${label}`;
+  }).join("");
   const paths = series.map((s) => {
     if (!s.points.length) return "";
     const d = s.points.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
@@ -403,14 +410,47 @@ async function api(path, options = {}) {
 }
 
 const gold = (product, params = {}) => api(`/gold/${product}?${new URLSearchParams({ top: 200, ...params })}`);
+
+// Starts an agent run and polls until it finishes. A repeat question on the same data date returns at once.
+async function runAgent(name, payload, onProgress = () => {}) {
+  let run = await api(`/agents/${encodeURIComponent(name)}/runs`, { method: "POST", body: JSON.stringify(payload) });
+  const started = Date.now();
+  const limitMs = 6 * 60 * 1000;
+  while (run.status === "Queued" || run.status === "Running") {
+    onProgress(run.progress || "Queued", Math.round((Date.now() - started) / 1000));
+    if (Date.now() - started > limitMs) throw new Error("The analysis is taking longer than expected. Check Recent recommendations shortly, or ask again.");
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    run = await api(`/agents/runs/${encodeURIComponent(run.runId)}`);
+  }
+  if (run.status === "Failed") throw new Error(run.error || "The analysis could not be completed.");
+  return { ...run.result, cached: run.cached, completedAt: run.completedAt };
+}
+const progressText = (stage, seconds) => `${esc(stage)}&hellip; <span class="muted">${seconds}s</span>`;
+const cachedNote = (r) => (r.cached ? `<div class="note">Reused the briefing prepared at ${esc(String(r.completedAt || "").slice(11, 16))} UTC for the same question and data date. Any recommendations were sent when it was first prepared. <button type="button" class="btn" data-refresh>Run a fresh analysis</button></div>` : "");
 const isApprover = () => me.roles.includes("Treasury.Approver");
 
 const view = (name) => api(`/views/${encodeURIComponent(name)}`);
 const proposals = (params = {}) => api(`/proposals?${new URLSearchParams({ limit: 500, ...params })}`);
+const autoApprovals = (params = {}) => api(`/approvals/auto?${new URLSearchParams({ limit: 100, ...params })}`).catch(() => null);
+
+// Decisions taken by delegated authority instead of a person, so the Treasurer can see them without searching.
+function autoApprovalCard(rows, scope) {
+  if (rows === null) return card("Auto-approved under delegated authority", `<p class="error">Approval history is unavailable.</p>`, "", "");
+  const body = table(rows, [
+    { key: "decided_at", label: "Approved", fmt: (v) => esc(String(v).slice(0, 16).replace("T", " ")) },
+    { key: "proposal_id", label: "Reference" },
+    { key: "proposal_type", label: "Type", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
+    { key: "entity_ids", label: "Entities", fmt: (v, r) => entities(r) },
+    { key: "amounts", label: "Amount", fmt: (v, r) => amounts(r) },
+    { key: "status", label: "Now", fmt: (v) => badge(v) },
+  ], { empty: `No ${scope} auto-approved in the last 7 days.`, noScroll: true });
+  const summary = rows.length ? `<span class="muted">${rows.length} in the last 7 days</span>` : "";
+  return card("Auto-approved under delegated authority", body, summary, "spaced");
+}
 const amounts = (p) => ofList(p.amounts).map((a) => `${esc(a.currency)} ${num(a.amount)}`).join(", ");
 const entityName = (id) => entityDirectory[id] || "Unknown entity";
 const friendlyEntityText = (value) => String(value ?? "").replace(/\bENT\d{3}\b/g, (id) => entityName(id));
-const entities = (p) => ofList(p.entity_ids).map((id) => esc(entityName(id))).join(", ");
+const entities = (p) => ofList(p.entity_ids).flatMap((v) => String(v).split(",")).map((id) => id.trim()).filter(Boolean).map((id) => esc(entityName(id))).join(", ");
 const normaliseEntityText = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const mentionedEntityIds = (task) => {
   const normalisedTask = ` ${normaliseEntityText(task)} `;
@@ -471,7 +511,7 @@ function renderBriefing(value) {
 
 function runPanel(name, placeholder = "Ask a treasury question or add a specific focus") {
   const prompts = AGENT_PROMPTS[name] || [];
-  return `<p class="muted">Ask for a fresh review of the approved treasury data. Any recommendation is sent through policy checks and, where required, waits for a treasurer's approval. Allow up to three minutes.</p>
+  return `<p class="muted">Ask for a fresh review of the approved treasury data. Any recommendation is sent through policy checks and, where required, waits for a treasurer's approval. A repeat of a recent question on the same data returns immediately; a new analysis can take up to three minutes and shows its progress.</p>
     <div class="prompt-label">Suggested questions</div>
     <div class="prompt-chips">${prompts.map((p) => `<button type="button" class="prompt-chip" data-prompt="${esc(p)}" data-agent="${esc(name)}">${esc(p)}</button>`).join("")}</div>
     <div class="runbox"><input id="task-${esc(name)}" placeholder="${esc(placeholder)}"><button class="btn primary" data-run="${esc(name)}">Ask for analysis</button></div>
@@ -488,13 +528,12 @@ function wireRuns(root) {
     const name = b.dataset.run;
     const out = root.querySelector(`#out-${CSS.escape(name)}`);
     b.disabled = true;
-    out.innerHTML = `<p class="muted">Reviewing the latest available data&hellip; this can take up to three minutes.</p>`;
+    out.innerHTML = `<p class="muted">Starting the review&hellip;</p>`;
     try {
       const task = root.querySelector(`#task-${CSS.escape(name)}`).value;
-      const r = await api(`/agents/${encodeURIComponent(name)}/runs`, {
-        method: "POST", body: JSON.stringify({ task, entityIds: mentionedEntityIds(task) }),
-      });
-      out.innerHTML = `<div class="analysis-result">
+      const r = await runAgent(name, { task, entityIds: mentionedEntityIds(task), refresh: b.dataset.fresh === "1" },
+        (stage, s) => { out.innerHTML = `<p class="muted">${progressText(stage, s)}</p>`; });
+      out.innerHTML = `${cachedNote(r)}<div class="analysis-result">
           <div class="analysis-heading"><b>Treasury briefing</b><span>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}</span></div>
           ${renderBriefing(r.summary)}
         </div>
@@ -507,6 +546,8 @@ function wireRuns(root) {
       refreshBadge();
     } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
     b.disabled = false;
+    b.dataset.fresh = "";
+    out.querySelector("[data-refresh]")?.addEventListener("click", () => { b.dataset.fresh = "1"; b.click(); });
   }));
 }
 
@@ -548,10 +589,11 @@ function proposalTable(rows, compact = false) {
 
 const pages = {
   async cockpit(main) {
-    const [liq, daily, acc, fx, cp, cov, fees, gua, emir, props] = await Promise.all([
+    const [liq, daily, acc, fx, cp, cov, fees, gua, emir, props, autoRows] = await Promise.all([
       gold("liquidity_position_entity"), view("group-liquidity-daily"), gold("agg_forecast_model_accuracy"),
       gold("fx_hedge_coverage"), gold("counterparty_exposure"), gold("covenant_headroom"),
       gold("bank_fee_exceptions"), gold("guarantee_expiry"), gold("emir_submission_status"), proposals(),
+      autoApprovals({ since_days: 7 }),
     ]);
     const L = liq.rows;
     const asOfDay = day(liq.watermark.as_of_date);
@@ -638,6 +680,7 @@ const pages = {
     main.innerHTML = `
       ${topbar("Liquidity Cockpit", "Group cash position, agent cycle and exceptions across 60 entities", `${asOf(liq.watermark)}<a class="btn primary" href="#/approvals">Review approvals (${pending.length})</a>`)}
       ${card("Today's agent cycle", `<div class="flow">${flow}</div>`, `<span class="muted">Agents propose · policy auto-approves within limits · Treasurer approves above · deterministic services execute</span>`, "spaced")}
+      ${autoApprovalCard(autoRows, "decisions")}
       <div class="grid g4">
         ${kpi("Group cash", sek(cash), dod === null ? "" : `${dod >= 0 ? "▲" : "▼"} ${pct(Math.abs(dod))} vs previous day`, dod !== null && dod < 0 ? "warn" : "")}
         ${kpi("Headroom above buffer", sek(headroom, true), `${shortfall.length} shortfall · ${watch.length} watch`, shortfall.length ? "bad" : watch.length ? "warn" : "")}
@@ -716,13 +759,13 @@ const pages = {
       const q = $("#ask").value.trim();
       if (!q) return;
       const chat = $("#chat");
-      chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(q)}</div><div class="msg agentmsg" id="thinking">Reviewing today's treasury data&hellip; (up to three minutes)</div>`);
+      chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(q)}</div><div class="msg agentmsg" id="thinking">Starting the review&hellip;</div>`);
       $("#ask").value = "";
       $("#ask-go").disabled = true;
       chat.scrollTop = chat.scrollHeight;
       try {
-        const r = await api("/agents/treasury-supervisor/runs", { method: "POST", body: JSON.stringify({ task: q }) });
-        $("#thinking").outerHTML = `<div class="msg agentmsg">${renderBriefing(r.summary)}<small>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}${r.proposals.length ? ` · ${r.proposals.length} recommendation${r.proposals.length === 1 ? "" : "s"} sent for review` : " · no recommendation raised"}</small></div>`;
+        const r = await runAgent("treasury-supervisor", { task: q }, (stage, s) => { $("#thinking").innerHTML = progressText(stage, s); });
+        $("#thinking").outerHTML = `<div class="msg agentmsg">${r.cached ? "<small>Reused a recent briefing for the same question and data date.</small>" : ""}${renderBriefing(r.summary)}<small>${aiTag("AI-assisted")} Data as of ${esc(day(r.dataAsOf))}${r.proposals.length ? ` · ${r.proposals.length} recommendation${r.proposals.length === 1 ? "" : "s"} sent for review` : " · no recommendation raised"}</small></div>`;
         refreshBadge();
       } catch (e) { $("#thinking").outerHTML = `<div class="msg agentmsg error">${esc(e.message)}</div>`; }
       $("#ask-go").disabled = false;
@@ -771,8 +814,8 @@ const pages = {
         { cls: "c2", points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.lowerCash]) },
         { cls: "c3", points: forecastPoints.map((r) => [daysBetween(f0, r.week_start), r.upperCash]) },
       ],
-      xTicks: [forecastPoints[0], forecastPoints[Math.floor(forecastPoints.length / 2)], forecastPoints.at(-1)]
-        .map((r) => ({ x: daysBetween(f0, r.week_start), label: day(r.week_start) })),
+      xTicks: forecastPoints.filter((_, i) => i % 2 === 0)
+        .map((r) => ({ x: daysBetween(f0, r.week_start), label: day(r.week_start), y: r.centralCash })),
       yFmt: short,
     }) + legend([
       { cls: "c0", label: "Most likely" }, { cls: "c2", label: "Lower estimate" }, { cls: "c3", label: "Upper estimate" },
@@ -843,7 +886,7 @@ const pages = {
   },
 
   async intercompany(main) {
-    const [liq, policy] = await Promise.all([gold("liquidity_position_entity"), api("/policy/checks")]);
+    const [liq, policy, autoRows] = await Promise.all([gold("liquidity_position_entity"), api("/policy/checks"), autoApprovals({ proposal_type: "Funding", since_days: 7 })]);
     const L = liq.rows.slice().sort((a, b) => a.headroom_to_buffer_sek - b.headroom_to_buffer_sek);
     const short_ = L.filter((r) => Number(r.headroom_to_buffer_sek) < 0);
     const surplus = L.filter((r) => Number(r.headroom_to_buffer_sek) > 0);
@@ -860,6 +903,7 @@ const pages = {
         ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
         ${card("Funding policy rules", table(rules, [{ key: "ruleId", label: "Rule" }, { key: "check", label: "Check", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }, { key: "failAction", label: "On fail", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
       </div>
+      ${autoApprovalCard(autoRows, "funding")}
       ${card("Entity liquidity", table(L, [
         { key: "legal_name", label: "Entity" }, { key: "region" }, { key: "functional_currency", label: "Ccy" },
         { key: "projected_cash_sek", label: "Projected", num: 1, fmt: short }, { key: "minimum_buffer_sek", label: "Buffer", num: 1, fmt: short },

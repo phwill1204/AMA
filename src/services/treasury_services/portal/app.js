@@ -725,7 +725,7 @@ const pages = {
     main.innerHTML = `${topbar("Approvals", "Recommendations ready for accountable review. Your decision is recorded with the supporting evidence before any action can proceed.", isApprover() ? `<span class="pill ok">Can approve</span>` : `<span class="pill warn">Read-only access</span>`)}
       <div class="grid g4" id="appr-kpis"></div>
       <div class="filters">
-        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
+        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", "Informational", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
         <select id="f-agent"><option value="">All specialists</option>${Object.entries(AGENTS).map(([n, a]) => `<option value="${esc(n)}">${esc(a.title)}</option>`).join("")}</select>
         <select id="f-type"><option value="">All recommendation types</option></select>
       </div>
@@ -1121,11 +1121,12 @@ async function showProposal(id, target, asCard = false) {
     const p = await api(`/proposals/${encodeURIComponent(id)}`);
     const prov = p.payload?.provenance || {};
     const canDecide = isApprover() && p.status === "PendingApproval";
-    const html = `<h3><span>Recommendation ${esc(p.proposal_id)}</span>${badge(p.status)}</h3>
-      <div class="note"><b>Why this was raised</b> ${aiTag("AI-assisted")}<p>${esc(friendlyEntityText(p.rationale))}</p></div>
-      <dl class="kv"><dt>Recommendation</dt><dd>${esc(PROPOSAL_LABELS[p.proposal_type] || p.proposal_type)}</dd><dt>Entities</dt><dd>${entities(p) || "–"}</dd><dt>Amounts</dt><dd>${amounts(p) || "–"}</dd>
-        <dt>Confidence</dt><dd>${num(p.confidence, 2)}</dd><dt>Data as of</dt><dd>${esc(day(p.data_as_of))}</dd><dt>Received</dt><dd>${esc(String(p.received_at).slice(0, 19).replace("T", " "))}</dd></dl>
-      <h4>Checks before approval</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Check" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", label: "What was checked", fmt: (v) => `<span class="wrap">${esc(friendlyEntityText(v))}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
+    const note = p.status === "Informational";
+    const html = `<h3><span>${note ? "Forecast note" : "Recommendation"} ${esc(p.proposal_id)}</span>${badge(note ? "Informational · nothing to approve" : p.status, note ? "" : undefined)}</h3>
+      <div class="note"><b>${note ? "Summary" : "Why this was raised"}</b> ${aiTag("AI-assisted")}<p>${esc(friendlyEntityText(p.rationale))}</p></div>
+      <dl class="kv"><dt>${note ? "Type" : "Recommendation"}</dt><dd>${esc(PROPOSAL_LABELS[p.proposal_type] || p.proposal_type)}</dd><dt>Entities</dt><dd>${entities(p) || "–"}</dd>${note ? "" : `<dt>Amounts</dt><dd>${amounts(p) || "–"}</dd>
+        <dt>Confidence</dt><dd>${num(p.confidence, 2)}</dd>`}<dt>Data as of</dt><dd>${esc(day(p.data_as_of))}</dd><dt>Received</dt><dd>${esc(String(p.received_at).slice(0, 19).replace("T", " "))}</dd></dl>
+      <h4>${note ? "Checks run" : "Checks before approval"}</h4>${table(p.policyDecisions, [{ key: "rule_id", label: "Check" }, { key: "outcome", fmt: (v) => badge(v) }, { key: "detail", label: "What was checked", fmt: (v) => `<span class="wrap">${esc(friendlyEntityText(v))}</span>` }], { noScroll: true, empty: "No policy decisions recorded." })}
       <h4>Supporting records</h4>${table(p.payload?.evidenceReferences || [], [{ key: "table", label: "Data source" }, { key: "recordId", label: "Record", fmt: (v) => esc(friendlyEntityText(v)) }, { key: "watermark", label: "Data as of", fmt: (v) => esc(day(v)) }], { noScroll: true, empty: "No evidence cited." })}
       ${p.approval ? `<h4>Decision</h4><p>${badge(p.approval.decision)} by ${p.approval.approver_pseudonym === "SVC-DELEGATED-AUTHORITY" ? "delegated authority (auto-approved within policy limits)" : esc(p.approval.approver_pseudonym)} at ${esc(String(p.approval.decided_at).slice(0, 19).replace("T", " "))}</p><p class="muted">Evidence: ${esc(p.approval.evidence_uri)}</p>` : ""}
       ${executionTrail(p)}

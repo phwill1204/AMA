@@ -6,7 +6,7 @@ Generated: 2026-09-30
 
 ## 0. Delegated auto-approval (2026-10-20) - deployed and verified
 
-In-limit Funding (<= SEK 50m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) proposals that pass every policy rule are approved by the policy engine as `SVC-DELEGATED-AUTHORITY` (rule `DA-LIMIT-01`), then follow the normal validation, execution and reconciliation path. Above-limit or doubtful cases stay with the Treasurer. The validator re-checks the limit (`PX-AUTH-01`). Kill switch: `AUTO_APPROVE_ENABLED`. See ADR 0001.
+In-limit Funding (<= SEK 5m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) proposals that pass every policy rule are approved by the policy engine as `SVC-DELEGATED-AUTHORITY` (rule `DA-LIMIT-01`), then follow the normal validation, execution and reconciliation path. Above-limit or doubtful cases stay with the Treasurer. The validator re-checks the limit (`PX-AUTH-01`). Kill switch: `AUTO_APPROVE_ENABLED`. See ADR 0001.
 
 **Deployment proof (2026-10-20):**
 

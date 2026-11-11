@@ -415,7 +415,7 @@ def build() -> dict[str, list[dict]]:
 
     policies = [
         {"policy_id": "POL-LIQ-001", "domain": "Liquidity", "rule_name": "Minimum entity cash buffer", "operator": ">=", "threshold": 5000000, "unit": "SEK", "approval_role": "Group Treasurer", "effective_from": date(2026, 1, 1)},
-        {"policy_id": "POL-FUND-001", "domain": "Intercompany funding", "rule_name": "Autonomous funding limit", "operator": "<=", "threshold": 50000000, "unit": "SEK", "approval_role": "Group Treasurer", "effective_from": date(2026, 1, 1)},
+        {"policy_id": "POL-FUND-001", "domain": "Intercompany funding", "rule_name": "Autonomous funding limit", "operator": "<=", "threshold": 5000000, "unit": "SEK", "approval_role": "Group Treasurer", "effective_from": date(2026, 1, 1)},
         {"policy_id": "POL-FUND-002", "domain": "Intercompany funding", "rule_name": "Maximum tenor", "operator": "<=", "threshold": 90, "unit": "Days", "approval_role": "Group Treasurer", "effective_from": date(2026, 1, 1)},
         {"policy_id": "POL-FX-001", "domain": "FX hedging", "rule_name": "Minimum hedge ratio", "operator": ">=", "threshold": 0.70, "unit": "Percent", "approval_role": "Group Treasurer", "effective_from": date(2026, 1, 1)},
         {"policy_id": "POL-FX-002", "domain": "FX hedging", "rule_name": "Maximum hedge ratio", "operator": "<=", "threshold": 0.90, "unit": "Percent", "approval_role": "Group Treasurer", "effective_from": date(2026, 1, 1)},
@@ -461,8 +461,8 @@ def build() -> dict[str, list[dict]]:
         donor = members[(i * 5 + 2) % len(members)]
         if donor["entity_id"] == receiver["entity_id"]:
             donor = members[(members.index(donor) + 1) % len(members)]
-        amount = rng.uniform(8, 45) * 1_000_000 if i % 2 == 0 else rng.uniform(55, 72) * 1_000_000
-        within = amount <= 50_000_000
+        amount = rng.uniform(1.5, 4.9) * 1_000_000 if i % 2 == 0 else rng.uniform(8, 72) * 1_000_000
+        within = amount <= 5_000_000
         funding.append({
             "proposal_id": f"FUND-{i + 1:04d}",
             "proposal_date": AS_OF,
@@ -675,7 +675,7 @@ def build() -> dict[str, list[dict]]:
         ("SCN-01", "Cash Forecast Agent", "Missing bank feed", "bank_balances", "ACC043-1", "Detect stale data, lower confidence, use ERP/AR/AP fallback, and alert data owner."),
         ("SCN-02", "Cash Forecast Agent", "Forecast degradation", "cash_forecasts", "ENT017", "Identify a sudden forecast miss and explain the driver."),
         ("SCN-03", "Cash Forecast Agent", "Duplicate payable", "ap_open_items", ap_items[416]["invoice_id"], "Exclude suspected duplicate from forecast and route an AP exception."),
-        ("SCN-04", "Intercompany Funding Agent", "Autonomous liquidity sweep", "funding_proposals", next(x["proposal_id"] for x in funding if x["approval_required"] == "N"), "Execute within the SEK 50m policy limit and retain evidence."),
+        ("SCN-04", "Intercompany Funding Agent", "Autonomous liquidity sweep", "funding_proposals", next(x["proposal_id"] for x in funding if x["approval_required"] == "N"), "Execute within the SEK 5m policy limit and retain evidence."),
         ("SCN-05", "Intercompany Funding Agent", "Funding approval gate", "funding_proposals", next(x["proposal_id"] for x in funding if x["approval_required"] == "Y"), "Pause and request Group Treasurer approval."),
         ("SCN-06", "FX Hedging Agent", "In-policy hedge", "hedge_proposals", next(x["proposal_id"] for x in hedge_proposals if x["approval_required"] == "N"), "Execute through a bank API and create a complete audit trail."),
         ("SCN-07", "FX Hedging Agent", "Large external hedge", "hedge_proposals", next(x["proposal_id"] for x in hedge_proposals if x["status"] == "Pending approval"), "Recommend the hedge but prevent execution until approved."),

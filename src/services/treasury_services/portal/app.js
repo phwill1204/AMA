@@ -177,7 +177,7 @@ function donut(items, centre = "") {
 
 const AGENTS = {
   "cash-forecast": { route: "cash-forecast", title: "Cash Forecast", level: "L4", mode: "Explains and flags; no action taken", icon: "📈" },
-  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Auto-approved ≤ SEK 50m; Treasurer above", icon: "⇄" },
+  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Auto-approved ≤ SEK 5m; Treasurer above", icon: "⇄" },
   "fx-hedging": { route: "fx", title: "FX Hedging", level: "L3", mode: "Auto-approved ≤ SEK 100m; Treasurer above", icon: "💱" },
   "covenant-fee": { route: "covenants-fees", title: "Covenants & Fees", level: "L4", mode: "Monitors and raises alerts", icon: "🛡" },
   "regulatory-reporting": { route: "regulatory", title: "Regulatory Reporting", level: "L4", mode: "Drafts only; a person submits", icon: "📄" },
@@ -1090,7 +1090,7 @@ const pages = {
         ${card("Segregation of duties", table([
           { who: "Treasury agents (Foundry, managed identity)", can: "Read allowlisted Gold through the agent gateway; submit proposals", cannot: "Approve, execute, or reach the TMS or banks" },
           { who: "Treasury.Viewer", can: "View cockpit, proposals and evidence", cannot: "Decide on proposals" },
-          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 50m and Hedges up to SEK 100m once every policy rule passes; each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
+          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 5m and Hedges up to SEK 100m once every policy rule passes; each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
           { who: "Treasury.Approver", can: "Approve or reject (a comment is required to reject)", cannot: "Execute directly or edit amounts" },
           { who: "Execution workflow (deterministic)", can: "Send approved instructions to the TMS through the private execution gateway", cannot: "Act on anything not approved, or change the approved instruction" },
           { who: "Reconciliation service", can: "Match TMS and bank confirmations to approvals", cannot: "Approve or initiate payments" },

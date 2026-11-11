@@ -166,7 +166,7 @@ def build_svg(icons):
             text(1717, 786, "Deterministic authority boundary", 15, 700, "middle"),
             text(1717, 810, "Policy validation · idempotency · reconciliation", 12, 500, "middle"),
             text(1717, 836, "NEW · Delegated auto-approval (SVC-DELEGATED-AUTHORITY)", 12, 700, "middle", "#C25400"),
-            text(1717, 858, "Funding ≤ SEK 50m · Hedge ≤ SEK 100m → auto-approved", 12, 600, "middle", "#C25400"),
+            text(1717, 858, "Funding ≤ SEK 5m · Hedge ≤ SEK 100m → auto-approved", 12, 600, "middle", "#C25400"),
             text(1717, 880, "Above limit → Treasurer approves (portal)", 12, 600, "middle", "#A4262C"),
             group_box(1420, 935, 600, 245, "rg-treasury-integration-pov-swc", "#008575"),
             icon_card(1455, 985, 245, 80, "Agent Tool APIM", "Developer · portal + data APIs", icons["apim"], "#008575", "#E5F6F4"),

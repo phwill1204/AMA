@@ -21,6 +21,14 @@ New Bronze data rebuilds Gold automatically through the Activator `act_treasury_
 end-to-end test, if data may have landed while F2 was paused, run `python scripts\refresh_gold.py --resume`. It resumes
 the capacity, runs (or joins) the medallion orchestrator and verifies the `treasury.*` Gold views.
 
+## Rebuilding the application image
+
+All nine Container Apps run one `treasury-services` image and must always share the same tag. After any code change that
+needs deploying, run `scripts\deploy_image.ps1` (tag defaults to the current commit). It builds in ACR, rolls the image
+out to every app and always restores the registry firewall. Never update a single app to a different tag. The registry
+is private, so the script briefly opens public access for the build; ask the user before running it. Use the same tag
+as `imageTag` for any Bicep deployment of `infra\apps.bicep`.
+
 ## Other conventions
 
 - Ask before destructive Azure actions (deletes, network rule changes, teardown).

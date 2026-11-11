@@ -88,6 +88,13 @@ VIEWS: dict[str, str] = {
         " AVG(f.[confidence]) AS confidence,"        " MAX(f.[as_of_date]) AS as_of_date, MAX(f.[gold_run_id]) AS gold_run_id"
         " FROM treasury.[fact_cash_forecast_13_week] f"
         " GROUP BY f.[week_start], f.[horizon_week] ORDER BY f.[week_start]"),
+    "forecast-13-week-entity": (
+        "SELECT f.[entity_id], MAX(f.[model_version]) AS model_version,"
+        " SUM(f.[forecast_amount_sek]) AS forecast_net_sek,"
+        " SUM(f.[forecast_lower_sek]) AS forecast_lower_sek,"
+        " SUM(f.[forecast_upper_sek]) AS forecast_upper_sek,"
+        " MAX(f.[as_of_date]) AS as_of_date, MAX(f.[gold_run_id]) AS gold_run_id"
+        " FROM treasury.[fact_cash_forecast_13_week] f GROUP BY f.[entity_id] ORDER BY f.[entity_id]"),
 }
 
 

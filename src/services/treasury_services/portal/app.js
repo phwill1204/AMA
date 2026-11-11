@@ -431,6 +431,22 @@ const isApprover = () => me.roles.includes("Treasury.Approver");
 
 const view = (name) => api(`/views/${encodeURIComponent(name)}`);
 const proposals = (params = {}) => api(`/proposals?${new URLSearchParams({ limit: 500, ...params })}`);
+const autoApprovals = (params = {}) => api(`/approvals/auto?${new URLSearchParams({ limit: 100, ...params })}`).catch(() => null);
+
+// Decisions taken by delegated authority instead of a person, so the Treasurer can see them without searching.
+function autoApprovalCard(rows, scope) {
+  if (rows === null) return card("Auto-approved under delegated authority", `<p class="error">Approval history is unavailable.</p>`, "", "");
+  const body = table(rows, [
+    { key: "decided_at", label: "Approved", fmt: (v) => esc(String(v).slice(0, 16).replace("T", " ")) },
+    { key: "proposal_id", label: "Reference" },
+    { key: "proposal_type", label: "Type", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
+    { key: "entity_ids", label: "Entities", fmt: (v, r) => entities(r) },
+    { key: "amounts", label: "Amount", fmt: (v, r) => amounts(r) },
+    { key: "status", label: "Now", fmt: (v) => badge(v) },
+  ], { empty: `No ${scope} auto-approved in the last 7 days.`, noScroll: true });
+  const summary = rows.length ? `<span class="muted">${rows.length} in the last 7 days</span>` : "";
+  return card("Auto-approved under delegated authority", body, summary, "spaced");
+}
 const amounts = (p) => ofList(p.amounts).map((a) => `${esc(a.currency)} ${num(a.amount)}`).join(", ");
 const entityName = (id) => entityDirectory[id] || "Unknown entity";
 const friendlyEntityText = (value) => String(value ?? "").replace(/\bENT\d{3}\b/g, (id) => entityName(id));
@@ -573,10 +589,11 @@ function proposalTable(rows, compact = false) {
 
 const pages = {
   async cockpit(main) {
-    const [liq, daily, acc, fx, cp, cov, fees, gua, emir, props] = await Promise.all([
+    const [liq, daily, acc, fx, cp, cov, fees, gua, emir, props, autoRows] = await Promise.all([
       gold("liquidity_position_entity"), view("group-liquidity-daily"), gold("agg_forecast_model_accuracy"),
       gold("fx_hedge_coverage"), gold("counterparty_exposure"), gold("covenant_headroom"),
       gold("bank_fee_exceptions"), gold("guarantee_expiry"), gold("emir_submission_status"), proposals(),
+      autoApprovals({ since_days: 7 }),
     ]);
     const L = liq.rows;
     const asOfDay = day(liq.watermark.as_of_date);
@@ -663,6 +680,7 @@ const pages = {
     main.innerHTML = `
       ${topbar("Liquidity Cockpit", "Group cash position, agent cycle and exceptions across 60 entities", `${asOf(liq.watermark)}<a class="btn primary" href="#/approvals">Review approvals (${pending.length})</a>`)}
       ${card("Today's agent cycle", `<div class="flow">${flow}</div>`, `<span class="muted">Agents propose · policy auto-approves within limits · Treasurer approves above · deterministic services execute</span>`, "spaced")}
+      ${autoApprovalCard(autoRows, "decisions")}
       <div class="grid g4">
         ${kpi("Group cash", sek(cash), dod === null ? "" : `${dod >= 0 ? "▲" : "▼"} ${pct(Math.abs(dod))} vs previous day`, dod !== null && dod < 0 ? "warn" : "")}
         ${kpi("Headroom above buffer", sek(headroom, true), `${shortfall.length} shortfall · ${watch.length} watch`, shortfall.length ? "bad" : watch.length ? "warn" : "")}
@@ -868,7 +886,7 @@ const pages = {
   },
 
   async intercompany(main) {
-    const [liq, policy] = await Promise.all([gold("liquidity_position_entity"), api("/policy/checks")]);
+    const [liq, policy, autoRows] = await Promise.all([gold("liquidity_position_entity"), api("/policy/checks"), autoApprovals({ proposal_type: "Funding", since_days: 7 })]);
     const L = liq.rows.slice().sort((a, b) => a.headroom_to_buffer_sek - b.headroom_to_buffer_sek);
     const short_ = L.filter((r) => Number(r.headroom_to_buffer_sek) < 0);
     const surplus = L.filter((r) => Number(r.headroom_to_buffer_sek) > 0);
@@ -885,6 +903,7 @@ const pages = {
         ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
         ${card("Funding policy rules", table(rules, [{ key: "ruleId", label: "Rule" }, { key: "check", label: "Check", fmt: (v) => `<span class="wrap">${esc(v)}</span>` }, { key: "failAction", label: "On fail", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
       </div>
+      ${autoApprovalCard(autoRows, "funding")}
       ${card("Entity liquidity", table(L, [
         { key: "legal_name", label: "Entity" }, { key: "region" }, { key: "functional_currency", label: "Ccy" },
         { key: "projected_cash_sek", label: "Projected", num: 1, fmt: short }, { key: "minimum_buffer_sek", label: "Buffer", num: 1, fmt: short },

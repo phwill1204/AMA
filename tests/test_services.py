@@ -518,6 +518,15 @@ class ControlApiTests(unittest.TestCase):
         with mock.patch.object(control_api, "settings", return_value=mock.Mock(agent_runner_client_id="")):
             self.assertEqual(client.get("/gold/covenant_headroom", headers=headers).status_code, 403)
 
+    def test_auto_approvals_are_visible_to_people_not_agents(self):
+        rows = [{"proposal_id": "FND-1", "proposal_type": "Funding"}]
+        with mock.patch.object(control_api.ledger, "list_auto_approvals", return_value=rows) as listing:
+            ok = self.client(as_caller(VIEWER)).get("/approvals/auto?proposal_type=Funding&since_days=7")
+            denied = self.client(as_caller(AGENT, app=True)).get("/approvals/auto")
+        self.assertEqual(ok.json(), rows)
+        listing.assert_called_once_with("Funding", 7, 100)
+        self.assertEqual(denied.status_code, 403)
+
     def test_agent_cannot_list_or_decide_proposals(self):
         client = self.client(as_caller(AGENT, app=True))
         self.assertEqual(client.get("/proposals").status_code, 403)

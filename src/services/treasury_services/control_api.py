@@ -101,6 +101,16 @@ def proposals(
     return ledger.list_proposals(status, agent, limit)
 
 
+@app.get("/approvals/auto")
+def auto_approvals(
+    proposal_type: str | None = None,
+    since_days: int | None = Query(default=None, ge=1, le=366),
+    limit: int = Query(default=100, ge=1, le=500),
+    caller: Caller = Depends(require_roles(*PEOPLE)),
+) -> list[dict]:
+    return ledger.list_auto_approvals(proposal_type, since_days, limit)
+
+
 @app.get("/proposals/{proposal_id}")
 def proposal(proposal_id: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
     found = ledger.get_proposal(proposal_id)

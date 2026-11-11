@@ -6,7 +6,8 @@ This folder contains the visual architecture for the Valeron agentic treasury pr
 
 1. **[Layered platform architecture](#layered-platform-architecture)** — understand the business capabilities, trust boundaries and end-to-end flow.
 2. **[Single-subscription PoV deployment](#single-subscription-pov-deployment)** — see how those capabilities are implemented in the current Azure PoV.
-3. **[Original reference architecture](#original-reference-architecture)** — use the editable source when comparing earlier design decisions.
+3. **[Policy engine sources and agent examples](#policy-engine-sources-and-agent-examples)** — see how proposals are checked and what each agent does with an example.
+4. **[Original reference architecture](#original-reference-architecture)** — use the editable source when comparing earlier design decisions.
 
 ## Layered platform architecture
 
@@ -56,6 +57,22 @@ The repository's current Bicep templates are authoritative if a diagram and live
 Production-only capabilities are still reflected in this view when they materially affect the end-to-end design, but
 they must be placed in a clearly labelled **not deployed in the PoV** area. This keeps the two diagrams consistent
 without presenting target-state services as live resources.
+
+## Policy engine sources and agent examples
+
+[Open the full-size SVG](policy-engine-sources-and-agent-examples.svg) · [Edit the Excalidraw source](policy-engine-sources-and-agent-examples.excalidraw)
+
+![Policy engine sources and agent examples](policy-engine-sources-and-agent-examples.svg)
+
+This plain-language diagram explains how the deterministic policy engine decides whether an agent proposal can proceed. The principle is simple: the AI proposes an action, and ordinary software checks it against fixed rules and trusted records. If a required fact cannot be verified, the proposal is blocked or sent for review.
+
+It shows three things:
+
+- **Files and trusted sources** the engine relies on: the proposal JSON schema, the Python policy and execution checks, the regulatory rule catalogue, Fabric Gold data (FX rates, cash, entities, limits and data watermark), Azure SQL proposal and decision history, and immutable evidence storage with SHA-256 hashes.
+- **Deterministic checks** run by the policy engine and pre-execution validator: schema validity, evidence the agent actually read, data freshness, applicable regulatory rules, and for execution, current cash, limits, approval and instruction hash.
+- **Possible outcomes**: continue to approval, route for specialist review (for example Legal, Tax or Accounting), or reject or block. Execution happens only after a final recheck.
+
+The diagram also includes a worked example for each treasury agent. Use it when explaining why agents cannot approve or execute their own proposals.
 
 ## Original reference architecture
 

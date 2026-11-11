@@ -564,33 +564,34 @@ function agentHeader(name, wm, sub) {
   return topbar(`${a.icon} ${esc(a.title)} ${aiTag("AI-assisted")}`, sub, `${asOf(wm)}<span class="pill dark">${esc(a.mode)}</span>`);
 }
 
-const NOTES_ONLY = new Set(["cash-forecast"]);
+const NO_RECENT_PANEL = new Set(["cash-forecast"]);
 
 function agentFooter(name) {
-  const notes = NOTES_ONLY.has(name);
+  if (NO_RECENT_PANEL.has(name)) return `${card("Ask for an updated review", runPanel(name), aiTag("AI-assisted"))}<div id="agent-detail"></div>`;
   return `<div class="grid g2">
     ${card("Ask for an updated review", runPanel(name), aiTag("AI-assisted"))}
-    ${card(notes ? "Latest forecast notes" : "Recent recommendations", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, notes ? "" : `<a href="#/approvals">Approvals →</a>`)}
+    ${card("Recent recommendations", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, `<a href="#/approvals">Approvals →</a>`)}
   </div><div id="agent-detail"></div>`;
 }
 
 async function wireAgent(main, name) {
   wireRuns(main);
+  if (!main.querySelector("#recent")) return;
   try {
     const rows = (await proposals({ agent: name, limit: 25 }));
     const el = main.querySelector("#recent");
-    el.innerHTML = proposalTable(rows, true, NOTES_ONLY.has(name));
+    el.innerHTML = proposalTable(rows, true);
     bindRows(el, rows, (r) => showProposal(r.proposal_id, main.querySelector("#agent-detail"), true));
   } catch (e) { main.querySelector("#recent").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
-function proposalTable(rows, compact = false, notes = false) {
+function proposalTable(rows, compact = false) {
   const cols = [
-    { key: "proposal_id", label: "Reference" }, { key: "proposal_type", label: notes ? "Note" : "Recommendation", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
+    { key: "proposal_id", label: "Reference" }, { key: "proposal_type", label: "Recommendation", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
     ...(compact ? [] : [{ key: "agent_name", label: "Specialist", fmt: (v) => `${esc(agentTitle(v))} ${aiTag("AI-assisted")}` }]),
     { key: "entity_ids", label: "Entities", fmt: (v, r) => entities(r) },
     ...(compact ? [] : [{ key: "amounts", label: "Amount", fmt: (v, r) => amounts(r) }]),
-    { key: "status", fmt: (v) => badge(v) }, ...(notes ? [] : [{ key: "confidence", label: "Conf.", num: 1, fmt: (v) => num(v, 2) }]),
+    { key: "status", fmt: (v) => badge(v) }, { key: "confidence", label: "Conf.", num: 1, fmt: (v) => num(v, 2) },
     { key: "received_at", label: "Received", fmt: (v) => esc(String(v).slice(0, 16).replace("T", " ")) },
   ];
   return table(rows, cols, { onClick: true, empty: "No proposals yet." });

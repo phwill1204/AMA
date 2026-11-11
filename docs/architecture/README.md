@@ -43,6 +43,8 @@ This diagram shows the deployable Azure topology used for demonstrations, includ
 
 Numbered badges 1–7 follow the lifecycle in the header banner (land and curate, agents read Gold, typed proposal, policy and delegated authority, Treasurer above limits, execute via APIM, reconcile and evidence), so arrows stay short and local instead of crossing the diagram. Reporting is served by Gold SQL views and by Power BI on the portal's Advanced Analytics page. A dashed strip lists the production-only services that are not deployed in the PoV.
 
+Funding proposals pass nine deterministic guardrails (GR-*) in the policy engine and again before execution; see [ADR 0015](../decisions/0015-deterministic-funding-guardrails.md).
+
 Use it when discussing:
 
 - how a browser request reaches the Treasurer portal;

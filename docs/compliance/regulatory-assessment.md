@@ -278,7 +278,22 @@ Every Swedish legal entity must keep accounts under **Bokföringslagen (BFL)**. 
 | ACC-2 | Retention not set on evidence stores | Set immutability retention of at least seven years plus the calendar-year tail; align it with EMIR's five years after termination (the longer applies) | Platform | Pilot |
 | ACC-3 | No system documentation for agent-originated postings | Publish system documentation describing how a proposal becomes a TMS voucher | Architecture | Production |
 | ACC-4 | Funding proposals lack transfer-pricing evidence | Add `tp_benchmark_rate`, `tp_method` and `tp_documentation_ref` to `funding_proposals`; the policy engine rejects non-arm's-length rates | Tax, Treasury | Pilot |
-| ACC-5 | Interest-deduction impact not modelled | Flag proposals that push Swedish entities' net interest above deductible limits | Tax | Production |
+| ACC-5 | Interest-deduction impact not modelled | Flag proposals that push Swedish entities' net interest above deductible limits. Partly closed by `GR-THINCAP-01` (debt/equity and EBITDA-interest checks against Gold `entity_financials`, thresholds illustrative) ([ADR 0015](../decisions/0015-deterministic-funding-guardrails.md)) | Tax | Production |
+
+### Funding guardrails (GR-*)
+
+Beyond RC-TP-01 and RC-TP-02, nine deterministic funding guardrails (credit headroom, sanctions and jurisdiction, Gold-backed transfer pricing, thin capitalisation, solvency floor, payables anomalies, FX VaR, daily cap and fail-closed data) are enforced in the policy engine and again before execution. See [ADR 0015](../decisions/0015-deterministic-funding-guardrails.md) and [regulatory-checks.json](../../src/control-plane/policy/regulatory-checks.json). Gap IDs GR-1 to GR-8 are mapped there. Thresholds are illustrative and need Tax, Legal and Treasury confirmation; the facility and statutory data are synthetic.
+
+| Gap | Finding | Required action | Owner | Phase |
+|---|---|---|---|---|
+| GR-1 | Credit headroom and board authority were not enforced | `GR-CREDIT-01` checks an Active facility and remaining headroom from Gold `intercompany_facility`; replace synthetic data with the ERP credit register | Treasury | Pilot |
+| GR-2 | No sanctions or currency whitelist on funding | `GR-JURIS-01` blocks sanctioned and restricted jurisdictions and non-whitelisted currencies; add live sanctions screening | Legal, Compliance | Production |
+| GR-3 | Transfer pricing trusted agent values; thin capitalisation not modelled | `GR-TP-01` cross-checks Gold `tp_benchmark`; `GR-THINCAP-01` tests debt/equity and EBITDA interest | Tax | Pilot |
+| GR-4 | No solvency floor on borrowers | `GR-SOLVENCY-01` routes borrowers below 50% equity to share capital (Companies Act ch. 25); needs audited statutory accounts | Legal, Group Accounting | Production |
+| GR-5 | No fraud or anomaly check on the funding need | `GR-ANOMALY-01` tests payables due in 14 days for exceptions, duplicates, holds and spikes; production adds a statistical model and live AP | Treasury, Internal Control | Production |
+| GR-6 | FX risk of foreign-currency loans not limited | `GR-FXVAR-01` limits 10-day 99% parametric VaR on unhedged exposure | Treasury | Pilot |
+| GR-7 | Small loans could be chained under the delegated limit | `GR-DAILY-01` caps autonomous funding per borrower per day; Tier 2 alert above SEK 2.5m | Treasury | Pilot |
+| GR-8 | Missing reference data could be treated as a pass | `GR-DATA-01` fails closed in the policy engine and pre-execution | Platform | Pilot |
 
 ## 8. IFRS 9 (with IFRS 7, IFRS 13 and IAS 21)
 

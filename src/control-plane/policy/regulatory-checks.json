@@ -182,6 +182,87 @@
       "check": "Each evidence object has a version-level immutability policy until the later of seven years after the calendar year and five years after trade termination. Copies stay in Sweden.",
       "evidence": ["retention_schedule"],
       "failAction": "Reject write"
+    },
+    {
+      "ruleId": "GR-CREDIT-01",
+      "regulation": "Internal credit policy; Swedish Companies Act (board authority)",
+      "gapIds": ["GR-1"],
+      "appliesTo": ["Funding"],
+      "check": "Borrower has an Active intercompany facility (board resolution on file) and the loan fits inside the remaining headroom. Read from the credit register in Gold, never from the agent.",
+      "evidence": ["intercompany_facility"],
+      "failAction": "Block"
+    },
+    {
+      "ruleId": "GR-JURIS-01",
+      "regulation": "EU/UN sanctions; exchange controls; internal jurisdiction whitelist",
+      "gapIds": ["GR-2"],
+      "appliesTo": ["Funding"],
+      "check": "Neither party is in a sanctioned country or a Restricted jurisdiction, and the loan currency is on the approved list. Treasurer-approval jurisdictions and unknown parties route to a person.",
+      "evidence": ["funding_eligibility", "jurisdiction_register"],
+      "failAction": "Block (sanctioned or restricted); Route (needs approval)"
+    },
+    {
+      "ruleId": "GR-TP-01",
+      "regulation": "OECD TPG ch. X; Swedish Income Tax Act 14:19",
+      "gapIds": ["GR-3"],
+      "appliesTo": ["Funding"],
+      "check": "The benchmark and arm's-length band the agent cited equal the Gold tp_benchmark for the borrower's risk tier (10bp tolerance). Closes the gap that RC-TP-01 trusts agent-supplied values.",
+      "evidence": ["tp_benchmark"],
+      "failAction": "Block; Route when the benchmark cannot be read"
+    },
+    {
+      "ruleId": "GR-THINCAP-01",
+      "regulation": "Swedish Income Tax Act 24:21-29; EU ATAD Art. 4",
+      "gapIds": ["GR-3"],
+      "appliesTo": ["Funding"],
+      "check": "Post-loan debt to equity is at most 3.0:1 and net interest is within 30% of EBITDA (or below the SEK 5m safe harbour). Thresholds illustrative: Tax to confirm.",
+      "evidence": ["entity_financials"],
+      "failAction": "Route to Tax"
+    },
+    {
+      "ruleId": "GR-SOLVENCY-01",
+      "regulation": "Swedish Companies Act ch. 25 (control balance sheet)",
+      "gapIds": ["GR-4"],
+      "appliesTo": ["Funding"],
+      "check": "Borrower equity is positive and at least 50% of share capital. A loan does not cure an equity shortfall. Legal to confirm.",
+      "evidence": ["entity_financials"],
+      "failAction": "Route to Legal"
+    },
+    {
+      "ruleId": "GR-ANOMALY-01",
+      "regulation": "Internal control (fraud and error); ISA 240",
+      "gapIds": ["GR-5"],
+      "appliesTo": ["Funding"],
+      "check": "The funding need is not driven by unverified payables: flagged share (exceptions, duplicates, holds, spikes) of payables due in 14 days is at most 10%. Above 40% blocks.",
+      "evidence": ["ap_payment_verification"],
+      "failAction": "Block above 40%; Route above 10% or any duplicate"
+    },
+    {
+      "ruleId": "GR-FXVAR-01",
+      "regulation": "IAS 21; internal FX risk policy",
+      "gapIds": ["GR-6"],
+      "appliesTo": ["Funding"],
+      "check": "When the loan currency differs from the borrower's functional currency, 10-day 99% parametric FX VaR on unhedged exposure plus the loan stays within SEK 5m.",
+      "evidence": ["fx_exposure_detail"],
+      "failAction": "Route to Treasury"
+    },
+    {
+      "ruleId": "GR-DAILY-01",
+      "regulation": "Internal delegated-authority policy (POL-FUND-003)",
+      "gapIds": ["GR-7"],
+      "appliesTo": ["Funding"],
+      "check": "Autonomous funding to one borrower in a day, including this loan, is at most SEK 10m. Prevents splitting a large loan into small auto-approved ones.",
+      "evidence": ["workflow ledger"],
+      "failAction": "Route to Treasurer"
+    },
+    {
+      "ruleId": "GR-DATA-01",
+      "regulation": "Fail-closed principle",
+      "gapIds": ["GR-8"],
+      "appliesTo": ["Funding"],
+      "check": "Guardrail reference data was readable. If not, auto-approval is refused (policy engine) and execution is blocked (pre-execution).",
+      "evidence": ["Gold availability"],
+      "failAction": "Route (policy engine); Block (pre-execution)"
     }
   ]
 }

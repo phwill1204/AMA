@@ -11,6 +11,8 @@ forecast_accuracy_evidence,IFRS 9,IFRS-3,Entity x model,Backtest accuracy used a
 hedge_designations,IFRS 9,IFRS-1,Trade,Hedge documentation at inception,85
 hedge_effectiveness_tests,IFRS 9,IFRS-2,Designation x period,Quarterly effectiveness and ineffectiveness,31
 funding_tp_evidence,Swedish tax / IAS 21,"ACC-4,ACC-5",Funding proposal,"Arm's-length range, interest deduction and FX exposure flags",36
+intercompany_facilities,Companies Act / group policy,GR-CREDIT,Borrower facility,"Approved intercompany credit limit, drawn amount, status and expiry",58
+entity_financials,Companies Act Ch. 25 / ATAD,"GR-THINCAP,GR-SOLVENCY",Entity,"Equity, share capital, debt and EBITDA for thin-capitalisation and equity-floor checks",60
 inside_information_assessments,MAR,MIF-3,Covenant event,Routing of covenant events to the Disclosure Committee,3
 regulatory_scope_register,All,"MIF-1,RES-1,RES-2,AI-1",Regime,Applicability determinations awaiting legal sign-off,12
 ict_third_party_register,NIS2 / DORA,"RES-3,RES-6",Provider,"ICT providers, criticality, location and exit plans",9

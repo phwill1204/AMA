@@ -22,6 +22,8 @@ The brief asks agents to *propose and execute* funding and hedges within policy 
 
 Safeguards: the validator re-checks the limit at execution time (`PX-AUTH-01`) using current FX, so a rate move cannot push an auto-approved trade over the limit; every other pre-execution check (evidence hash, policy re-check, mandate, liquidity, counterparty utilisation) still applies; the rule fails safe to the Treasurer; `AUTO_APPROVE_ENABLED=false` is the kill switch; limits are read at decision time from the Gold `treasury.treasury_policy` table (`POL-FUND-001`, `POL-FX-003`); `AUTO_APPROVE_FUNDING_LIMIT_SEK` / `AUTO_APPROVE_HEDGE_LIMIT_SEK` are only the fallback if Gold has no usable row.
 
+Delegated authority also requires every funding guardrail (GR-*) to pass, with a SEK 2.5m alert tier and a SEK 10m daily cap per borrower; see [ADR 0015](0015-deterministic-funding-guardrails.md).
+
 ## Consequences
 
 - Agent autonomy is capped by policy, not by model confidence. Within limits, the system acts without a human in the loop; above them, a human decides.

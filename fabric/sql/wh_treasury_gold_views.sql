@@ -53,3 +53,9 @@ CREATE OR ALTER VIEW treasury.emir_submission_status AS SELECT * FROM lh_treasur
 GO
 CREATE OR ALTER VIEW treasury.fx_rate_latest AS SELECT * FROM lh_treasury_gold.dbo.fx_rate_latest;
 GO
+CREATE OR ALTER VIEW treasury.intercompany_facility AS SELECT * FROM lh_treasury_gold.dbo.intercompany_facility;
+GO
+CREATE OR ALTER VIEW treasury.entity_financials AS SELECT * FROM lh_treasury_gold.dbo.entity_financials;
+GO
+CREATE OR ALTER VIEW treasury.ap_payment_verification AS SELECT * FROM lh_treasury_gold.dbo.ap_payment_verification;
+GO

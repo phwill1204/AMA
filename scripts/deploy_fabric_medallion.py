@@ -272,7 +272,20 @@ def funding_reference() -> dict:
         "arm_length_low_pct": round(medium["arm_length_low_pct"] + 0.005, 4),
         "arm_length_high_pct": round(medium["arm_length_high_pct"] + 0.005, 4),
         "basis": "Extrapolated (Medium + 50bp); Tax to confirm"})
-    return {"jurisdictions": jurisdictions, "tp_benchmarks": list(tiers.values())}
+    def rows(name: str) -> list[dict]:
+        with open(base / "Compliance_Evidence" / "csv" / f"{name}.csv", encoding="utf-8-sig", newline="") as handle:
+            return list(csv.DictReader(handle))
+
+    facilities = [{"facility_id": r["facility_id"], "borrower_entity_id": r["borrower_entity_id"],
+                   "limit_sek": float(r["limit_sek"]), "drawn_sek": float(r["drawn_sek"]), "currency": r["currency"],
+                   "status": r["status"], "expiry_date": r["expiry_date"], "approved_by": r["approved_by"],
+                   "board_resolution_ref": r["board_resolution_ref"]} for r in rows("intercompany_facilities")]
+    financials = [{"entity_id": r["entity_id"], "as_of_date": r["as_of_date"],
+                   **{k: float(r[k]) for k in ("share_capital_sek", "equity_sek", "interest_bearing_debt_sek",
+                                               "ebitda_sek", "net_interest_expense_sek")}}
+                  for r in rows("entity_financials")]
+    return {"jurisdictions": jurisdictions, "tp_benchmarks": list(tiers.values()), "facilities": facilities,
+            "financials": financials}
 
 
 def b64(text: str) -> str:

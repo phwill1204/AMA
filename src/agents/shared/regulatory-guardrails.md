@@ -37,6 +37,10 @@ Gap IDs refer to the [regulatory and accounting assessment](../../../docs/compli
 
 15. **Every output carries provenance:** `aiGenerated: true`, `agentName`, `agentVersion`, `modelDeployment`, `promptVersion`, `groundingReferences` and `generatedAtUtc` (NTP-synchronised UTC). The portal and reports label the content as AI-generated (AI-4, MIF-4).
 
+## 6a. Deterministic funding guardrails
+
+Funding proposals are also checked outside the agent by nine `GR-*` rules (credit headroom, sanctions and jurisdiction, transfer pricing against Gold, thin capitalisation, solvency, payables anomalies, FX VaR, daily cap, fail-closed data). They block or route to a person and are never skipped. Never try to satisfy them by editing values: cite Gold evidence exactly (ADR 0015).
+
 ## 7. Escalation
 
 16. **Escalate, do not work around.** If a deterministic check would block your proposal (for example a lapsed LEI), do not propose a workaround such as booking under a different entity. Explain the block and name the remediation owner.

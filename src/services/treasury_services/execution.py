@@ -12,7 +12,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 
-from . import policy
+from . import guardrails, policy
 from .proposals import table_name
 
 # Mandate limits for the proof of value. Production values come from the treasury policy, not code.
@@ -47,6 +47,7 @@ class GoldSnapshot:
     liquidity: dict[str, dict] = field(default_factory=dict)
     fx_to_sek: dict[str, float] = field(default_factory=dict)
     counterparties: list[dict] = field(default_factory=list)
+    guardrails: guardrails.Reference | None = None
 
 
 @dataclass(frozen=True)
@@ -298,6 +299,18 @@ def pre_execution_checks(
             add("PX-LIQ-01", policy.PASS, f"Lender keeps SEK {float(headroom) - amount_sek:,.0f} above its buffer.")
     else:
         add("PX-LIQ-01", policy.PASS, "Hedging entity is active.")
+
+    if kind == "Funding" and not inactive:
+        if snapshot.guardrails is None:
+            add("GR-DATA-01", policy.BLOCK, "Guardrail reference data is unavailable, so the loan cannot be verified.")
+        else:
+            for d in guardrails.assess_funding(payload, snapshot.guardrails, amount_sek):
+                if d.outcome != policy.ROUTE:
+                    add(d.rule_id, d.outcome, d.detail)
+                elif approver == DELEGATED_APPROVER:
+                    add(d.rule_id, policy.BLOCK, f"{d.detail} Delegated authority cannot cover this: a person must approve.")
+                else:
+                    add(d.rule_id, policy.INFO, f"{d.detail} Treasurer approval recorded as the manual sign-off.")
 
     if kind == "Hedge":
         bank = select_counterparty(snapshot.counterparties, amount_sek)

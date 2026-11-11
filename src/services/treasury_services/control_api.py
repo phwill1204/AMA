@@ -271,6 +271,12 @@ def _fold_messages(run_id: str) -> None:
         return
 
 
+@app.get("/agents/runs-latest")
+def agent_runs_latest(caller: Caller = Depends(require_roles(*PEOPLE))) -> list[dict]:
+    return [{"agent": r["agent_name"], "dataAsOf": r["data_as_of"], "completedAt": r["completed_at"]}
+            for r in agent_runs.latest_by_agent()]
+
+
 @app.get("/agents/runs/{run_id}")
 def agent_run_status(run_id: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> dict:
     run = agent_runs.get(run_id)

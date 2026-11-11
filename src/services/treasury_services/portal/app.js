@@ -607,6 +607,7 @@ const pages = {
       gold("bank_fee_exceptions"), gold("guarantee_expiry"), gold("emir_submission_status"), proposals(),
       autoApprovals({ since_days: 7 }),
     ]);
+    const runsLatest = await api("/agents/runs-latest").catch(() => []);
     const L = liq.rows;
     const asOfDay = day(liq.watermark.as_of_date);
     const pending = props.filter((p) => p.status === "PendingApproval");
@@ -632,7 +633,8 @@ const pages = {
     const stale = L.filter((r) => Number(r.stale_accounts) > 0);
 
     // Daily cycle: a step is done when its agent has proposals against today's Gold watermark.
-    const ranToday = (name) => props.some((p) => p.agent_name === name && day(p.data_as_of) === asOfDay);
+    const ranToday = (name) => props.some((p) => p.agent_name === name && day(p.data_as_of) === asOfDay)
+      || (Array.isArray(runsLatest) ? runsLatest : []).some((r) => r.agent === name && r.dataAsOf && day(r.dataAsOf) === asOfDay);
     const step = (label, sub, state) => `<div class="step ${state}">${esc(label)}<br><small>${esc(sub)}</small></div>`;
     const flow = [step("Ingest → Gold", `${day(liq.watermark.as_of_date)}`, "done"),
       ...["cash-forecast", "intercompany-funding", "fx-hedging", "covenant-fee", "regulatory-reporting"].map((n) => step(AGENTS[n].title, ranToday(n) ? "ran on today's data" : "awaiting run", ranToday(n) ? "done" : "")),

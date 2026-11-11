@@ -872,7 +872,7 @@ const pages = {
       ${card("Location cash outlook (SEK)", table(locations, [
         { key: "legal_name", label: "Location" }, { key: "region" },
         { key: "cash_sek", label: "Cash Balance", num: 1, fmt: short }, { key: "ar_expected_sek", label: "Account Receivable Expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "Account Receivable Disputed", num: 1, fmt: short },
-        { key: "ap_due_sek", label: "Account Payable", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected Cash Remaining", num: 1, fmt: short },
+        { key: "ap_due_sek", label: "Account Payable", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected Cash Remaining", num: 1, cls: "strong", fmt: short },
         { key: "minimum_buffer_sek", label: "Minimum Cash Required", num: 1, fmt: short },
         { key: "headroom_to_buffer_sek", label: "Above / (Below) Minimum", num: 1, fmt: (v) => sek(v, true).replace("SEK ", "") },
         { key: "entity_id", label: "13-Week Forecast Net Cash Flow", num: 1, fmt: (v) => (entityForecast[v] ? sek(entityForecast[v].forecast_net_sek, true).replace("SEK ", "") : "–") },

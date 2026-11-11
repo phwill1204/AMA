@@ -8,6 +8,7 @@ This folder contains the visual architecture for the Valeron agentic treasury pr
 2. **[Single-subscription PoV deployment](#single-subscription-pov-deployment)** — see how those capabilities are implemented in the current Azure PoV.
 3. **[Policy engine sources and agent examples](#policy-engine-sources-and-agent-examples)** — see how proposals are checked and what each agent does with an example.
 4. **[Original reference architecture](#original-reference-architecture)** — use the editable source when comparing earlier design decisions.
+5. **[Security and governance](../security/README.md)** — how each element is protected and how overrides by bad actors are prevented.
 
 ## Layered platform architecture
 

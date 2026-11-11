@@ -26,6 +26,9 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
     "treasury_policy": GoldProduct(
         "Written policy limits (delegated-authority limits, hedge bands, utilisation); read by the control plane only.",
         "policy_id", ("policy_id", "domain")),
+    "jurisdiction_register": GoldProduct(
+        "Preliminary per-country data-transfer, hosting and validation posture (read-only reference; not legal advice).",
+        "country", ("country", "geography", "cross_border_risk", "country_assessment_required")),
     "dim_bank": GoldProduct(
         "Relationship banks: country, SWIFT BIC, tier, API connectivity and counterparty limit in SEK.",
         "bank_id", ("bank_id", "country")),
@@ -128,7 +131,7 @@ CATALOG: dict[str, AgentSpec] = {
         AgentSpec(
             "intercompany-funding", "intercompany-funding", "gpt-6-sol",
             ("funding_candidates", "liquidity_position_entity", "fact_liquidity_daily", "dim_entity",
-             "funding_eligibility", "tp_benchmark"),
+             "funding_eligibility", "tp_benchmark", "jurisdiction_register"),
             ("Funding",),
             "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls.",
         ),

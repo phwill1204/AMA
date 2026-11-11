@@ -97,6 +97,13 @@ publish("treasury_policy", policies.select(
     "policy_id", "domain", "rule_name", "operator", F.col("threshold").cast("decimal(28,6)").alias("threshold"),
     "unit", "approval_role", "effective_from"), "Written treasury policy limits (delegated-authority and hedge bands).")
 
+publish("jurisdiction_register", silver("jurisdiction_register").select(
+    "country", "geography", "entity_count", "functional_currencies", "privacy_transfer_zone",
+    "preliminary_hosting_decision", "cross_border_risk", "personal_data_transfer_basis",
+    "country_assessment_required", "regional_fabric_trigger", "key_validation_questions",
+    "source_ids", "owner", "review_status"),
+    "Preliminary jurisdiction register: data-transfer, hosting and validation posture per country (not legal advice).")
+
 publish("dim_bank", banks.select(
     "bank_id", "bank_name", "country", "swift_bic", "relationship_tier", "api_connectivity",
     (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).cast("decimal(28,2)").alias("counterparty_limit_sek")),

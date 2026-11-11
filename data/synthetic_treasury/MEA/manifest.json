@@ -3,7 +3,7 @@
   "geography": "MEA",
   "as_of_date": "2026-09-18",
   "seed": 410926,
-  "workbook": "treasury_agent_synthetic_data_mea.xlsx",
+  "workbook": null,
   "entity_count": 12,
   "countries": [
     "Egypt",
@@ -35,6 +35,7 @@
     "fx_rates": 1105,
     "fx_exposures": 36,
     "treasury_policy": 9,
+    "jurisdiction_register": 36,
     "funding_proposals": 12,
     "hedge_proposals": 19,
     "fx_trades": 17,
@@ -45,6 +46,6 @@
     "emir_reports": 17,
     "demo_scenarios": 12,
     "audit_log": 12,
-    "data_dictionary": 228
+    "data_dictionary": 242
   }
 }

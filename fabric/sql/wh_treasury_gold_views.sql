@@ -9,6 +9,8 @@ CREATE OR ALTER VIEW treasury.dim_entity AS SELECT * FROM lh_treasury_gold.dbo.d
 GO
 CREATE OR ALTER VIEW treasury.treasury_policy AS SELECT * FROM lh_treasury_gold.dbo.treasury_policy;
 GO
+CREATE OR ALTER VIEW treasury.jurisdiction_register AS SELECT * FROM lh_treasury_gold.dbo.jurisdiction_register;
+GO
 CREATE OR ALTER VIEW treasury.dim_bank AS SELECT * FROM lh_treasury_gold.dbo.dim_bank;
 GO
 CREATE OR ALTER VIEW treasury.fact_liquidity_daily AS SELECT * FROM lh_treasury_gold.dbo.fact_liquidity_daily;

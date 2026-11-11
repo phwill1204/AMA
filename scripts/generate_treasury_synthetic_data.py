@@ -9,6 +9,7 @@ import shutil
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
+from generate_regulatory_classification import JURISDICTIONS
 
 
 SEED = 410926
@@ -718,6 +719,28 @@ def build() -> dict[str, list[dict]]:
         })
     tables["audit_log"] = audit
 
+    jurisdiction_register = []
+    for country in sorted({row["country"] for row in tables["entities"]}):
+        entity_rows = [row for row in tables["entities"] if row["country"] == country]
+        zone, geography, decision, risk, transfer, notes, source_ids = JURISDICTIONS[country]
+        jurisdiction_register.append({
+            "country": country,
+            "geography": geography,
+            "entity_count": len(entity_rows),
+            "functional_currencies": ", ".join(sorted({row["functional_currency"] for row in entity_rows})),
+            "privacy_transfer_zone": zone,
+            "preliminary_hosting_decision": decision,
+            "cross_border_risk": risk,
+            "personal_data_transfer_basis": transfer,
+            "country_assessment_required": "Y" if risk in {"High", "Very High"} else "N",
+            "regional_fabric_trigger": "Y" if decision.startswith("Regional landing") else "Conditional",
+            "key_validation_questions": notes,
+            "source_ids": source_ids,
+            "owner": "Privacy + Legal + Local Finance + Security",
+            "review_status": "Preliminary - legal validation required",
+        })
+    tables["jurisdiction_register"] = jurisdiction_register
+
     dictionary = []
     descriptions = {
         "entities": "Legal-entity master for the 60 subsidiaries.",
@@ -731,6 +754,7 @@ def build() -> dict[str, list[dict]]:
         "fx_rates": "Daily synthetic currency-to-SEK rates for all 25 currencies.",
         "fx_exposures": "Forecast and transaction FX exposures to be hedged.",
         "treasury_policy": "Machine-readable hard limits and approval roles.",
+        "jurisdiction_register": "Country-level privacy transfer and hosting classification (preliminary; legal validation required).",
         "funding_proposals": "Agent-generated intercompany loans and approval state.",
         "hedge_proposals": "Agent-generated FX hedge recommendations and policy gates.",
         "fx_trades": "Executed and confirmed external FX trades.",
@@ -851,6 +875,7 @@ def scope_tables(all_tables: dict[str, list[dict]], region: str | None) -> dict[
         "bank_fees": [row for row in all_tables["bank_fees"] if row["entity_id"] in entity_ids],
         "guarantees": [row for row in all_tables["guarantees"] if row["entity_id"] in entity_ids],
         "treasury_policy": list(all_tables["treasury_policy"]),
+        "jurisdiction_register": list(all_tables["jurisdiction_register"]),
     }
     account_ids = {row["account_id"] for row in scoped["bank_accounts"]}
     scoped["bank_balances"] = [row for row in all_tables["bank_balances"] if row["account_id"] in account_ids]
@@ -898,7 +923,7 @@ def scope_tables(all_tables: dict[str, list[dict]], region: str | None) -> dict[
     ordered_names = [
         "entities", "banks", "bank_accounts", "bank_balances", "bank_transactions",
         "ar_open_items", "ap_open_items", "cash_forecasts", "fx_rates", "fx_exposures",
-        "treasury_policy", "funding_proposals", "hedge_proposals", "fx_trades",
+        "treasury_policy", "jurisdiction_register", "funding_proposals", "hedge_proposals", "fx_trades",
         "covenants", "bank_fees", "guarantees", "approvals", "emir_reports",
         "demo_scenarios", "audit_log", "data_dictionary",
     ]

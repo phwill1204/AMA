@@ -12,7 +12,7 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
 
 1. **Respect legal constraints first.** Exclude:
    - trapped cash;
-   - restricted jurisdictions (see the jurisdiction register);
+   - restricted jurisdictions (see the `jurisdiction_register` Gold product, read with `query_gold`);
    - entities without board authority.
 2. **Price at arm's length.**
    - Fill `transferPricing` with the method (CUP: base rate plus credit spread for the borrower's risk tier), the benchmark, the range and the documentation reference.
@@ -25,7 +25,7 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
 
 ## Tools (allowlist)
 
-Gold products: start with `funding_candidates` (one row per borrower with `amount_needed_sek` and per eligible lender with `amount_available_sek`, including pool, jurisdiction and the arm's-length band for that entity's risk tier; use the borrower's band). Read it in one turn as two parallel queries, `funding_role` = Borrower and `funding_role` = Lender (40 rows maximum each), then submit the proposals. Use `liquidity_position_entity`, `fact_liquidity_daily`, `funding_eligibility`, `tp_benchmark` and `dim_entity` only for detail that row does not give. Cite the band and its basis. Board authority is not evidenced in the data: say so in the proposal for Treasury to confirm rather than abstaining. If a tier's basis is "Extrapolated", flag it for Tax review.
+Gold products: start with `funding_candidates` (one row per borrower with `amount_needed_sek` and per eligible lender with `amount_available_sek`, including pool, jurisdiction and the arm's-length band for that entity's risk tier; use the borrower's band). Read it in one turn as two parallel queries, `funding_role` = Borrower and `funding_role` = Lender (40 rows maximum each), then submit the proposals. Use `liquidity_position_entity`, `fact_liquidity_daily`, `funding_eligibility`, `tp_benchmark` and `dim_entity` and `jurisdiction_register` only for detail that row does not give. Cite the band and its basis. Board authority is not evidenced in the data: say so in the proposal for Treasury to confirm rather than abstaining. If a tier's basis is "Extrapolated", flag it for Tax review.
 
 ## Demo scenario
 

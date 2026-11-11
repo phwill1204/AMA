@@ -63,10 +63,10 @@ param apimCapacity int = 2
 param apimSkuName string = 'StandardV2'
 
 @description('Agent gateway resource name. Use a new name for staged tier migration.')
-param agentApimName string = 'apim-treasury-agent-pov-swc'
+param agentApimName string = 'apim-treasury-agent-dev-pov-swc'
 
 @description('Execution gateway resource name. Use a new name for staged tier migration.')
-param executionApimName string = 'apim-treasury-execution-pov-swc'
+param executionApimName string = 'apim-treasury-execution-dev-pov-swc'
 
 @description('APIM zone redundancy (Standard v2, creation-time only). Production: true.')
 param apimZoneRedundant bool = true
@@ -103,6 +103,13 @@ param maxDataAgeHours int = 36
 
 @description('Four-eyes: the requester of an agent run may not approve its proposal. Production: true. PoV: false so one tester can run and approve (deployment plan 6.5.1).')
 param requireDistinctApprover bool = true
+
+@allowed([
+  'production'
+  'pov'
+])
+@description('production makes the services refuse to start with four-eyes or the data-age check disabled. The PoV deployment passes pov.')
+param treasuryProfile string = 'production'
 
 param environmentLabel string = 'PoV'
 
@@ -274,6 +281,8 @@ var commonEnv = [
   { name: 'TENANT_ID', value: tenantId }
   { name: 'API_CLIENT_ID', value: apiClientId }
   { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
+  { name: 'TREASURY_ENV', value: treasuryProfile }
+  { name: 'EVALUATION_GATE_MODE', value: treasuryProfile == 'production' ? 'enforce' : 'warn' }
 ]
 
 module controlApi 'modules/container-app.bicep' = {

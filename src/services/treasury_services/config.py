@@ -54,8 +54,14 @@ class Settings:
         default_factory=lambda: float(os.getenv("AUTO_APPROVE_FUNDING_LIMIT_SEK", "50000000")))
     auto_approve_hedge_limit_sek: float = field(
         default_factory=lambda: float(os.getenv("AUTO_APPROVE_HEDGE_LIMIT_SEK", "100000000")))
+    # Evaluation gate (RC-AI-01): off, warn (log and record) or enforce (refuse to run an agent that fails). Production: enforce.
+    evaluation_gate_mode: str = field(
+        default_factory=lambda: os.getenv("EVALUATION_GATE_MODE", "warn").strip().lower())
     max_data_age_hours: int = field(default_factory=lambda: int(os.getenv("MAX_DATA_AGE_HOURS", "36")))
     policy_version: str = field(default_factory=lambda: os.getenv("POLICY_VERSION", "2026.09-draft"))
+    # Asynchronous agent runs: how long a completed briefing can be reused, and when a stuck run is failed.
+    agent_cache_ttl_minutes: int = field(default_factory=lambda: int(os.getenv("AGENT_CACHE_TTL_MINUTES", "360")))
+    agent_run_max_seconds: int = field(default_factory=lambda: int(os.getenv("AGENT_RUN_MAX_SECONDS", "600")))
     # Task 5 execution lane.
     execution_gateway_url: str = field(default_factory=lambda: os.getenv("EXECUTION_GATEWAY_URL", ""))
     execution_api_client_id: str = field(default_factory=lambda: os.getenv("EXECUTION_API_CLIENT_ID", ""))
@@ -63,6 +69,17 @@ class Settings:
     simulator_container: str = field(default_factory=lambda: os.getenv("SIMULATOR_CONTAINER", "bank-simulator"))
     confirm_delay_seconds: float = field(default_factory=lambda: float(os.getenv("CONFIRM_DELAY_SECONDS", "45")))
     max_recon_attempts: int = field(default_factory=lambda: int(os.getenv("MAX_RECON_ATTEMPTS", "6")))
+
+    def production_violations(self) -> list[str]:
+        """Controls that must not be weakened when TREASURY_ENV=production."""
+        problems = []
+        if not self.require_distinct_approver:
+            problems.append("REQUIRE_DISTINCT_APPROVER must be true")
+        if self.max_data_age_hours <= 0:
+            problems.append("MAX_DATA_AGE_HOURS must be greater than 0")
+        if self.evaluation_gate_mode != "enforce":
+            problems.append("EVALUATION_GATE_MODE must be enforce")
+        return problems
 
     @property
     def api_scope(self) -> str:
@@ -74,4 +91,9 @@ class Settings:
 
 
 def settings() -> Settings:
-    return Settings()
+    current = Settings()
+    if os.getenv("TREASURY_ENV", "").strip().lower() == "production":
+        problems = current.production_violations()
+        if problems:
+            raise RuntimeError("Refusing to start with weakened production controls: " + "; ".join(problems))
+    return current

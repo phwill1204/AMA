@@ -14,6 +14,7 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from functools import lru_cache
 
 import httpx
@@ -21,7 +22,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from openai import RateLimitError
 from pydantic import BaseModel, Field
 
-from . import bus, gold, proposals, telemetry, worker
+from . import bus, evaluation_gate, gold, proposals, telemetry, worker
 from .agent_cost import RequestUsage
 from .auth import Caller, authenticate
 from .azure_clients import credential
@@ -67,6 +68,9 @@ The domain tool names in your role description are served by three generic tools
 3. `submit_proposal(proposal)` submits one proposal (JSON matching the contract below). Call it once per proposal.
    The platform sets `proposalId` and `provenance`; supply placeholders. Allowed `proposalType`: {', '.join(spec.proposal_types)}.
 
+Speed: tool calls in one turn run together, so every time you need several independent reads (different products,
+or different entities), request them all in the same turn instead of one at a time. Read each product once, with
+`top` large enough, and keep the number of turns to a minimum. Submit all proposals in one turn too.
 If information your role needs (for example LEI status, transfer-pricing benchmarks, pool rules or bank reports) is
 not in these products, do not invent it: submit a proposal with `abstained: true` and an `abstentionReason`.
 When the task includes `Focus on entities`, first resolve each supplied entity ID through `dim_entity`, then scope
@@ -206,7 +210,7 @@ class RunState:
         self.submitted: list[dict] = []
         self.tool_log: list[dict] = []
         self.usage = RequestUsage()
-
+        self.evaluation_id = ""
 
 def query_gold(state: RunState, args: dict) -> dict:
     product = args.get("product", "")
@@ -259,7 +263,7 @@ def submit_proposal(state: RunState, args: dict) -> dict:
         "generatedAtUtc": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
         "requestedByPseudonym": state.requested_by,
     })
-    provenance.pop("evaluationId", None)
+    provenance["evaluationId"] = state.evaluation_id
     proposal["provenance"] = provenance
     errors = proposals.validate(proposal)
     if errors:
@@ -325,12 +329,36 @@ def health() -> dict:
     }
 
 
-def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
+def apply_evaluation_gate(spec: AgentSpec) -> evaluation_gate.GateDecision:
+    """RC-AI-01: in enforce mode an agent whose evaluation set fails is not run; warn mode logs and carries on."""
+    mode = settings().evaluation_gate_mode
+    decision = evaluation_gate.check(spec.name)
+    if mode != "off" and not decision.passed:
+        log.warning("Evaluation gate failed for %s: %s", spec.name, "; ".join(decision.failures))
+        if mode == "enforce":
+            raise HTTPException(status_code=409, detail=f"{spec.name} is blocked: it has not passed its evaluation gate.")
+    return decision
+
+
+def execute_run(name: str, body: RunRequest, run_id: str | None = None,
+                progress: Callable[[str], None] | None = None) -> dict:
     spec = CATALOG.get(name)
     if spec is None:
         raise HTTPException(status_code=404, detail="Unknown agent.")
+
+    def report(stage: str) -> None:
+        if progress is None:
+            return
+        try:
+            progress(stage)
+        except Exception:
+            log.warning("Could not publish run progress", exc_info=True)
+
+    report("Preparing the specialist")
+    gate = apply_evaluation_gate(spec)
     version = ensure_agent(spec)
     state = RunState(spec, version, run_id or uuid.uuid4().hex, body.requestedBy)
+    state.evaluation_id = gate.evaluation_id
     task = body.task or "Run your standard daily review and submit proposals or abstentions."
     if body.entityIds:
         task += f" Focus on entities: {', '.join(body.entityIds)}."
@@ -341,6 +369,7 @@ def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
     started = time.monotonic()
     status = "failed"
     try:
+        report("Reviewing the question")
         response = openai.responses.create(input=task, extra_body=reference)
         state.usage.add_response(response)
         for _ in range(MAX_TURNS):
@@ -357,8 +386,10 @@ def execute_run(name: str, body: RunRequest, run_id: str | None = None) -> dict:
                 state.tool_log.append({"tool": call.name, "ok": "error" not in result})
                 outputs.append({"type": "function_call_output", "call_id": call.call_id,
                                 "output": json.dumps(result, default=str)})
+            report(f"Read approved treasury data ({len(state.tables_read)} data sets, {len(state.tool_log)} checks)")
             response = openai.responses.create(input=outputs, previous_response_id=response.id, extra_body=reference)
             state.usage.add_response(response)
+            report("Drafting the briefing")
         else:
             status = "turn_limit_reached"
 
@@ -410,7 +441,18 @@ def process_queued_run(raw_body: str, _properties: dict | None, message_id: str)
         name = str(request.get("agent") or "")
         run_id = str(request.get("runId") or message_id)
         body = RunRequest.model_validate(request.get("body") or {})
-        result = execute_run(name, body, run_id=run_id)
+
+        def publish_progress(stage: str) -> None:
+            bus.send(
+                bus.AGENT_RUN_RESULTS,
+                {"kind": "progress", "stage": stage},
+                message_id=f"{run_id}-progress-{uuid.uuid4().hex[:8]}",
+                correlation_id=run_id,
+                session_id=run_id,
+                subject="agent-run-progress",
+            )
+
+        result = execute_run(name, body, run_id=run_id, progress=publish_progress)
         response = {"statusCode": 200, "body": result}
     except HTTPException as error:
         response = {

@@ -37,7 +37,7 @@ EXEC_APP = "app-treasury-execution-pov"
 SPA_APP = "app-treasury-portal-pov"
 SQL_GROUP = "sg-treasury-sql-admins-pov"
 IDENTITY_RG = "rg-treasury-security-pov-swc"
-DEFAULT_REDIRECT = "https://apim-treasury-agent-pov-swc.azure-api.net/portal/"
+DEFAULT_REDIRECT = "https://apim-treasury-agent-dev-pov-swc.azure-api.net/portal/"
 
 API_ROLES = [
     ("Treasury.Viewer", "Treasury viewer", "Read Gold products, proposals and the ledger.", ["User"]),

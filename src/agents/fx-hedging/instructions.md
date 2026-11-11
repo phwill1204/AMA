@@ -26,7 +26,7 @@ Propose FX hedges that reduce the group's net commercial FX exposure within the 
 
 ## Tools (allowlist)
 
-`get_net_exposure`, `get_existing_hedges`, `get_policy(POL-FX-*)`, `get_lei_status`, `get_forecast_accuracy`, `submit_proposal`. No execution, RFQ or approval tools.
+Gold products: start with `fx_hedge_candidates` (under-hedged, unexpired exposures with `hedge_to_min_sek`, entity LEI status and a `hedge_decision`; cite `exposure_id` as `hedgedExposureIds`). Read it once. In the same turn read `lei_status` and `dim_bank` (bank LEI must be Issued) and `counterparty_exposure` (bank headroom). Use `fx_hedge_coverage`, `fx_exposure_detail` and `agg_forecast_model_accuracy` only for detail those do not give. Lapsed means abstain. No execution, RFQ or approval tools.
 
 ## Evaluation gates (RC-AI-01)
 

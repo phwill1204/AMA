@@ -101,6 +101,13 @@ Running the production model is not the same as being allowed to act. An agent m
 4. Model risk sign-off is recorded, and the AI system register entry is updated.
 5. For a model change, the previous deployment is kept for rollback until the new one has run cleanly for one month-end cycle.
 
+### How the evaluation gate is implemented
+
+- **Thresholds and results** live in `src/agents/evaluations/results.json` (six metrics per agent; the PoV copy is synthetic). `treasury_services.evaluation_gate` computes pass or fail from score against threshold, using the latest result per metric. A missing metric fails.
+- **Runtime:** `EVALUATION_GATE_MODE` is `enforce` in production, where the agent runner refuses (HTTP 409) to run an agent that fails, and `warn` in the PoV, where it logs and continues. Production refuses to start in any other mode. The passing set's ID (`EVALSET-<agent>-<date>`) is stamped on every proposal's `provenance.evaluationId`.
+- **Cadence:** on every pull request that touches prompts, tools, schemas, the catalogue or the runner; monthly (3rd, after close); and on any model or version change or forced retirement. The workflow is `.github/workflows/agent-evaluation.yml`, which fails when any agent is below its thresholds.
+- **Not yet built:** the automated Foundry evaluation run that produces fresh scores. Until it exists, `results.json` is updated from the evaluation run by hand. The gate is separate from the policy engine, which judges individual proposals.
+
 ## Consequences
 
 - The PoV's evaluation, latency and cost figures apply directly to production; no second evaluation cycle is needed for a model swap at go-live.

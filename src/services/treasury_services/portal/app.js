@@ -564,10 +564,13 @@ function agentHeader(name, wm, sub) {
   return topbar(`${a.icon} ${esc(a.title)} ${aiTag("AI-assisted")}`, sub, `${asOf(wm)}<span class="pill dark">${esc(a.mode)}</span>`);
 }
 
+const NOTES_ONLY = new Set(["cash-forecast"]);
+
 function agentFooter(name) {
+  const notes = NOTES_ONLY.has(name);
   return `<div class="grid g2">
     ${card("Ask for an updated review", runPanel(name), aiTag("AI-assisted"))}
-    ${card("Recent recommendations", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, `<a href="#/approvals">Approvals →</a>`)}
+    ${card(notes ? "Latest forecast notes" : "Recent recommendations", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, notes ? "" : `<a href="#/approvals">Approvals →</a>`)}
   </div><div id="agent-detail"></div>`;
 }
 
@@ -576,18 +579,18 @@ async function wireAgent(main, name) {
   try {
     const rows = (await proposals({ agent: name, limit: 25 }));
     const el = main.querySelector("#recent");
-    el.innerHTML = proposalTable(rows, true);
+    el.innerHTML = proposalTable(rows, true, NOTES_ONLY.has(name));
     bindRows(el, rows, (r) => showProposal(r.proposal_id, main.querySelector("#agent-detail"), true));
   } catch (e) { main.querySelector("#recent").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
-function proposalTable(rows, compact = false) {
+function proposalTable(rows, compact = false, notes = false) {
   const cols = [
-    { key: "proposal_id", label: "Reference" }, { key: "proposal_type", label: "Recommendation", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
+    { key: "proposal_id", label: "Reference" }, { key: "proposal_type", label: notes ? "Note" : "Recommendation", fmt: (v) => esc(PROPOSAL_LABELS[v] || v) },
     ...(compact ? [] : [{ key: "agent_name", label: "Specialist", fmt: (v) => `${esc(agentTitle(v))} ${aiTag("AI-assisted")}` }]),
     { key: "entity_ids", label: "Entities", fmt: (v, r) => entities(r) },
     ...(compact ? [] : [{ key: "amounts", label: "Amount", fmt: (v, r) => amounts(r) }]),
-    { key: "status", fmt: (v) => badge(v) }, { key: "confidence", label: "Conf.", num: 1, fmt: (v) => num(v, 2) },
+    { key: "status", fmt: (v) => badge(v) }, ...(notes ? [] : [{ key: "confidence", label: "Conf.", num: 1, fmt: (v) => num(v, 2) }]),
     { key: "received_at", label: "Received", fmt: (v) => esc(String(v).slice(0, 16).replace("T", " ")) },
   ];
   return table(rows, cols, { onClick: true, empty: "No proposals yet." });
@@ -789,12 +792,38 @@ const pages = {
   },
 
   async "cash-forecast"(main) {
-    const [acc, weekly, liq, future, entityFuture, rates] = await Promise.all([
+    const [acc, weekly, liq, future, entityFuture, rates, entityWeekly] = await Promise.all([
       gold("agg_forecast_model_accuracy"), view("forecast-accuracy-weekly"),
       gold("liquidity_position_entity"), view("forecast-13-week-group"),
       view("forecast-13-week-entity").catch(() => ({ rows: [] })), gold("fx_rate_latest").catch(() => ({ rows: [] })),
+      view("forecast-13-week-entity-weekly").catch(() => ({ rows: [] })),
     ]);
     const entityForecast = Object.fromEntries(entityFuture.rows.map((r) => [r.entity_id, r]));
+    const weeklyByEntity = groupBy(entityWeekly.rows, "entity_id");
+    const cashPaths = liq.rows.map((r) => {
+      let cash = Number(r.cash_sek);
+      const minimum = Number(r.minimum_buffer_sek);
+      const points = (weeklyByEntity[r.entity_id] || []).slice().sort((a, b) => a.horizon_week - b.horizon_week).map((w) => {
+        cash += Number(w.forecast_net_sek);
+        return { week_start: w.week_start, horizon_week: w.horizon_week, cash };
+      });
+      const low = points.length ? points.reduce((m, p) => (p.cash < m.cash ? p : m)) : null;
+      const firstBelow = points.find((p) => p.cash < minimum) || null;
+      return { entity_id: r.entity_id, name: String(r.legal_name), cash0: Number(r.cash_sek), minimum, points, low, firstBelow, weeksBelow: points.filter((p) => p.cash < minimum).length };
+    });
+    const atRisk = cashPaths.filter((p) => p.firstBelow).sort((a, b) => a.firstBelow.horizon_week - b.firstBelow.horizon_week || (a.low.cash - a.minimum) - (b.low.cash - b.minimum));
+    const pathChart = (id) => {
+      const p = cashPaths.find((x) => x.entity_id === id);
+      if (!p || !p.points.length) return `<div class="empty">No weekly forecast is published for this location.</div>`;
+      const w0 = p.points[0].week_start;
+      const pts = [[-7, p.cash0], ...p.points.map((x) => [daysBetween(w0, x.week_start), x.cash])];
+      return lineChart({
+        series: [{ cls: "c0", dot: true, points: pts }],
+        hlines: [{ y: p.minimum, cls: "cred", label: "Minimum cash required" }],
+        xTicks: p.points.filter((_, i) => i % 2 === 0).map((x) => ({ x: daysBetween(w0, x.week_start), label: day(x.week_start) })),
+      }) + `<p class="muted">${p.firstBelow ? `Falls below the minimum in week ${p.firstBelow.horizon_week} (${esc(day(p.firstBelow.week_start))}); lowest point ${sek(p.low.cash)} in week ${p.low.horizon_week}.` : `Stays above the minimum for all 13 weeks; lowest point ${sek(p.low.cash)} in week ${p.low.horizon_week}.`}</p>`;
+    };
+    const defaultPath = (atRisk[0] || cashPaths.slice().sort((a, b) => (a.low?.cash - a.minimum) - (b.low?.cash - b.minimum))[0])?.entity_id;
     const models = Object.entries(groupBy(acc.rows, "model_version")).map(([m, rows]) => ({
       m, obs: sum(rows, "observations"), wape: sum(rows, (r) => r.wape * r.observations) / (sum(rows, "observations") || 1), bias: sum(rows, (r) => r.bias * r.observations) / (sum(rows, "observations") || 1),
     })).sort((a, b) => a.wape - b.wape);
@@ -869,6 +898,18 @@ const pages = {
         ${card("Cash above or below the required minimum", outlookChart)}
         ${card("What treasury should review", priorities)}
       </div>
+      <div class="grid g21">
+        ${card("Weekly cash path by location", `<div class="filters"><select id="path-entity">${cashPaths.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.entity_id)}"${p.entity_id === defaultPath ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div><div id="path-chart">${defaultPath ? pathChart(defaultPath) : ""}</div>`, aiTag("Forecast"))}
+        ${card("Early warning: when cash falls below the minimum", atRisk.length
+          ? table(atRisk, [
+            { key: "name", label: "Location" },
+            { key: "firstBelow", label: "First week below", fmt: (v) => `Week ${v.horizon_week} (${esc(day(v.week_start))})` },
+            { key: "low", label: "Lowest cash", num: 1, fmt: (v) => short(v.cash) },
+            { key: "weeksBelow", label: "Weeks below", num: 1 },
+          ], { onClick: false })
+          : `<div class="note"><b>No location is forecast to fall below its minimum</b> in the next 13 weeks.</div>`)
+          + `<p class="muted">Cash path = today's cash balance plus the forecast net cash flow each week, compared with the location's minimum cash required. It differs from the Shortfall status, which uses known receivables and payables only.</p>`}
+      </div>
       ${card("Location cash outlook (SEK)", table(locations, [
         { key: "legal_name", label: "Location" }, { key: "region" },
         { key: "cash_sek", label: "Cash Balance", num: 1, fmt: short }, { key: "ar_expected_sek", label: "Account Receivable Expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "Account Receivable Disputed", num: 1, fmt: short },
@@ -896,6 +937,7 @@ const pages = {
       </details>
       ${agentFooter("cash-forecast")}`;
     await wireAgent(main, "cash-forecast");
+    main.querySelector("#path-entity")?.addEventListener("change", (e) => { main.querySelector("#path-chart").innerHTML = pathChart(e.target.value); });
   },
 
   async intercompany(main) {

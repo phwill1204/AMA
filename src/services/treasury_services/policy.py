@@ -20,6 +20,8 @@ _STATUS = {REJECT: "PolicyRejected", BLOCK: "Blocked", ROUTE: "Routed", INFO: "P
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _IBAN = re.compile(r"\b[A-Z]{2}[0-9]{2}(?:\s?[A-Z0-9]{4}){3,7}\b")
 TP_MAX_SPREAD_PCT = 0.50
+# Review notes that explain data and ask nothing to be approved or executed.
+INFORMATIONAL_TYPES = frozenset({"ForecastReview"})
 
 
 @dataclass(frozen=True)
@@ -87,7 +89,10 @@ def evaluate(
     except ValueError:
         add("RC-SCHEMA-01", REJECT, "dataAsOf or expiresAt is not an RFC 3339 timestamp.")
         return Evaluation("PolicyRejected", decisions)
-    if expires_at <= now:
+    informational = proposal["proposalType"] in INFORMATIONAL_TYPES
+    if informational:
+        add("PE-EXPIRY-01", PASS, "Informational note: nothing to approve, so no expiry applies.")
+    elif expires_at <= now:
         add("PE-EXPIRY-01", REJECT, f"Proposal expired at {proposal['expiresAt']}.")
     elif expires_at <= data_as_of:
         add("PE-EXPIRY-01", REJECT, "expiresAt is not after dataAsOf.")
@@ -146,4 +151,6 @@ def evaluate(
             add("RC-TP-02", ROUTE, "Interest-deduction limit review required: routed to Tax.")
 
     worst = max(decisions, key=lambda d: _SEVERITY[d.outcome]).outcome
+    if informational and worst in (PASS, INFO):
+        return Evaluation("Informational", decisions)
     return Evaluation(_STATUS[worst], decisions)

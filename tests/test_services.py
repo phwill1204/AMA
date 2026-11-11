@@ -115,6 +115,13 @@ class PolicyTests(unittest.TestCase):
         result = self.evaluate(proposal(expiresAt="2026-09-18T11:00:00Z"))
         self.assertEqual(outcomes(result)["PE-EXPIRY-01"], "Reject")
 
+    def test_forecast_review_is_informational_and_never_expires(self):
+        obs = observed(agent="cash-forecast")
+        result = self.evaluate(proposal("ForecastReview", expiresAt="2026-09-18T11:00:00Z"), obs)
+        self.assertEqual(result.status, "Informational", result.as_dict())
+        bad = self.evaluate(proposal("ForecastReview", dataAsOf="2026-09-17T06:00:00Z"), obs)
+        self.assertEqual(bad.status, "PolicyRejected")
+
     def test_data_as_of_must_match_watermark(self):
         result = self.evaluate(proposal(dataAsOf="2026-09-17T06:00:00Z"))
         self.assertEqual(outcomes(result)["PE-FRESH-01"], "Reject")

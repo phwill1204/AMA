@@ -74,6 +74,14 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
         "Arm's-length interest band by borrower risk tier (benchmark, low, high, method, basis). "
         "Cite it in transferPricing; the rate must sit inside the band.",
         "risk_tier", ("risk_tier",)),
+    "funding_candidates": GoldProduct(
+        "One row per borrower (Shortfall) or lender (surplus) with amount needed or available, cash-pool and "
+        "jurisdiction status, and the arm's-length band for the entity's risk tier. Start here for funding.",
+        "entity_id", ("entity_id", "funding_role", "liquidity_status", "cash_transfer_status")),
+    "fx_hedge_candidates": GoldProduct(
+        "Under-hedged, unexpired exposures with the SEK needed to reach the policy minimum, entity LEI status and "
+        "a hedge decision. Start here for hedging; cite exposure_id as hedgedExposureIds.",
+        "unhedged_sek", ("entity_id", "currency", "direction", "source_type", "hedge_decision")),
     "counterparty_exposure": GoldProduct(
         "Bank exposure (deposits, open FX, guarantees) versus counterparty limit and utilisation.",
         "bank_id", ("bank_id", "limit_status")),
@@ -119,14 +127,15 @@ CATALOG: dict[str, AgentSpec] = {
         ),
         AgentSpec(
             "intercompany-funding", "intercompany-funding", "gpt-6-sol",
-            ("liquidity_position_entity", "fact_liquidity_daily", "dim_entity", "funding_eligibility", "tp_benchmark"),
+            ("funding_candidates", "liquidity_position_entity", "fact_liquidity_daily", "dim_entity",
+             "funding_eligibility", "tp_benchmark"),
             ("Funding",),
             "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls.",
         ),
         AgentSpec(
             "fx-hedging", "fx-hedging", "gpt-6-sol",
-            ("fx_hedge_coverage", "fx_exposure_detail", "lei_status", "agg_forecast_model_accuracy",
-             "counterparty_exposure", "dim_entity", "dim_bank"),
+            ("fx_hedge_candidates", "fx_hedge_coverage", "fx_exposure_detail", "lei_status",
+             "agg_forecast_model_accuracy", "counterparty_exposure", "dim_entity", "dim_bank"),
             ("Hedge",),
             "Proposes exposure-linked hedges to bring coverage inside policy.",
         ),

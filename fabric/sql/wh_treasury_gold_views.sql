@@ -35,6 +35,10 @@ CREATE OR ALTER VIEW treasury.funding_eligibility AS SELECT * FROM lh_treasury_g
 GO
 CREATE OR ALTER VIEW treasury.tp_benchmark AS SELECT * FROM lh_treasury_gold.dbo.tp_benchmark;
 GO
+CREATE OR ALTER VIEW treasury.funding_candidates AS SELECT * FROM lh_treasury_gold.dbo.funding_candidates;
+GO
+CREATE OR ALTER VIEW treasury.fx_hedge_candidates AS SELECT * FROM lh_treasury_gold.dbo.fx_hedge_candidates;
+GO
 CREATE OR ALTER VIEW treasury.counterparty_exposure AS SELECT * FROM lh_treasury_gold.dbo.counterparty_exposure;
 GO
 CREATE OR ALTER VIEW treasury.covenant_headroom AS SELECT * FROM lh_treasury_gold.dbo.covenant_headroom;

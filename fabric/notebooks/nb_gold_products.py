@@ -227,6 +227,43 @@ tp_benchmark = spark.createDataFrame(
     "arm_length_high_pct double, basis string")
 publish("tp_benchmark", tp_benchmark, "Arm's-length interest band per borrower risk tier (CUP method).")
 
+# One-read candidate views that pre-join the facts an agent otherwise gathers with several sequential queries.
+funding_candidates = (
+    position.select("entity_id", "legal_name", "projected_cash_sek", "minimum_buffer_sek", "headroom_to_buffer_sek",
+                    "liquidity_status", "data_confidence")
+    .join(funding_eligibility.select("entity_id", "country", "functional_currency", "risk_tier", "cash_pool_member",
+                                     "cash_transfer_status", "board_authority"), "entity_id", "left")
+    .join(tp_benchmark.select(F.col("risk_tier").alias("tp_risk_tier"), "benchmark_rate_pct", "arm_length_low_pct",
+                              "arm_length_high_pct", F.col("method").alias("tp_method"),
+                              F.col("basis").alias("tp_basis")),
+          F.col("risk_tier") == F.col("tp_risk_tier"), "left").drop("tp_risk_tier")
+    .withColumn("funding_role", F.when(F.col("liquidity_status") == "Shortfall", "Borrower")
+                .when((F.col("headroom_to_buffer_sek") > 0) & (F.col("cash_transfer_status") == "Eligible"), "Lender")
+                .when(F.col("headroom_to_buffer_sek") > 0, "Surplus - restricted").otherwise("Neither"))
+    .withColumn("amount_needed_sek", F.when(F.col("funding_role") == "Borrower", -F.col("headroom_to_buffer_sek")))
+    .withColumn("amount_available_sek", F.when(F.col("funding_role") == "Lender", F.col("headroom_to_buffer_sek")))
+    .filter("funding_role != 'Neither'")
+)
+publish("funding_candidates", funding_candidates,
+        "Borrowers (shortfalls) and eligible lenders (surplus) with pool, jurisdiction and arm's-length band in one read.")
+
+hedge_candidates = (
+    fx_exposure_detail.filter("policy_status = 'Under-hedged' AND days_to_maturity > 0")
+    .join(lei_status.filter("party_type != 'Bank counterparty'")
+          .select(F.col("party_id").alias("entity_id"), F.col("lei_status").alias("entity_lei_status")),
+          "entity_id", "left")
+    .withColumn("hedge_to_min_sek", F.greatest(F.col("policy_min") * F.col("gross_exposure_sek") - F.col("hedged_sek"),
+                                              F.lit(0.0)))
+    .withColumn("hedge_decision", F.when(F.col("entity_lei_status") != "Issued", "Abstain - entity LEI not Issued")
+                .when(F.col("source_type") == "Forecast", "Hedge only if forecast is highly probable")
+                .otherwise("Hedgeable"))
+    .select("exposure_id", "entity_id", "legal_name", "currency", "direction", "source_type", "maturity_date",
+            "days_to_maturity", "gross_exposure_sek", "hedged_sek", "unhedged_sek", "hedge_ratio", "policy_min",
+            "hedge_to_min_sek", "entity_lei_status", "hedge_decision")
+)
+publish("fx_hedge_candidates", hedge_candidates,
+        "Under-hedged, unexpired exposures with the amount needed to reach the policy minimum and entity LEI check.")
+
 # %% Counterparty exposure
 deposits = latest_received.join(accounts.select("account_id", "bank_id"), "account_id") \
     .groupBy("bank_id").agg(F.sum("closing_balance_sek").alias("deposits_sek"))

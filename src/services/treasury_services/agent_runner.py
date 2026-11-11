@@ -68,6 +68,9 @@ The domain tool names in your role description are served by three generic tools
 3. `submit_proposal(proposal)` submits one proposal (JSON matching the contract below). Call it once per proposal.
    The platform sets `proposalId` and `provenance`; supply placeholders. Allowed `proposalType`: {', '.join(spec.proposal_types)}.
 
+Speed: tool calls in one turn run together, so every time you need several independent reads (different products,
+or different entities), request them all in the same turn instead of one at a time. Read each product once, with
+`top` large enough, and keep the number of turns to a minimum. Submit all proposals in one turn too.
 If information your role needs (for example LEI status, transfer-pricing benchmarks, pool rules or bank reports) is
 not in these products, do not invent it: submit a proposal with `abstained: true` and an `abstentionReason`.
 When the task includes `Focus on entities`, first resolve each supplied entity ID through `dim_entity`, then scope

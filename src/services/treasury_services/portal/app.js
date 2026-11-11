@@ -898,18 +898,6 @@ const pages = {
         ${card("Cash above or below the required minimum", outlookChart)}
         ${card("What treasury should review", priorities)}
       </div>
-      <div class="grid g21">
-        ${card("Weekly cash path by location", `<div class="filters"><select id="path-entity">${cashPaths.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.entity_id)}"${p.entity_id === defaultPath ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div><div id="path-chart">${defaultPath ? pathChart(defaultPath) : ""}</div>`, aiTag("Forecast"))}
-        ${card("Early warning: when cash falls below the minimum", atRisk.length
-          ? table(atRisk, [
-            { key: "name", label: "Location" },
-            { key: "firstBelow", label: "First week below", fmt: (v) => `Week ${v.horizon_week} (${esc(day(v.week_start))})` },
-            { key: "low", label: "Lowest cash", num: 1, fmt: (v) => short(v.cash) },
-            { key: "weeksBelow", label: "Weeks below", num: 1 },
-          ], { onClick: false })
-          : `<div class="note"><b>No location is forecast to fall below its minimum</b> in the next 13 weeks.</div>`)
-          + `<p class="muted">Cash path = today's cash balance plus the forecast net cash flow each week, compared with the location's minimum cash required. It differs from the Shortfall status, which uses known receivables and payables only.</p>`}
-      </div>
       ${card("Location cash outlook (SEK)", table(locations, [
         { key: "legal_name", label: "Location" }, { key: "region" },
         { key: "cash_sek", label: "Cash Balance", num: 1, fmt: short }, { key: "ar_expected_sek", label: "Account Receivable Expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "Account Receivable Disputed", num: 1, fmt: short },
@@ -921,6 +909,7 @@ const pages = {
         { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Forecast Reliability", fmt: (v) => badge(v) },
       ]) + `<p class="muted">All amounts are in SEK, the group reporting currency; m = million, k = thousand. Forecast net cash flow is the sum of the approved 13-week forecast for the location; forecast cash at week 13 is the current cash balance plus that flow. Local-currency amounts are converted at the latest validated rate to SEK on or before the data date (${esc(day(liq.watermark.as_of_date))}), held constant across the 13 weeks (no forward rates).</p>
         ${rates.rows.length ? `<details class="technical"><summary>Exchange rates used (to SEK)</summary><p class="muted">${rates.rows.slice().sort((a, b) => a.currency.localeCompare(b.currency)).map((r) => `${esc(r.currency)} ${Number(r.rate_to_sek).toFixed(4)}`).join(" · ")}</p></details>` : ""}`, "", "spaced")}
+            ${card("Weekly cash path by location", `<div class="filters"><select id="path-entity">${cashPaths.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.entity_id)}"${p.entity_id === defaultPath ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div><div id="path-chart">${defaultPath ? pathChart(defaultPath) : ""}</div><p class="muted">Cash path = today's cash balance plus the forecast net cash flow each week, compared with the location's minimum cash required. It differs from the Shortfall status, which uses known receivables and payables only.</p>`, aiTag("Forecast"))}
       <details class="card technical model-performance">
         <summary>Forecast method performance <span>For forecasting and platform owners</span></summary>
         <p class="muted">These measures monitor how the forecasting methods perform. They support model oversight but do not change the treasury cash outlook above.</p>

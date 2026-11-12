@@ -714,7 +714,7 @@ AGENTS = [
     ("Cash Forecast Agent", "Explain forecasts, confidence and anomalies; publish highly-probable evidence", "L4 analysis", "gpt-5.4-mini"),
     ("Intercompany Funding Agent", "Propose intercompany loans and sweeps with transfer-pricing evidence", "L3 auto-approved within limits", "gpt-6-sol"),
     ("FX Hedging Agent", "Propose exposure-linked hedges with draft IFRS 9 designation and EMIR classification", "L3 auto-approved within limits", "gpt-6-sol"),
-    ("Covenant & Fee Monitoring Agent", "Explain covenant, fee and guarantee exceptions; route potential inside information", "L4 alerts", "mistral-document-ai-2512 + gpt-5.4-mini"),
+    ("Covenant & Fee Monitoring Agent", "Explain covenant, fee and guarantee exceptions; route potential inside information", "L4 alerts", "azure-document-intelligence-layout + gpt-5.4-mini"),
     ("Regulatory Reporting Agent", "Reconcile bank EMIR reports, draft self-reports, evidence confirmations and disputes", "L4 drafts", "gpt-5.4-mini"),
     ("Treasury Supervisor Agent", "Coordinate the cycle and escalate exceptions", "No execution", "gpt-5.4-mini"),
 ]
@@ -724,7 +724,7 @@ AGENTS = [
 MODEL_DEPLOYMENTS = {
     "gpt-6-sol": ("gpt-6-sol-dz-2026-09-22", "2028-03-11"),
     "gpt-5.4-mini": ("gpt-5.4-mini-dz-2026-03-17", "2027-09-21"),
-    "mistral-document-ai-2512": ("mistral-document-ai-2512-dz-1", "Not announced"),
+    "azure-document-intelligence-layout": ("azure-document-intelligence-layout-v4.0", "Not applicable"),
 }
 
 

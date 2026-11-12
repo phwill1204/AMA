@@ -60,6 +60,7 @@ flowchart LR
 
 - Full architecture: [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azure-architecture.md)
 - Trade-offs, technology choices and discounted alternatives: [docs/architecture-trade-offs.md](docs/architecture-trade-offs.md)
+- Agent models, scaling constraints and PAYG vs PTU: [docs/agent-architecture.md](docs/agent-architecture.md)
 - Production zone-resilience gaps, costs and backup design: [docs/production-zone-resilience-assessment.md](docs/production-zone-resilience-assessment.md)
 - Diagrams: [docs/architecture/](docs/architecture/)
 - Deployment plan and proof: [.azure/deployment-plan.md](.azure/deployment-plan.md)

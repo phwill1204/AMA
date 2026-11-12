@@ -346,7 +346,7 @@ The consolidated accounts apply IFRS 9 in full. Hedge accounting (chapter 6) is 
 
 ### Applicability
 
-The group **develops and puts into service an AI system under its own name for internal use**, which makes it a **provider** (Art. 3(3)). It is also a **deployer** (Art. 3(4)). OpenAI and Mistral, via Microsoft, are providers of the underlying general-purpose AI (GPAI) models and carry the GPAI obligations, which have applied since 2 August 2025.
+The group **develops and puts into service an AI system under its own name for internal use**, which makes it a **provider** (Art. 3(3)). It is also a **deployer** (Art. 3(4)). OpenAI, via Microsoft, is the provider of the underlying general-purpose AI (GPAI) models and carry the GPAI obligations, which have applied since 2 August 2025.
 
 **Risk classification:** corporate treasury is not an Annex III use case. Annex III covers, among others, the creditworthiness of **natural persons**, employment decisions and access to essential services. The platform is therefore **not high-risk**, provided agents never assess individuals.
 

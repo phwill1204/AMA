@@ -17,10 +17,10 @@ Foundry account. Agents only propose; deterministic services execute
 | Cash Forecast | `gpt-5.4-mini` | Explains variances the statistical forecast has already calculated. High-volume, structured work suits a fast, cheap model. | The 07:00–09:00 batch is bursty; peak is about 27k tokens a minute. Retires 21 September 2027, the earliest in the set. | `gpt-6-luna` (Data Zone Standard, and Data Zone provisioned if PTU is ever justified). Plan the move well before September 2027. |
 | Regulatory Reporting | `gpt-5.4-mini` | Reconciles bank EMIR reports field by field. Accuracy comes from the deterministic checks, not the model. | Grows with trade volume. Shares the `gpt-5.4-mini` quota. | `gpt-6-luna`, upgraded with the other `gpt-5.4-mini` agents. |
 | Treasury Supervisor | `gpt-5.4-mini` | Routes, summarises and escalates only. Latency-sensitive and never executes. | On the interactive path, so throttling is visible to users and it has the strictest latency target. | `gpt-6-luna`; check latency first, as it is the agent users notice. |
-| Covenant and Fee | `mistral-document-ai-2512` for extraction, then `gpt-5.4-mini` for reasoning | Layout-aware extraction of scanned PDFs with page citations, which supports "cite or abstain". | Mistral quota is 10 units (40 available) and billing is per page. No retirement date announced. | No replacement needed today. Keep `gpt-5.4-mini` until the reasoning step moves to `gpt-6-luna`. Re-evaluate extraction if Mistral announces a retirement or page volume outgrows the 10-unit quota. |
+| Covenant and Fee | Azure Document Intelligence Layout for extraction, then `gpt-5.4-mini` for reasoning | Layout-aware extraction of scanned PDFs with page and bounding-box citations, which supports "cite or abstain". Lists Swedish. Replaced `mistral-document-ai-2512`, which is retiring in November 2026. | Billed per page ($10 per 1,000), not quota-bound. Default analyze-request rate limits apply and can be raised. | Stable GA service, no replacement needed. Keep `gpt-5.4-mini` until the reasoning step moves to `gpt-6-luna`. Consider a commitment tier only if volume grows well beyond about 2,400 pages a month. |
 | All agents (retrieval) | `text-embedding-3-small` | Cheap policy and document retrieval. | Changing the model requires a re-index. Retires 9 February 2028. | `text-embedding-3-large` (Data Zone Standard). Re-index and re-run retrieval evaluations. |
 
-Capacity is set in `infra/ai-services.bicep` (`gpt6SolCapacity`, `gpt54MiniCapacity`, `mistralDocumentAiCapacity`,
+Capacity is set in `infra/ai-services.bicep` (`gpt6SolCapacity`, `gpt54MiniCapacity`,
 `embeddingCapacity`); treat those values as the production setting.
 
 ## PAYG or PTU for production
@@ -30,7 +30,7 @@ Capacity is set in `infra/ai-services.bicep` (`gpt6SolCapacity`, `gpt54MiniCapac
 - **`gpt-6-sol`:** PTU in Sweden Central is Global only, and Global deployments are excluded for restricted treasury data.
 - **`gpt-5.4-mini`:** the smallest Data Zone PTU deployment is 15 units, about $4,680 a month against about $50 on PAYG.
 - **Traffic shape:** a short morning batch plus month-end peaks would leave reserved capacity idle.
-- **Estimated cost:** about $215 a month (about $650 with a 3x margin). These are planning estimates; the agent runner
+- **Estimated cost:** about $231 a month (about $700 with a 3x margin). These are planning estimates; the agent runner
   records real tokens and cost in Application Insights
   ([runbook](runbooks/agent-request-cost-observability.md)).
 

@@ -87,4 +87,5 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 4. Confirm the Purview scope, since it is not deployed in the PoV and is the one new line (about $350 a month).
 5. Decide on regional DR and the support plan.
 6. Validate the peer benchmark against the customer's treasury data.
-7. Add an exchange-rate view in SEK once the customer's reporting currency and rate are agreed.
+
+All costs in this document are in US dollars.

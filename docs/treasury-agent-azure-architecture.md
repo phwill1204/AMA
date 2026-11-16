@@ -515,7 +515,7 @@ China may require a separate Azure China/21Vianet architecture and identity boun
 
 Target: **99.9% service availability, RTO 4 hours, RPO 1 hour**.
 
-The production design is **zone-resilient for every component that supports availability zones** ([ADR 0012](decisions/0012-production-zone-resilience-and-backups.md)). Losing one availability zone must not lose acknowledged financial state or require a manual platform failover. Regional loss and backup recovery remain separate concerns. The live gaps, monthly cost estimates and backup controls are in [production-zone-resilience-assessment.md](production-zone-resilience-assessment.md).
+The production design is **zone-resilient for every component that supports availability zones** ([ADR 0012](decisions/0012-production-zone-resilience-and-backups.md)). Losing one availability zone must not lose acknowledged financial state or require a manual platform failover. Regional loss and backup recovery remain separate concerns. The live gaps, monthly cost estimates and backup controls are in [production-zone-resilience-assessment.md](production-zone-resilience-assessment.md). The consolidated production cost forecast is in [production-cost-forecast.md](production-cost-forecast.md).
 
 | Component | Availability approach (zone) | Recovery approach (region) |
 |---|---|---|

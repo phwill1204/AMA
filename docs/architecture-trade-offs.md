@@ -80,7 +80,7 @@ These decisions shape the whole architecture, rather than a single component.
 
 ### 2.5 Security posture versus cost and complexity
 
-The production design uses private endpoints, Azure Firewall Premium, two zone-redundant API Management Standard v2 gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
+The production design uses private endpoints, Azure Firewall Standard, two zone-redundant API Management Standard v2 gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
 
 ### 2.6 Resilience versus regional limitations
 
@@ -94,7 +94,9 @@ Sweden Central meets the residency requirement and supports all the services use
 
 ### 3.1 Analytics platform: Microsoft Fabric
 
-**Chosen:** Microsoft Fabric (Data Factory, Lakehouse, Warehouse, Data Science and Power BI on OneLake), F2 for the PoV and an F64 production baseline to be right-sized after load testing.
+**Note:** Power BI is optional in the production baseline; the [cost forecast](production-cost-forecast.md) sizes Fabric at F16 without it.
+
+**Chosen:** Microsoft Fabric (Data Factory, Lakehouse, Warehouse, Data Science and Power BI on OneLake), F2 for the PoV and an F16 production baseline, sized without Power BI and to be right-sized after load testing.
 
 **Why it fits:**
 
@@ -360,7 +362,7 @@ Instead of relying on a single service to be exactly-once, the design combines s
 |---|---|---|
 | Network topology | Hub and spoke, with the treasury workload in a dedicated spoke | **Virtual WAN:** suits many branches and regions; unnecessary for one primary region. **Flat VNet:** weaker isolation between gateways, apps and data. |
 | Data-plane access | Private endpoints with private DNS; public access disabled | **Service endpoints:** traffic stays on the backbone but the service keeps a public endpoint and there is no data-exfiltration protection. **Public endpoints with IP allowlists:** not acceptable for bank and trade data. |
-| Egress | Azure Firewall Premium (Basic for the PoV) with fixed egress IPs for bank allowlists | **NAT Gateway only:** fixed IPs but no FQDN filtering, TLS inspection or logging. **Third-party NVA:** valid if the group already standardises on one, but adds operations. TLS inspection must be tested with bank mTLS. |
+| Egress | Azure Firewall Standard (Basic for the PoV) with fixed egress IPs for bank allowlists. Premium (TLS inspection, IDPS) is an option if policy requires it | **NAT Gateway only:** fixed IPs but no FQDN filtering, TLS inspection or logging. **Third-party NVA:** valid if the group already standardises on one, but adds operations. TLS inspection must be tested with bank mTLS. |
 | Portal ingress | Application Gateway WAF_v2, reached over the corporate WAN | **Azure Front Door Premium:** global edge with Private Link to origin. Discounted because approval traffic is internal and regional, and edge processing outside the EU adds a residency question. **Public App Service:** exposes the control plane. |
 | Identity | Separate user-assigned managed identities per role; Entra groups, PIM and Conditional Access for people | **System-assigned only:** harder to pre-assign roles and reuse across revisions. **Service principals with secrets:** secret rotation and leakage risk. |
 | Secrets and keys | Key Vault Premium with RBAC, purge protection and private access; optional split vault for execution certificates | **Managed HSM:** single-tenant FIPS 140-3 Level 3 for keys. Reconsider if bank mandates or the group's key policy require it. **App settings:** not acceptable for certificates. |
@@ -393,14 +395,14 @@ The PoV proves the design with synthetic data and simulated endpoints. These dif
 | Component | PoV | Production target | Why the PoV difference is acceptable |
 |---|---|---|---|
 | Subscriptions | One subscription, eight resource groups | Separate production, non-production, data and regional-exception subscriptions | Synthetic data and no real endpoints; resource groups still show the plane boundaries. |
-| Fabric | F2, pausable | F64 baseline, right-sized after load testing | PoV volumes are small. F2 shows all workloads; it cannot show production concurrency. |
+| Fabric | F2, pausable | F16 baseline without Power BI, right-sized after load testing | PoV volumes are small. F2 shows all workloads; it cannot show production concurrency. |
 | Fabric workspaces | One per layer | Consider one schema-enabled lakehouse per environment (ADR 0003) | Clearer demonstration of access boundaries. |
 | Foundry models | `gpt-4.1-mini`, Data Zone Standard | Evaluated per agent; Data Zone or regional | Same residency pattern; model choice is per agent. |
 | AI Search | S1, one replica | S1, three replicas | Read-write SLA needs three replicas; the PoV does not claim an SLA. |
 | Container Apps | Consumption | Zone-redundant workload profiles | Scale to zero for cost. |
 | SQL | General Purpose serverless | Business Critical, zone redundant, failover group | Auto-pause for cost; production needs the HA and RPO. |
 | APIM | 2 × Developer | 2 × Standard v2, two units each, zone redundancy enabled | Two gateways preserve the trust separation; Developer has no zone support. |
-| Firewall | Basic | Premium | No real bank egress in the PoV. |
+| Firewall | Basic | Standard | No real bank egress in the PoV. |
 | Container Registry | Basic | Premium | Private endpoints are not needed for the PoV supply chain. |
 | Execution endpoints | Simulated TMS, bank, SWIFT, RFQ and trade repository | Real, through the execution gateway | Safety boundary: the PoV must never touch a real financial institution. |
 

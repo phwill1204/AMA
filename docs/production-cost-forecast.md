@@ -40,7 +40,7 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 | 4 | Container Apps | Eight apps, three minimum replicas, plus active use (*assumed*) | 248 | 400 | 700 | Zone-resilience assessment |
 | 5 | Azure SQL | Business Critical, 2 vCores, storage and long-term backup | 489 | 560 | 700 | Zone-resilience assessment |
 | 6 | Service Bus Premium | One messaging unit, $0.9275 × 730 h | 677 | 677 | 677 | Retail meter |
-| 7 | Azure Firewall Premium | $1.75 × 730 h plus data processed at $0.016 per GB | 1,290 | 1,300 | 1,400 | Retail meter |
+| 7 | Azure Firewall Standard | $1.25 × 730 h plus data processed at $0.016 per GB. Premium (TLS inspection, IDPS) would add about $390 a month | 924 | 934 | 1,034 | Retail meter |
 | 8 | Container Registry Premium | $1.6666 per day | 50 | 50 | 50 | Retail meter |
 | 9 | Edge and security | WAF, Defender plans, private endpoints | 550 | 650 | 850 | ADR 0014 |
 | 10 | Monitoring and Sentinel | 5 / 10 / 20 GB a day at $2.99 per GB, plus Sentinel at $5.59 per GB on about 30% of volume (*assumed*) | 701 | 1,400 | 2,800 | Retail meters |
@@ -48,10 +48,13 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 | 12 | Storage, OneLake, Key Vault and egress | ZRS and GZRS audit storage, HSM keys (*assumed*) | 100 | 200 | 400 | Assumed |
 | 13 | AI inference and Document Intelligence | Pay-as-you-go; 0.5 × / 1 × / 3 × the planning case | 115 | 231 | 700 | ADR 0006 |
 | 14 | Microsoft Entra ID P2 (PIM) for 20 users | About $9 per user (*assumed*) | 180 | 180 | 180 | Assumed |
-| | **Production subtotal** | | **7,690** | **11,168** | **17,130** | |
-| 15 | Non-production environment | 15% / 25% / 35% of production excluding AI (*assumed*) | 1,136 | 2,734 | 5,751 | Assumed |
-| | **Total per month** | | **about 8,800** | **about 13,900** | **about 22,900** | |
-| | **Total per year** | | **about 106,000** | **about 167,000** | **about 275,000** | |
+| | **Production subtotal** | | **7,324** | **10,802** | **16,764** | |
+| | **Total per month (production only)** | | **about 7,300** | **about 10,800** | **about 16,800** | |
+| | **Total per year (production only)** | | **about 88,000** | **about 130,000** | **about 201,000** | |
+
+### Non-production environment
+
+The totals above are production only. Non-production environments (development, test and pre-production) are not priced line by line. Their cost depends on how closely they mirror production and how much load testing runs in them. As a planning allowance, non-production could cost **15%, 25% or 35% of the production cost excluding AI inference**, for a low, medium or heavy load profile. On the expected case that is about $1,600, $2,600 or $3,700 a month on top of the production figure. Pausing Fabric out of hours and using smaller SKUs keeps it toward the low end.
 
 ### Not included (shown separately so they can be decided)
 

@@ -34,7 +34,7 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 
 | # | Component | Basis | Low | Expected | High | Source |
 |---|---|---|---:|---:|---:|---|
-| 1 | Microsoft Fabric | Expected: F64 one-year reservation (about 41% below pay-as-you-go, *assumed*). Low: F32 reserved. High: F64 pay-as-you-go, 64 CU × $0.19 × 730 h | 2,620 | 5,240 | 8,877 | Retail meter; ADR trade-offs §9 |
+| 1 | Microsoft Fabric | Power BI is not used in this baseline, so capacity is sized for batch, ML and Warehouse only. Expected: F16 one-year reservation (about 41% below pay-as-you-go, *assumed*). Low: F8 reserved. High: F32 pay-as-you-go, 32 CU × $0.19 × 730 h | 655 | 1,310 | 4,438 | Retail meter; ADR trade-offs §9 |
 | 2 | API Management (two gateways) | Standard v2, two units each; low = one unit each | 1,825 | 3,124 | 3,124 | Zone-resilience assessment |
 | 3 | AI Search | S1; low 2 replicas, otherwise 3 | 490 | 736 | 736 | Zone-resilience assessment |
 | 4 | Container Apps | Eight apps, three minimum replicas, plus active use (*assumed*) | 248 | 400 | 700 | Zone-resilience assessment |
@@ -48,10 +48,10 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 | 12 | Storage, OneLake, Key Vault and egress | ZRS and GZRS audit storage, HSM keys (*assumed*) | 100 | 200 | 400 | Assumed |
 | 13 | AI inference and Document Intelligence | Pay-as-you-go; 0.5 × / 1 × / 3 × the planning case | 115 | 231 | 700 | ADR 0006 |
 | 14 | Microsoft Entra ID P2 (PIM) for 20 users | About $9 per user (*assumed*) | 180 | 180 | 180 | Assumed |
-| | **Production subtotal** | | **9,655** | **15,098** | **21,569** | |
-| 15 | Non-production environment | 15% / 25% / 35% of production excluding AI (*assumed*) | 1,431 | 3,717 | 7,304 | Assumed |
-| | **Total per month** | | **about 11,100** | **about 18,800** | **about 28,900** | |
-| | **Total per year** | | **about 133,000** | **about 226,000** | **about 346,000** | |
+| | **Production subtotal** | | **7,690** | **11,168** | **17,130** | |
+| 15 | Non-production environment | 15% / 25% / 35% of production excluding AI (*assumed*) | 1,136 | 2,734 | 5,751 | Assumed |
+| | **Total per month** | | **about 8,800** | **about 13,900** | **about 22,900** | |
+| | **Total per year** | | **about 106,000** | **about 167,000** | **about 275,000** | |
 
 ### Not included (shown separately so they can be decided)
 
@@ -66,15 +66,15 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 ## 3. What drives the cost
 
 - **Fixed platform charges are about 97–99% of the bill.** Fabric, API Management, the firewall, Search, SQL and logging are paid whether or not an agent runs. Agent inference is **about 1–2%**, so agent volume is not the main cost lever.
-- **The three largest lines are Fabric, API Management and monitoring.** Together they are more than half of the expected total, and each is a design decision (ADR trade-offs §9, ADR 0012, ADR 0014).
+- **The three largest lines are API Management, Azure Firewall and monitoring.** Together they are about half of the expected production subtotal, and each is a design decision (ADR 0012, ADR 0014). Fabric fell to about 12% once Power BI was dropped and capacity was sized at F16.
 - **AI volume has a very large safety margin.** At ten times the planning volume, inference would be about $2,300 a month, still below the $3,000 threshold at which provisioned throughput should be reviewed (ADR 0006).
 
 ## 4. Where to save, and what it costs
 
 | Lever | Saving | Trade-off |
 |---|---|---|
-| Right-size Fabric from F64 to F32 after load testing | About $2,600 a month reserved | Power BI viewers need F64 or higher for free viewing; capacity must still meet the month-end peak |
-| One-year Fabric reservation instead of pay-as-you-go | About $3,600 a month | Commitment; discount percentage to be confirmed |
+| Right-size Fabric from F16 to F8 after load testing | About $655 a month reserved | Capacity must still meet the month-end Spark and Warehouse peak |
+| One-year Fabric reservation instead of pay-as-you-go | About $910 a month at F16 | Commitment; discount percentage to be confirmed |
 | Pause the non-production Fabric capacity out of hours | Up to about 65% of its cost | Needs the existing pause schedule pattern |
 | Use auxiliary or basic log tiers for high-volume, low-value logs | $0.07–$0.645 per GB instead of $2.99 | Reduced query capability |
 | One API Management unit per gateway | About $1,300 a month | Lower throughput headroom and weaker resilience |
@@ -87,5 +87,6 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 4. Confirm the Purview scope, since it is not deployed in the PoV and is the one new line (about $350 a month).
 5. Decide on regional DR and the support plan.
 6. Validate the peer benchmark against the customer's treasury data.
+7. Fabric is sized at F16 without Power BI. Confirm with load testing, and re-size to F64 or higher if Power BI is later adopted for viewers without Pro licences (about +$4,000 a month reserved).
 
 All costs in this document are in US dollars.

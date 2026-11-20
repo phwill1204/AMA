@@ -6,7 +6,7 @@ A short tour of the agents, the data platform and one treasury cycle. For the fu
 
 | Plane | Responsibility | Azure services | Resource group |
 |---|---|---|---|
-| Data and insight | Ingest, reconcile, standardise, forecast and publish liquidity views | Microsoft Fabric (Data Factory, OneLake lakehouses, Warehouse, Data Science, Power BI) | `rg-treasury-data-*` |
+| Data and insight | Ingest, reconcile, standardise, forecast and publish liquidity views | Microsoft Fabric F16 planning baseline (Data Factory, OneLake lakehouses, Warehouse, Data Science); portal-native charts, no production Power BI dependency | `rg-treasury-data-*` |
 | Agent intelligence | Interpret evidence, retrieve policy, draft proposals and reports | Microsoft Foundry, Azure AI Search | `rg-treasury-ai-*` |
 | Deterministic control | Validate proposals, enforce policy, manage approvals, idempotency and state | Container Apps (workflow router), Azure SQL, Service Bus | `rg-treasury-control-*` |
 | Integration and execution | Narrow, allowlisted interfaces to the TMS, banks, SWIFT and trade repositories | Separate agent-tool and execution API Management gateways | `rg-treasury-integration-*` |

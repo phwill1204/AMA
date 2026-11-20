@@ -10,7 +10,7 @@ Short records of significant design decisions, one per file (`NNNN-title.md`). S
 | [0004](0004-zone-redundancy-and-optional-dr-region.md) | Zone-redundant by default; standby DR region optional | Superseded by 0012 |
 | [0005](0005-regulatory-controls-by-design.md) | Regulatory controls by design: agent guardrails plus deterministic checks; accounting evidence stays in Sweden | Accepted |
 | [0006](0006-per-agent-model-selection.md) | Per-agent model selection: production models in the PoV (gpt-6-sol, gpt-5.4-mini, Azure Document Intelligence), promotion gates, usage and cost estimate, pay-as-you-go billing | Accepted |
-| [0007](0007-treasurer-portal-front-end.md) | Treasurer portal is a custom front end on Container Apps calling a separate Control API; Power BI embedded for analytics; Rayfin/Fabric Apps deferred until GA | Accepted (revisit at Fabric Apps GA) |
+| [0007](0007-treasurer-portal-front-end.md) | Treasurer portal on Container Apps calls a separate Control API; native charts in production, Power BI retained only in the PoV; Rayfin/Fabric Apps deferred until GA | Accepted (revisit at Fabric Apps GA) |
 | [0008](0008-foundry-agent-network-injection.md) | Foundry Agent Service Standard setup with network injection into a dedicated subnet; own Cosmos DB, Storage and AI Search; client-side tools fallback by parameter | Accepted |
 | [0010](0010-pov-cost-optimisation.md) | Developer APIM, optional Foundry state services and 30-day interactive telemetry for the PoV | Accepted for PoV |
 | [0009](0009-keyless-workflow-router.md) | Keyless workflow router on Container Apps replaces Logic Apps Standard for execution-lane orchestration (tenant blocks shared-key storage) | Accepted |

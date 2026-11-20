@@ -4,6 +4,22 @@
 
 Generated: 2026-09-30
 
+## Current architecture baseline clarification (design only, 2026-11-20)
+
+The maintained diagrams distinguish the **production target** from the **documented PoV**.
+The production cost baseline is Fabric F16 without Power BI, native portal charts through the Control API,
+Azure Firewall Standard, two Standard v2 APIM gateways and eight application roles (no bank simulator).
+Purview is planned and priced for production, not deployed in the PoV.
+
+The PoV retains F2 and the existing Power BI Advanced Analytics page; no portal or infrastructure change is made by
+this documentation correction. Its nine apps include the bank simulator and run in Norway East. The OneLake
+upload-complete event drives Activator; the deleted Storage Event Grid topic is not a deployed trigger.
+Signed-image admission, mandatory agent evaluations and the full private production perimeter remain target controls.
+The planned ADR 0010 streaming path still needs sizing and pricing beyond the batch/ML/Warehouse estimate.
+
+See the [component comparison](../docs/architecture/README.md#component-alignment-and-deliberate-differences).
+The dated deployment records below remain historical evidence, not an assertion that all target controls are live.
+
 ## 0a. Funding guardrails (2026-11-11)
 
 Nine deterministic `GR-*` rules (credit headroom, sanctions and jurisdiction, Gold-backed transfer pricing, thin capitalisation, solvency, payables anomalies, FX VaR, SEK 10m daily cap, fail-closed data) run in the policy engine and again before execution, with a SEK 2.5m Treasury alert tier. Three new Gold products need the Fabric deploy, a Gold refresh and the warehouse views script (F2 running). Thresholds are illustrative; see [ADR 0015](../docs/decisions/0015-deterministic-funding-guardrails.md).

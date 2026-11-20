@@ -4,16 +4,49 @@ Run from the repository root:
     python -m unittest discover -s tests -v
 """
 
+import base64
 import csv
 import json
 import pathlib
 import py_compile
 import re
 import unittest
+import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "synthetic_treasury"
 REGIONS = ("Europe", "MEA", "Asia")
+
+
+class ArchitectureViewTests(unittest.TestCase):
+    def test_editable_views_embed_the_current_svg_at_its_full_size(self):
+        for name in ("treasury-agent-platform-layered", "treasury-pov-single-subscription"):
+            with self.subTest(view=name):
+                folder = ROOT / "docs" / "architecture"
+                svg = (folder / f"{name}.svg").read_bytes()
+                drawing = json.loads((folder / f"{name}.excalidraw").read_text(encoding="utf-8"))
+                image, = drawing["elements"]
+                embedded = drawing["files"][image["fileId"]]["dataURL"].split(",", 1)[1]
+                self.assertEqual(base64.b64decode(embedded), svg)
+                root = ET.fromstring(svg)
+                self.assertEqual(image["width"], int(root.attrib["width"]))
+                self.assertEqual(image["height"], int(root.attrib["height"]))
+
+    def test_reporting_and_capacity_labels_distinguish_production_from_pov(self):
+        folder = ROOT / "docs" / "architecture"
+        def labels(name):
+            root = ET.parse(folder / name).getroot()
+            return "\n".join("".join(e.itertext()) for e in root.findall("{*}text"))
+        production = labels("treasury-agent-platform-layered.svg")
+        pov = labels("treasury-pov-single-subscription.svg")
+        self.assertIn("F16", production)
+        self.assertIn("no Power BI", production)
+        self.assertNotIn("Power BIembedded", production)
+        self.assertIn("Native charts", production)
+        self.assertIn("Fabric F2", pov)
+        self.assertIn("Power BI · PoV only; excluded from production baseline", pov)
+        self.assertNotIn("Fabric F64", pov)
+        self.assertNotIn("Signed images", pov)
 
 
 def csv_row_count(path: pathlib.Path) -> int:

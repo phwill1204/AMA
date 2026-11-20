@@ -61,6 +61,7 @@ The totals above are production only. Non-production environments (development, 
 | Item | Monthly | Notes |
 |---|---:|---|
 | Regional DR secondary (SQL failover replica $489, Service Bus geo-replica $677, ACR replica $50) | about 1,216 | Needed to meet RTO 4 hours and RPO 1 hour for regional loss; Fabric and AI Search standby are not priced |
+| Planned intraday streaming path (ADR 0010) | Not yet costed | Eventhouse/Eventstream and real-time dashboard CU load require separate sizing; Event Hubs adds a charge if used. The F16 estimate does not demonstrate headroom for this path |
 | Azure support plan | About 1,000 | Professional Direct list price (*assumed*); likely already covered by the customer's enterprise agreement |
 | GitHub Advanced Security | 0–49 per committer | ADR 0014 |
 | TMS, bank and SWIFT connectivity fees | Not Azure | Customer-specific |
@@ -91,5 +92,6 @@ The totals above are production only. Non-production environments (development, 
 5. Decide on regional DR and the support plan.
 6. Validate the peer benchmark against the customer's treasury data.
 7. Fabric is sized at F16 without Power BI. Confirm with load testing, and re-size to F64 or higher if Power BI is later adopted for viewers without Pro licences (about +$4,000 a month reserved).
+8. Complete the planned intraday-path sizing before calling this a complete production estimate. The diagrams retain that target capability but distinguish it from the priced batch/ML/Warehouse baseline.
 
 All costs in this document are in US dollars.

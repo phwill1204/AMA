@@ -27,7 +27,7 @@ A security review of the proof of value (PoV) found these gaps. The production a
 
 - **Fabric:** workspace-level private link with public access blocked on the Gold and Bronze/Silver workspaces. Prefer workspace-level over tenant-level because tenant-level private link slows Spark starter pools.
 - **Caveats (verified against Microsoft Learn, 2026-10):**
-  - Power BI semantic models are not supported by workspace-level private link, and a workspace holding any cannot block public access. **Keep semantic models and reports in a separate Power BI workspace** that is protected by Conditional Access, workspace roles and sensitivity labels. The data workspaces can then be locked down.
+  - **Revised baseline:** production uses native portal charts, not Power BI, so a separate reporting workspace is not required. If Power BI is reintroduced, revisit the documented semantic-model/private-link limitation and use a separate reporting workspace protected by Conditional Access, workspace roles and sensitivity labels where necessary. The existing PoV report is not evidence that private production reporting has been implemented.
   - Deployment pipelines and item sharing are unsupported. Use Git integration and CI for promotion.
   - Container Apps, the Data API and operators need DNS zones, private endpoints and a private route (ExpressRoute, VPN or Global Secure Access).
 - **Monitoring:** Azure Monitor Private Link Scope (AMPLS) query mode `PrivateOnly`, with ingestion already private.

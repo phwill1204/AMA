@@ -441,7 +441,7 @@ def build() -> dict[str, list[dict]]:
             "window": "Legacy one-week forecast evidence; not approved for hedge designation",
             "use": "IFRS 9 6.3.3 evidence for cash flow hedges of forecast transactions",
         })
-    for entity in entities:
+    for entity in entities.values():
         entity_id = entity["entity_id"]
         accuracy_rows.append({
             "evidence_id": f"FAE-{entity_id}-M",
@@ -545,6 +545,36 @@ def build() -> dict[str, list[dict]]:
             "policy_outcome": "Pass" if within else "Reject - outside arm's-length range",
         })
     tables["funding_tp_evidence"] = tp_rows
+
+    # ---- Credit facilities and balance-sheet capacity (funding guardrails GR-CREDIT, GR-THINCAP, GR-SOLVENCY)
+    # Illustrative reference data standing in for the treasury management system credit register and the statutory
+    # accounts. A few entities are deliberately weak so the guardrails have something to catch.
+    expired = {"ENT018": "2026-06-30", "ENT036": "2026-08-31"}
+    no_facility = {"ENT049", "ENT057"}
+    thin_cap = {"ENT022", "ENT041"}      # debt/equity above the 3:1 limit
+    below_floor = {"ENT013", "ENT053"}   # equity below half of share capital (Companies Act Ch. 25)
+    facility_rows, financial_rows = [], []
+    for index, (entity_id, entity) in enumerate(sorted(entities.items())):
+        revenue = float(entity["annual_revenue_sek_m"]) * 1_000_000
+        share_capital = round(max(revenue * 0.03, 2_000_000), -3)
+        equity = share_capital * (0.4 if entity_id in below_floor else 3.0 + (index % 5) * 0.4)
+        debt = equity * (4.2 if entity_id in thin_cap else 0.8 + (index % 4) * 0.35)
+        ebitda = revenue * (0.12 + (index % 6) * 0.01)
+        financial_rows.append({
+            "entity_id": entity_id, "as_of_date": AS_OF.isoformat(), "share_capital_sek": f"{share_capital:.0f}",
+            "equity_sek": f"{equity:.0f}", "interest_bearing_debt_sek": f"{debt:.0f}", "ebitda_sek": f"{ebitda:.0f}",
+            "net_interest_expense_sek": f"{debt * 0.045:.0f}", "source": "Synthetic statutory accounts"})
+        if entity_id in no_facility:
+            continue
+        limit = round(max(revenue * 0.15, 20_000_000), -5)
+        facility_rows.append({
+            "facility_id": f"ICF-{entity_id}", "borrower_entity_id": entity_id, "limit_sek": f"{limit:.0f}",
+            "drawn_sek": f"{limit * (0.97 if entity_id == 'ENT031' else 0.2 + (index % 5) * 0.1):.0f}",
+            "currency": "SEK", "status": "Expired" if entity_id in expired else "Active",
+            "expiry_date": expired.get(entity_id, "2028-12-31"), "approved_by": "Group Treasurer",
+            "board_resolution_ref": f"BR-2026-{index + 1:03d}"})
+    tables["intercompany_facilities"] = facility_rows
+    tables["entity_financials"] = financial_rows
 
     # ---- MAR inside-information routing (MIF-3)
     mar = []
@@ -684,7 +714,7 @@ AGENTS = [
     ("Cash Forecast Agent", "Explain forecasts, confidence and anomalies; publish highly-probable evidence", "L4 analysis", "gpt-5.4-mini"),
     ("Intercompany Funding Agent", "Propose intercompany loans and sweeps with transfer-pricing evidence", "L3 auto-approved within limits", "gpt-6-sol"),
     ("FX Hedging Agent", "Propose exposure-linked hedges with draft IFRS 9 designation and EMIR classification", "L3 auto-approved within limits", "gpt-6-sol"),
-    ("Covenant & Fee Monitoring Agent", "Explain covenant, fee and guarantee exceptions; route potential inside information", "L4 alerts", "mistral-document-ai-2512 + gpt-5.4-mini"),
+    ("Covenant & Fee Monitoring Agent", "Explain covenant, fee and guarantee exceptions; route potential inside information", "L4 alerts", "azure-document-intelligence-layout + gpt-5.4-mini"),
     ("Regulatory Reporting Agent", "Reconcile bank EMIR reports, draft self-reports, evidence confirmations and disputes", "L4 drafts", "gpt-5.4-mini"),
     ("Treasury Supervisor Agent", "Coordinate the cycle and escalate exceptions", "No execution", "gpt-5.4-mini"),
 ]
@@ -694,7 +724,7 @@ AGENTS = [
 MODEL_DEPLOYMENTS = {
     "gpt-6-sol": ("gpt-6-sol-dz-2026-09-22", "2028-03-11"),
     "gpt-5.4-mini": ("gpt-5.4-mini-dz-2026-03-17", "2027-09-21"),
-    "mistral-document-ai-2512": ("mistral-document-ai-2512-dz-1", "Not announced"),
+    "azure-document-intelligence-layout": ("azure-document-intelligence-layout-v4.0", "Not applicable"),
 }
 
 
@@ -877,6 +907,8 @@ CATALOG = {
     "hedge_designations": ("IFRS 9", "IFRS-1", "Trade", "Hedge documentation at inception"),
     "hedge_effectiveness_tests": ("IFRS 9", "IFRS-2", "Designation x period", "Quarterly effectiveness and ineffectiveness"),
     "funding_tp_evidence": ("Swedish tax / IAS 21", "ACC-4,ACC-5", "Funding proposal", "Arm's-length range, interest deduction and FX exposure flags"),
+    "intercompany_facilities": ("Companies Act / group policy", "GR-CREDIT", "Borrower facility", "Approved intercompany credit limit, drawn amount, status and expiry"),
+    "entity_financials": ("Companies Act Ch. 25 / ATAD", "GR-THINCAP,GR-SOLVENCY", "Entity", "Equity, share capital, debt and EBITDA for thin-capitalisation and equity-floor checks"),
     "inside_information_assessments": ("MAR", "MIF-3", "Covenant event", "Routing of covenant events to the Disclosure Committee"),
     "regulatory_scope_register": ("All", "MIF-1,RES-1,RES-2,AI-1", "Regime", "Applicability determinations awaiting legal sign-off"),
     "ict_third_party_register": ("NIS2 / DORA", "RES-3,RES-6", "Provider", "ICT providers, criticality, location and exit plans"),

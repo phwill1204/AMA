@@ -80,7 +80,7 @@ These decisions shape the whole architecture, rather than a single component.
 
 ### 2.5 Security posture versus cost and complexity
 
-The production design uses private endpoints, Azure Firewall Premium, two zone-redundant API Management Standard v2 gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
+The production design uses private endpoints, Azure Firewall Standard, two zone-redundant API Management Standard v2 gateways and Azure SQL Business Critical. These are expensive choices. They are justified because the platform can move money and holds bank, trade and regulatory data. The PoV uses lower SKUs (section 9) because its data is synthetic and its execution endpoints are simulated.
 
 ### 2.6 Resilience versus regional limitations
 
@@ -94,11 +94,13 @@ Sweden Central meets the residency requirement and supports all the services use
 
 ### 3.1 Analytics platform: Microsoft Fabric
 
-**Chosen:** Microsoft Fabric (Data Factory, Lakehouse, Warehouse, Data Science and Power BI on OneLake), F2 for the PoV and an F64 production baseline to be right-sized after load testing.
+**Current baseline:** Power BI is excluded from production; the [cost forecast](production-cost-forecast.md) sizes Fabric at F16 without it. The existing PoV report remains a demonstration feature, not a production dependency.
+
+**Chosen:** Microsoft Fabric (Data Factory, Lakehouse, Warehouse and Data Science on OneLake), F2 for the PoV and an F16 production baseline, sized without Power BI and to be right-sized after load testing.
 
 **Why it fits:**
 
-- **One platform for R2, R3 and reporting.** Ingestion, medallion transformation, ML forecasting, SQL serving and Power BI dashboards share one copy of data in OneLake. Direct Lake semantic models read Gold Delta tables without import refreshes, which helps the same-day view.
+- **One platform for R2, R3 and reporting.** Ingestion, medallion transformation, ML forecasting and SQL serving share one copy of data in OneLake. Production portal charts consume governed Gold views through the Control API without a Power BI reporting dependency.
 - **Governance built in.** Workspace roles, sensitivity labels, lineage and Purview integration support the data-classification controls (CTL-01, CTL-03).
 - **Simple capacity model.** One capacity SKU covers all workloads. It can be paused, which keeps the PoV cheap.
 - **T-SQL access for agents.** The Gold Warehouse exposes governed `treasury.*` views. Agents query a narrow, versioned contract instead of raw tables (CTL-03).
@@ -108,13 +110,13 @@ Sweden Central meets the residency requirement and supports all the services use
 - Fabric is SaaS. It does not sit inside the solution VNet; network isolation relies on tenant settings, managed private endpoints and private links at tenant or workspace level (open decision 13).
 - Tenant metadata is not fully located in the capacity region (GAP-08).
 - Regional BCDR limitation in Sweden Central (GAP-09), as described above.
-- Capacity is shared. A heavy Spark job can throttle interactive Power BI unless workloads are split across capacities.
+- Capacity is shared. A heavy Spark job can contend with Warehouse queries; F16 is a planning choice, not proven production sizing. The planned streaming path also needs separate sizing.
 
 **Alternatives considered and discounted:**
 
 | Alternative | Why discounted | When to reconsider |
 |---|---|---|
-| **Azure Databricks + ADLS Gen2 + Power BI** | A strong lakehouse and ML platform, with Unity Catalog. Discounted because it adds a second platform, a separate cost model and a separate security model, while Power BI is still needed for reporting. The forecasting workload (weekly, entity-level, batch) does not need Databricks-specific capabilities. | If the group already standardises on Databricks, or forecasting grows into large-scale feature engineering or streaming ML. Fabric can read Databricks Delta tables through OneLake shortcuts, so this is not a one-way door. |
+| **Azure Databricks + ADLS Gen2** | A strong lakehouse and ML platform, with Unity Catalog. Discounted because it adds a separate platform, cost model and security model. The forecasting workload (weekly, entity-level, batch) does not need Databricks-specific capabilities. Power BI is not required by either option in the current production baseline. | If the group already standardises on Databricks, or forecasting grows into large-scale feature engineering or streaming ML. Fabric can read Databricks Delta tables through OneLake shortcuts, so this is not a one-way door. |
 | **Azure Synapse Analytics** | Microsoft's strategic analytics investment is now Fabric, and Synapse receives limited new capability. Starting a new platform on Synapse would create a near-term migration. | Not for a new build. |
 | **Azure SQL or Azure SQL Managed Instance as a data warehouse** | Fine for a single relational store. Poor fit for raw multi-format bank and ERP files, ML notebooks and Delta-based lineage across Bronze, Silver and Gold. | Small, purely relational scope. |
 | **Azure Data Explorer / Fabric Real-Time Intelligence** | Excellent for high-frequency telemetry and event streams. Bank statements and ERP extracts arrive as periodic files and API snapshots, so micro-batch meets R2 more simply. | If banks provide true real-time payment events (for example ISO 20022 camt.054 notifications at volume) and intraday decisions depend on second-level latency. |
@@ -172,7 +174,7 @@ demonstrate measurable incremental value. The agent explains the forecast; it do
 
 ### 3.5 Serving and reporting
 
-**Chosen:** Gold lakehouse tables published by Spark, exposed through Warehouse `treasury.*` views, with a Direct Lake semantic model and Power BI.
+**Chosen:** Gold lakehouse tables published by Spark, exposed through Warehouse `treasury.*` views and the Control API to native portal charts. Direct Lake / Power BI reporting is retained only in the existing PoV experience, not required by production.
 
 **Alternative discounted:** writing Gold directly into the Warehouse from Spark across workspaces. This adds a cross-workspace write dependency; views over the Gold lakehouse avoid it (ADR 0002).
 
@@ -360,13 +362,13 @@ Instead of relying on a single service to be exactly-once, the design combines s
 |---|---|---|
 | Network topology | Hub and spoke, with the treasury workload in a dedicated spoke | **Virtual WAN:** suits many branches and regions; unnecessary for one primary region. **Flat VNet:** weaker isolation between gateways, apps and data. |
 | Data-plane access | Private endpoints with private DNS; public access disabled | **Service endpoints:** traffic stays on the backbone but the service keeps a public endpoint and there is no data-exfiltration protection. **Public endpoints with IP allowlists:** not acceptable for bank and trade data. |
-| Egress | Azure Firewall Premium (Basic for the PoV) with fixed egress IPs for bank allowlists | **NAT Gateway only:** fixed IPs but no FQDN filtering, TLS inspection or logging. **Third-party NVA:** valid if the group already standardises on one, but adds operations. TLS inspection must be tested with bank mTLS. |
+| Egress | Azure Firewall Standard in production; no Firewall in the PoV. Fixed production egress IPs for bank allowlists. Premium (TLS inspection, IDPS) is an option if policy requires it | **NAT Gateway only:** fixed IPs but no FQDN filtering or firewall inspection. Standard also does not provide TLS inspection or Premium IDPS. **Third-party NVA:** valid if the group already standardises on one, but adds operations. Any Premium TLS inspection must be tested with bank mTLS. |
 | Portal ingress | Application Gateway WAF_v2, reached over the corporate WAN | **Azure Front Door Premium:** global edge with Private Link to origin. Discounted because approval traffic is internal and regional, and edge processing outside the EU adds a residency question. **Public App Service:** exposes the control plane. |
 | Identity | Separate user-assigned managed identities per role; Entra groups, PIM and Conditional Access for people | **System-assigned only:** harder to pre-assign roles and reuse across revisions. **Service principals with secrets:** secret rotation and leakage risk. |
 | Secrets and keys | Key Vault Premium with RBAC, purge protection and private access; optional split vault for execution certificates | **Managed HSM:** single-tenant FIPS 140-3 Level 3 for keys. Reconsider if bank mandates or the group's key policy require it. **App settings:** not acceptable for certificates. |
 | Data governance | Microsoft Purview (catalog, classification, lineage and labels) | **Fabric OneLake catalog only:** covers Fabric items but not SQL, Storage and Search, or cross-estate lineage. **Manual data dictionary:** not enforceable. |
 | Evidence archive | Immutable Blob Storage (ZRS, time-based retention, legal hold), dual-written | **OneLake only:** no WORM retention. **SQL temporal tables only:** history is not tamper-proof against administrators. **Azure Confidential Ledger:** strong tamper evidence for small records; could anchor hashes of archived evidence, but not designed for large documents. |
-| Container images | Azure Container Registry, Premium in production for private endpoints and zone redundancy (Basic for the PoV) | **Public registry or building at deploy time:** weak supply-chain control. |
+| Container images | Azure Container Registry Premium for private access; the PoV shares one image across nine apps. Signed releases and admission are production requirements, not PoV controls | **Public registry or building at deploy time:** weak supply-chain control. |
 | Monitoring | Log Analytics, Application Insights (workspace-based), Microsoft Sentinel using the existing workspace | **Per-service logs only:** no end-to-end correlation from agent to execution. **Third-party SIEM only:** valid if mandated; Azure Monitor still needed for the platform. Telemetry must not contain account numbers, payloads or prompts. |
 
 ---
@@ -393,16 +395,16 @@ The PoV proves the design with synthetic data and simulated endpoints. These dif
 | Component | PoV | Production target | Why the PoV difference is acceptable |
 |---|---|---|---|
 | Subscriptions | One subscription, eight resource groups | Separate production, non-production, data and regional-exception subscriptions | Synthetic data and no real endpoints; resource groups still show the plane boundaries. |
-| Fabric | F2, pausable | F64 baseline, right-sized after load testing | PoV volumes are small. F2 shows all workloads; it cannot show production concurrency. |
+| Fabric | F2, pausable | F16 baseline without Power BI, right-sized after load testing | PoV volumes are small. F2 shows all workloads; it cannot show production concurrency. |
 | Fabric workspaces | One per layer | Consider one schema-enabled lakehouse per environment (ADR 0003) | Clearer demonstration of access boundaries. |
-| Foundry models | `gpt-4.1-mini`, Data Zone Standard | Evaluated per agent; Data Zone or regional | Same residency pattern; model choice is per agent. |
-| AI Search | S1, one replica | S1, three replicas | Read-write SLA needs three replicas; the PoV does not claim an SLA. |
-| Container Apps | Consumption | Zone-redundant workload profiles | Scale to zero for cost. |
-| SQL | General Purpose serverless | Business Critical, zone redundant, failover group | Auto-pause for cost; production needs the HA and RPO. |
+| Foundry models | `gpt-6-sol`, `gpt-5.4-mini`, `text-embedding-3-small`; Document Intelligence Layout for extraction | Same evaluated selection; EU Data Zone models and regional extraction | Same model families avoid a separate production evaluation solely because the PoV used a cheaper model (ADR 0006). |
+| AI Search | Not deployed after cost cleanup; policy / Gold tools through the Control API | S1, three replicas for policy/document retrieval | The runner does not require a Search-backed capability host for the synthetic demonstration. |
+| Container Apps | Nine apps, minimum one replica; Norway East environment | Eight production roles (no bank simulator), Sweden Central, zone-redundant with minimum replicas | PoV deployment is not evidence of production capacity or service-level objectives. |
+| SQL | General Purpose serverless | Business Critical, zone redundant; failover group only with optional regional DR | Auto-pause for cost; production needs HA. Regional recovery is separately priced. |
 | APIM | 2 × Developer | 2 × Standard v2, two units each, zone redundancy enabled | Two gateways preserve the trust separation; Developer has no zone support. |
-| Firewall | Basic | Premium | No real bank egress in the PoV. |
-| Container Registry | Basic | Premium | Private endpoints are not needed for the PoV supply chain. |
-| Execution endpoints | Simulated TMS, bank, SWIFT, RFQ and trade repository | Real, through the execution gateway | Safety boundary: the PoV must never touch a real financial institution. |
+| Firewall | Not deployed; NSGs / route tables | Standard | No real bank egress in the PoV. |
+| Container Registry | Private registry; shared app image | Premium; signed releases and controlled deployment | Signature admission is not implemented in the PoV. |
+| Execution endpoints | Bank/TMS simulator; no live financial institutions | Bank/TMS/SWIFT integration through the execution gateway; trade-repository submission separately scoped | Safety boundary: the PoV must never touch a real financial institution. |
 
 Keeping the **two gateways**, **separate identities** and **policy engine** in the PoV, even though cheaper shortcuts were available, is the most important choice: these are the controls the PoV exists to prove.
 
@@ -440,7 +442,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 
 | Trigger | Decision to revisit |
 |---|---|
-| Group already standardises on Databricks, or ML scale grows significantly | Fabric versus Databricks for data science (Fabric remains for Power BI) |
+| Group already standardises on Databricks, or ML scale grows significantly | Fabric versus Databricks for data science and SQL serving; no assumed Power BI dependency |
 | Model-risk management requires independent MLOps or online forecast serving | Add Azure Machine Learning |
 | Banks provide real-time payment events and intraday decisions need them | Add Event Hubs or Fabric Real-Time Intelligence |
 | Signed country assessment restricts export | Create a regional landing zone (DEC-04); possibly Azure operated by 21Vianet for China |

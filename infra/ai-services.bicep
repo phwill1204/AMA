@@ -19,7 +19,6 @@ param tags object = {
 @description('Capacity units (thousands of TPM) per deployment. Production sizes; reduce for a PoV only through parameters.')
 param gpt6SolCapacity int = 50
 param gpt54MiniCapacity int = 100
-param mistralDocumentAiCapacity int = 10
 param embeddingCapacity int = 10
 
 @description('Production default true: Agent Service Standard setup injected into snet-foundry-agents (ADR 0008). False only as a recorded PoV fallback (deployment plan 6.5.1). Fixed at account creation.')
@@ -114,7 +113,6 @@ module foundry 'modules/foundry.bicep' = {
     modelDeployments: [
       { name: 'gpt-6-sol', format: 'OpenAI', version: '2026-09-22', sku: 'DataZoneStandard', capacity: gpt6SolCapacity }
       { name: 'gpt-5.4-mini', format: 'OpenAI', version: '2026-03-17', sku: 'DataZoneStandard', capacity: gpt54MiniCapacity }
-      { name: 'mistral-document-ai-2512', format: 'Mistral AI', version: '1', sku: 'DataZoneStandard', capacity: mistralDocumentAiCapacity }
       { name: 'text-embedding-3-small', format: 'OpenAI', version: '1', sku: 'DataZoneStandard', capacity: embeddingCapacity }
     ]
     // Only the agent runtime identity can call the project; control-plane identities have no model access.

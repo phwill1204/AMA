@@ -13,7 +13,7 @@ import logging
 
 from fastapi import FastAPI
 
-from . import bus, delegated_authority, evidence, execution, gold, ledger, telemetry
+from . import bus, delegated_authority, evidence, execution, gold, guardrails, ledger, telemetry
 from .config import settings
 from .worker import Consumer, Poison
 
@@ -26,7 +26,7 @@ NEW_STATUS = {execution.PASS_OUTCOME: "Validated", execution.BLOCK_OUTCOME: "Exe
               execution.NO_EXECUTION: None}
 
 
-def load_snapshot(entity_ids: list[str]) -> execution.GoldSnapshot | None:
+def load_snapshot(entity_ids: list[str], payload: dict | None = None) -> execution.GoldSnapshot | None:
     """Current reference data from Gold; None when the warehouse is unavailable (the check then blocks)."""
     try:
         entities, liquidity = {}, {}
@@ -41,7 +41,11 @@ def load_snapshot(entity_ids: list[str]) -> execution.GoldSnapshot | None:
         log.warning("Gold unavailable for pre-execution checks: %s", error)
         return None
     rates = {r["currency"]: float(r["rate_to_sek"]) for r in fx["rows"] if r.get("rate_to_sek")}
-    return execution.GoldSnapshot(fx["watermark"].get("as_of_date"), entities, liquidity, rates, counterparties)
+    reference = None
+    if payload:
+        reference = guardrails.load_reference(payload)
+    return execution.GoldSnapshot(fx["watermark"].get("as_of_date"), entities, liquidity, rates, counterparties,
+                                  reference)
 
 
 def result_message(proposal_id: str, validation: dict) -> dict:
@@ -76,7 +80,8 @@ def process(body: str, properties: dict | None, message_id: str) -> str:
     proposal = ledger.get_proposal(proposal_id)
     snapshot = None
     if proposal and proposal.get("proposal_type") in execution.EXECUTABLE_TYPES:
-        snapshot = load_snapshot(list((proposal.get("payload") or {}).get("entityIds") or [])[:4])
+        snapshot = load_snapshot(list((proposal.get("payload") or {}).get("entityIds") or [])[:4],
+                             proposal.get("payload") if proposal.get("proposal_type") == "Funding" else None)
     outcome = execution.pre_execution_checks(
         message, proposal, evidence.sha256_of(message.get("evidenceUri", "")), snapshot,
         require_distinct_approver=cfg.require_distinct_approver, now=now,

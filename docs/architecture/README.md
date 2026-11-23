@@ -24,7 +24,16 @@ This is the best starting point for business and architecture discussions. It se
 - deterministic policy, approval and execution controls;
 - security, observability, governance and audit evidence.
 
-Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits; in-limit funding and hedges are approved by a deterministic delegated-authority rule (SEK 50m / SEK 100m, then executed automatically), and anything above the limits needs the Treasurer. Only approved, re-validated instructions can enter the execution path.
+**Production baseline:** Fabric F16 (subject to load testing), native portal charts through the Control API,
+no Power BI or reporting semantic model, Azure Firewall Standard and two Standard v2 APIM gateways.
+This is a target design, not an inventory of deployed resources. Native charts replacing the PoV's embedded
+Advanced Analytics report still require implementation. F64 is not the selected capacity.
+
+The planned real-time path remains part of ADR 0010, but its Eventhouse / Eventstream capacity and any upstream
+Event Hubs are not yet fully costed in the F16 estimate. Its figures remain provisional. Do not treat the
+[production cost forecast](../production-cost-forecast.md) as a complete quote for that path.
+
+Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits; in-limit funding and hedges are approved by a deterministic delegated-authority rule (SEK 5m / SEK 100m, then executed automatically), and anything above the limits needs the Treasurer. Only approved, re-validated instructions can enter the execution path.
 
 The Cash Forecast path is now a genuine governed batch-ML flow. Fabric learns from 104 weeks of reconciled history, recursively tests a full 13-week holdout, retrains monthly, reuses the approved model for daily scoring, and publishes lower, central and upper estimates with model-registry evidence. There is no online model endpoint. The Cash Forecast Agent reads and explains these outputs but cannot calculate, alter, approve or execute a forecast.
 
@@ -41,7 +50,9 @@ prompts, completions, entity data or user data.
 
 This diagram shows the deployable Azure topology used for demonstrations, including resource groups, regional placement, private networking, managed identities, Container Apps, Microsoft Fabric, Foundry, Service Bus, SQL, Storage and the two API Management trust boundaries.
 
-Numbered badges 1–7 follow the lifecycle in the header banner (land and curate, agents read Gold, typed proposal, policy and delegated authority, Treasurer above limits, execute via APIM, reconcile and evidence), so arrows stay short and local instead of crossing the diagram. Reporting is served by Gold SQL views and by Power BI on the portal's Advanced Analytics page. A dashed strip lists the production-only services that are not deployed in the PoV.
+Numbered badges 1–7 follow the lifecycle in the header banner (land and curate, agents read Gold, typed proposal, policy and delegated authority, Treasurer above limits, execute via APIM, reconcile and evidence), so arrows stay short and local instead of crossing the diagram. Reporting is served by Gold SQL views and by the existing Power BI report on the portal's Advanced Analytics page. **Power BI remains a PoV feature, not a production dependency.** A dashed strip lists the production-only services that are not deployed in the PoV.
+
+Funding proposals pass nine deterministic guardrails (GR-*) in the policy engine and again before execution; see [ADR 0015](../decisions/0015-deterministic-funding-guardrails.md).
 
 Use it when discussing:
 
@@ -53,11 +64,39 @@ Use it when discussing:
 - how Log Analytics and Application Insights expose per-request tokens, cached input, latency and estimated model cost;
 - which production controls are simplified for PoV cost and operability.
 
-The repository's current Bicep templates are authoritative if a diagram and live deployment differ. PoV deviations and deployment evidence are recorded in [the Azure deployment plan](../../.azure/deployment-plan.md).
+The repository's Bicep describes deployable resources, but its defaults are not proof of live configuration.
+The PoV view follows the documented parameter overrides and deployment evidence in
+[the Azure deployment plan](../../.azure/deployment-plan.md); it is not a new live Azure inventory.
+In particular, Container Apps are in Norway East while the principal data / AI resources are in Sweden Central.
 
 Production-only capabilities are still reflected in this view when they materially affect the end-to-end design, but
 they must be placed in a clearly labelled **not deployed in the PoV** area. This keeps the two diagrams consistent
 without presenting target-state services as live resources.
+
+## Component alignment and deliberate differences
+
+| Component | Production reference | Documented PoV |
+|---|---|---|
+| ERP, bank, TMS and regional inputs | Source-specific integration; payroll/tax aggregates only | Synthetic Europe, MEA and Asia extracts; no live bank/SWIFT connectivity |
+| Fabric and forecasting | F16 planning baseline; Bronze/Silver, reconciliation gate, Gold Warehouse views and batch ML | F2, pausable; same governed batch flow at demonstration volumes |
+| Reporting | Native portal charts through the Control API; no Power BI or Direct Lake reporting dependency | Existing Power BI Advanced Analytics page retained; replacement not deployed |
+| Landing trigger | Immutable landing / Event Grid integration target and Activator | OneLake upload-complete event starts Activator; events are lost while F2 is paused. The old Storage Event Grid topic was deleted |
+| Intraday analytics | Planned Eventstream/Eventhouse, dashboard and freshness alerts; Event Hubs only if required; not yet fully costed | Not deployed; batch Gold remains authoritative |
+| Foundry agents and models | Six specialists, runner and catalogue; EU Data Zone `gpt-6-sol`, `gpt-5.4-mini`, `text-embedding-3-small`; PAYG | Same specialist/model selection. The Container Apps runner handles tools; agents are not six separate apps |
+| Document extraction | Regional Document Intelligence Layout, then small-model reasoning | Replacement for Mistral service verified; that does not establish a complete automated document-ingestion workflow |
+| Policy and document retrieval | AI Search S1, three replicas; embeddings support retrieval, not approvals | Search and Cosmos capability-host resources were removed. Policy checks / Gold tools are exposed through the Control API |
+| Application services | Eight roles: portal, Control API, runner, policy engine, router, regulatory validator, execution adapter, reconciliation | Nine apps: the same eight roles plus bank simulator; the router and runner tiles are subsets, not additional apps |
+| Messaging, state and evidence | Service Bus Premium; SQL Business Critical; immutable evidence storage | Service Bus Premium; SQL General Purpose serverless with cold-start risk; immutable archive |
+| Approval and execution | All checks must pass for delegated authority; Funding up to SEK 5m / Hedge up to SEK 100m, with routing exceptions respected; final validation and reconciliation | Same workflow with simulated bank instructions; not production banking or trade-repository submission |
+| API gateways | Agent Tool APIM and separate Execution APIM, Standard v2 | Developer gateways: public portal/tool path; internal execution gateway; no production SLA |
+| Identity and supply chain | Managed identities, Entra roles, mandatory four-eyes, MFA/Conditional Access, PIM, reviews, signed releases | Managed identities and role checks; four-eyes/freshness relaxable; catalogue and rules share the app image, with no signature admission |
+| Network and location | Sweden Central primary, hub/spoke, WAF_v2, Firewall Standard, private service access and private monitoring | Norway East ACA VNet peered to Sweden Central; no WAF/firewall; Fabric, portal APIM and monitoring exceptions documented |
+| Secrets and registry | Key Vault and ACR Premium | Key Vault and private registry; shared app image, not a claim of signed images |
+| Governance | Purview planned and priced for production | Purview deliberately not deployed; synthetic classification/evidence |
+| Monitoring and AI safety | Monitor/Log Analytics/App Insights, Defender, Sentinel, Content Safety/Prompt Shields, enforced evaluation gate | Logs, traces and per-run token/cost telemetry; evaluation gate warn-only; production safety layers not all deployed |
+| Notifications | Planned Teams/Outlook deep-links; decisions remain in portal/Control API | Portal experience; notifications not deployed |
+| Recovery and non-production | Separate non-production allowance; regional DR separately scoped and costed | Synthetic demonstration, no production RTO claim |
+| AI Gateway and ontologies | Discussed candidates only; not adopted by this diagram correction | Neither is being introduced |
 
 ## Policy engine sources and agent examples
 
@@ -79,12 +118,14 @@ The diagram also includes a worked example for each treasury agent. Use it when 
 
 [Edit the Excalidraw source](treasury-agent-platform.excalidraw)
 
-This is the earlier logical reference architecture. It remains useful for tracing design evolution, but the layered diagram above is the preferred presentation view and the single-subscription diagram is the preferred current-deployment view.
+This is a historical logical reference, **not the current baseline**. It may retain superseded choices such as Power BI.
+Use the two maintained views above for current design discussions; do not infer current scope from this archive.
 
 ## Viewing and editing
 
 - SVG files render directly in GitHub and most browsers.
-- `.excalidraw` files can be opened in [Excalidraw](https://excalidraw.com/) or a compatible editor.
+- `.excalidraw` files can be opened in [Microsoft's Excalidraw instance](https://aka.ms/excalidraw).
+  They embed the generated SVG; edit the Python generators for component-level changes.
 - Run `python scripts/generate_architecture_diagrams.py` after an architecture change. It regenerates both maintained
   SVG and Excalidraw views from their source generators.
 - Every architecture change must review both maintained views. Update both where the capability applies, or explicitly

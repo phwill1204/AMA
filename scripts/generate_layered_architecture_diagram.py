@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import os
 import re
@@ -37,7 +38,7 @@ def icon_cache():
         (AZURE_ICONS, root / "AzureIcons.zip", azure),
         (FABRIC_ICONS, root / "FabricIcons.zip", fabric),
     ):
-        if not target.exists():
+        if not any(target.rglob("*.svg")):
             urllib.request.urlretrieve(url, archive)
             with zipfile.ZipFile(archive) as zf:
                 zf.extractall(target)
@@ -253,8 +254,8 @@ def build_svg(icons):
         img(icons["fabric"], 38, 28, 34),
         img(icons["foundry"], 80, 28, 34),
         img(icons["rti"], 122, 28, 34),
-        text(190, 58, "Agentic Treasury Platform Architecture", 36, 700),
-        text(900, 56, "Valeron Group · production reference · Sweden Central primary · agents propose, in-limit actions auto-approved, Treasurer approves above limits, deterministic services execute", 16, 400, color="#605E5C"),
+        text(190, 45, "Agentic Treasury Platform Architecture", 30, 700),
+        text(190, 70, "Production reference · Sweden Central primary · F16 planning baseline · no Power BI · target state, not the live PoV", 16, 400, color="#605E5C"),
         # Main Fabric panel
         rect(20, 88, 1505, 722, PANEL_STROKE, "#FFFFFF", 18, 1.5),
         text(36, 230, "Insight", 19, 600),
@@ -265,12 +266,12 @@ def build_svg(icons):
         rect(130, 120, 1370, 210, "#2BAA8C", "#FFFFFF", 14, 3),
         rect(380, 150, 1095, 165, "none", "#EFEFF2", 12, 0),
         img(icons["fabric"], 195, 150, 96),
-        text(243, 278, "Microsoft\nFabric", 21, 700, "middle", TEAL_TEXT),
+        text(243, 278, "Microsoft Fabric\nF16 · load-test sizing", 17, 700, "middle", TEAL_TEXT),
         tile(490, 160, icons["datascience"], "Cash Forecast ML\nmonthly train · daily reuse\n13-week ranges"),
-        tile(700, 160, icons["semantic"], "Semantic\nmodels"),
-        tile(910, 160, icons["powerbi"], "Power BI\nsame-day liquidity"),
-        tile(1130, 160, icons["rtdash"], "Real-Time\nDashboard"),
-        tile(1350, 160, icons["rti"], "Activator\nfreshness alerts"),
+        tile(700, 160, icons["warehouse"], "Warehouse SQL\ntrusted treasury views"),
+        tile(910, 160, icons["containerapps"], "Portal-native charts\nproduction target"),
+        tile(1130, 160, icons["rtdash"], "Planned RT dashboard\nnot yet costed"),
+        tile(1350, 160, icons["rti"], "Activator\nlanding trigger · alerts"),
         poly([(744, 202), (864, 202)]),
         pill(650, 97, 330, 48, icons["fabric"], "Fabric · insight", "#2BAA8C", TEAL_TEXT),
         # Connector band and OneLake
@@ -281,15 +282,15 @@ def build_svg(icons):
         small_tile(340, 418, icons["lakehouse"], "Lakehouse\nBronze · Silver"),
         rect(565, 410, 390, 140, "#C8C8D0", "#FFFFFF", 10, 1.2),
         img(icons["warehouse"], 736, 422, 48),
-        text(760, 500, "Gold data products", 18, 700, "middle", TEAL_TEXT),
+        text(760, 492, "Gold data products", 18, 700, "middle", TEAL_TEXT),
         text(760, 520, "liquidity · exposure · covenants\nforecast · backtest · model registry", 13, 400, "middle", "#323130"),
         poly([(376, 482), (559, 482)], GREEN),
         text(468, 470, "reconciliation gate", 13, 600, "middle", TEAL_TEXT),
-        small_tile(1130, 418, icons["eventhouse"], "Eventhouse\nlive balance · quotes"),
+        small_tile(1130, 418, icons["eventhouse"], "Planned Eventhouse\nintraday · quotes"),
         poly([(1094, 482), (961, 482)], ORANGE, "7 5"),
         text(1027, 470, "EOD reconcile", 13, 600, "middle", "#B34700"),
         rect(1255, 440, 220, 70, "#A19F9D", "#F3F2F1", 10, 1.2),
-        text(1365, 469, "Real-time: provisional", 14, 600, "middle"),
+        text(1365, 469, "Intraday: provisional", 14, 600, "middle"),
         text(1365, 493, "Batch: authoritative", 14, 600, "middle"),
         pill(130, 358, 178, 48, icons["onelake"], "OneLake", "#1B76C2", "#1B76C2"),
         # Transform / ingestion lanes
@@ -312,13 +313,13 @@ def build_svg(icons):
         poly([(760, 625), (760, 593)], GREEN),
         rect(945, 625, 370, 122, "none", "#F0F0F3", 10, 0),
         img(icons["eventhubs"], 1008, 638, 44),
-        text(1030, 712, "Event Hubs", 15, 600, "middle", TEAL_TEXT),
+        text(1030, 712, "Event Hubs (if needed)", 13, 600, "middle", TEAL_TEXT),
         img(icons["eventstream"], 1168, 638, 44),
-        text(1190, 712, "Eventstream", 15, 600, "middle", TEAL_TEXT),
+        text(1190, 712, "Planned Eventstream", 14, 600, "middle", TEAL_TEXT),
         poly([(1070, 660), (1155, 660)], GREEN),
         poly([(1130, 840), (1130, 751)], GREEN, "10 7"),
         poly([(1130, 625), (1130, 593)], GREEN, "10 7"),
-        text(1142, 790, "seconds", 13, 600, "start", GREEN),
+        text(1142, 790, "planned hot path", 13, 600, "start", GREEN),
         # Data sources strip
         rect(20, 822, 1865, 182, PANEL_STROKE, "#FFFFFF", 18, 1.5),
         text(30, 900, "Data\nSources", 15, 600),
@@ -329,7 +330,7 @@ def build_svg(icons):
         group(600, 320, "Banking and treasury (end of day)"),
         source(680, "bank", "#1B3A57", "Bank statements\nMT940 · camt.053"),
         source(840, "chart", "#5C2D91", "TMS\npositions · trades"),
-        group(945, 370, "Real-time streaming sources"),
+        group(945, 370, "Planned real-time sources"),
         source(1010, "waves", "#E8473B", "Intraday bank\nMT942 · camt.052"),
         source(1130, "fx", "#F7630C", "FX spot and\nforward points"),
         source(1250, "events", "#5C2D91", "TMS events\ntrades · confirms"),
@@ -344,16 +345,20 @@ def build_svg(icons):
         text(1710, 236, "Microsoft Foundry", 24, 600, "middle", "#2B59C3"),
         img(icons["foundry"], 1577, 260, 34),
         text(1624, 284, "Six treasury agents", 17, 600),
-        img(icons["contentsafety"], 1577, 309, 34),
-        text(1624, 333, "Content Safety ·\nPrompt Shields", 15, 600),
-        img(icons["openai"], 1577, 358, 34),
-        text(1624, 382, "Models · EU Data Zone", 17, 600),
-        rect(1565, 415, 292, 64, "none", "#ECEFFB", 10, 0),
-        img(icons["search"], 1577, 427, 40),
-        text(1628, 445, "Azure AI Search", 20, 600, "start", "#2B59C3"),
-        text(1628, 467, "policy and regulatory grounding", 13, 400, color="#605E5C"),
-        text(1710, 520, "read-only tools via agent APIM", 13, 400, "middle", "#605E5C"),
-        poly([(1500, 226), (1528, 226), (1528, 277), (1570, 277)]),
+        img(icons["openai"], 1577, 300, 30),
+        text(1620, 318, "6-sol · 5.4-mini · embeddings", 14, 600),
+        text(1620, 337, "EU Data Zone · pay-as-you-go", 12, 400),
+        text(1577, 366, "Document Intelligence · Layout", 15, 600),
+        text(1577, 387, "Regional extraction · not a chat model", 12, 400),
+        img(icons["contentsafety"], 1577, 400, 30),
+        text(1620, 420, "Content Safety · Prompt Shields", 13, 600),
+        img(icons["search"], 1577, 440, 30),
+        text(1620, 458, "AI Search S1 · 3 replicas", 15, 600),
+        text(1620, 477, "Policy / document retrieval target", 12, 400),
+        rect(1565, 494, 292, 55, "#0078D4", "#ECEFFB", 8, 1),
+        text(1710, 516, "Agent runner · Container App", 15, 600, "middle"),
+        text(1710, 537, "Catalogue · eval gate · tools via APIM", 12, 400, "middle"),
+        poly([(1500, 500), (1530, 500), (1530, 523), (1565, 523)]),
         # Deterministic control
         poly([(1710, 563), (1710, 577)], BLUE, None, 3, True),
         text(1722, 574, "typed proposals", 12, 600, "start", BLUE),
@@ -361,47 +366,45 @@ def build_svg(icons):
         text(1710, 614, "Deterministic control", 22, 700, "middle"),
     ]
     items = [
-        ("apim", "API\nManagement"),
-        ("containerapps", "Control API\nqueued runs"),
-        ("containerapps", "Workflow\nrouter"),
-        ("servicebus", "Service Bus\nrun + control"),
-        ("sql", "SQL\nledger"),
-        ("storage", "WORM\nevidence"),
+        ("containerapps", "Control API\nhuman decisions"),
+        ("containerapps", "Policy engine\nrule checks"),
+        ("containerapps", "Workflow router\nqueue hand-offs"),
+        ("containerapps", "Pre-exec validator\nfinal checks"),
+        ("containerapps", "Execution adapter\nbank instructions"),
+        ("containerapps", "Reconciliation\nconfirm outcome"),
     ]
     for i, (key, label) in enumerate(items):
         x = 1568 + (i % 2) * 158
-        y = 634 + (i // 2) * 57
-        s.append(img(icons[key], x, y, 38))
-        s.append(text(x + 46, y + 16, label, 14, 600))
+        y = 632 + (i // 2) * 48
+        s.append(img(icons[key], x, y, 30))
+        s.append(text(x + 36, y + 13, label, 12, 600))
     s += [
+        text(1710, 795, "Service Bus Premium · SQL BC · WORM evidence", 12, 600, "middle"),
         poly([(1710, 812), (1710, 852)], BLUE, None, 3, True),
         text(1722, 838, "execute · confirm", 12, 600, "start", BLUE),
         glyph("bank", 1608, 912, "#1B3A57"),
-        text(1650, 896, "Execution boundary", 18, 700, "start", "#1B76C2"),
-        text(1650, 920, "TMS · Banks / SWIFT\nTrade repository", 14, 400, "start", "#323130"),
-        rect(1524, 800, 180, 76, "#C25400", "#FFF1E0", 8, 2),
-        text(1614, 820, "NEW · Delegated authority", 12, 700, "middle", "#C25400"),
-        text(1614, 840, "Funding ≤ SEK 50m", 11, 500, "middle", "#C25400"),
-        text(1614, 855, "Hedge ≤ SEK 100m", 11, 500, "middle", "#C25400"),
-        text(1614, 870, "Above limit → Treasurer", 11, 600, "middle", "#A4262C"),
-        text(1710, 993, "Systems of record", 16, 600, "middle", "#1B3A57"),
+        text(1650, 888, "Execution APIM", 18, 700, "start", "#1B76C2"),
+        text(1650, 912, "TMS · Banks / SWIFT\nLive integration required", 13, 400, "start", "#323130"),
+        text(1710, 960, "Auto-approval only if every required check passes", 12, 600, "middle", "#C25400"),
+        text(1710, 979, "Funding ≤ SEK 5m · Hedge ≤ SEK 100m", 12, 600, "middle", "#C25400"),
+        text(1710, 998, "Above limits / routed exceptions → Treasurer", 12, 600, "middle", "#A4262C"),
         # Application layer
         rect(1900, 88, 240, 916, PANEL_STROKE, "#FFFFFF", 18, 1.5),
         text(2020, 124, "Application\nlayer", 24, 700, "middle"),
         rect(1915, 170, 210, 820, "none", "#EFEFF2", 12, 0),
         rect(1925, 176, 190, 40, "#C25400", "#FFF1E0", 8, 1.5),
         img(icons["appgw"], 1930, 180, 32),
-        text(2040, 193, "WAF_v2 · Prevention", 11, 700, "middle", "#C25400"),
-        text(2040, 207, "zones 1-3 · private frontend", 10, 500, "middle", "#605E5C"),
+        text(2040, 191, "WAF_v2 · Prevention", 11, 700, "middle", "#C25400"),
+        text(2040, 210, "zones 1-3 · private frontend", 10, 500, "middle", "#605E5C"),
         img(icons["containerapps"], 1992, 235, 56),
         text(2020, 318, "Treasurer\nportal", 18, 700, "middle"),
-        img(icons["powerbi"], 1992, 375, 56),
-        text(2020, 458, "Power BI\nembedded", 18, 700, "middle"),
+        glyph("chart", 2020, 403, "#0078D4"),
+        text(2020, 458, "Native charts\nvia Control API", 18, 700, "middle"),
         brand_tile(2020, 555, "T", "#5B5FC7"),
         text(2020, 638, "Teams", 18, 700, "middle"),
         brand_tile(2020, 720, "O", "#0F6CBD"),
         text(2020, 803, "Outlook", 18, 700, "middle"),
-        text(2020, 900, "Cards deep-link to\nthe portal; human approvals\nare recorded by the\nControl API; in-limit by\ndelegated authority", 12, 400, "middle", "#605E5C"),
+        text(2020, 875, "Agent Tool APIM protects\nportal / tool API access.\nTeams / Outlook cards\nare planned deep-links.\nDecisions stay in the\nControl API and ledger.", 12, 400, "middle", "#605E5C"),
         poly([(1875, 660), (1888, 660), (1888, 263), (1986, 263)]),
         poly([(1888, 583), (1986, 583)]),
         poly([(1888, 748), (1986, 748)]),
@@ -413,8 +416,8 @@ def build_svg(icons):
     sec = [
         ("purview", "Microsoft\nPurview"),
         ("identity", "Entra ID · MFA · CA\nPIM · managed IDs"),
-        ("keyvault", "Key Vault"),
-        ("firewall", "WAF · Firewall\nPrivate Link"),
+        ("keyvault", "Key Vault\nACR Premium"),
+        ("firewall", "Firewall Standard\nWAF · Private Link"),
         ("defender", "Defender for Cloud\nand AI Services"),
         ("sentinel", "Monitor · Sentinel\nrequest tokens · cost"),
         ("policy", "Azure Policy"),
@@ -429,12 +432,12 @@ def build_svg(icons):
         poly([(40, 1150), (100, 1150)], GREEN),
         text(110, 1155, "Batch, authoritative", 14),
         poly([(290, 1150), (350, 1150)], GREEN, "10 7"),
-        text(360, 1155, "Real-time hot path, provisional (seconds)", 14),
+        text(360, 1155, "Planned real-time, provisional / not yet costed", 13),
         poly([(650, 1150), (710, 1150)], ORANGE, "7 5"),
         text(720, 1155, "Real-time to insight and reconciliation", 14),
         poly([(1000, 1150), (1060, 1150)]),
         text(1070, 1155, "Agent, control and application flows", 14),
-        text(2140, 1155, "Official Microsoft Azure and Fabric icons · Teams and Outlook shown as simplified tiles", 13, 400, "end", "#605E5C"),
+        text(2140, 1176, "Target controls include private Fabric / monitoring access, signed releases and enforced agent evaluations. Optional DR is separately costed.", 13, 400, "end", "#605E5C"),
         "</svg>",
     ]
     return "".join(s)
@@ -459,9 +462,9 @@ def ex_base(kind, element_id, x, y, w, h):
         "groupIds": [],
         "frameId": None,
         "roundness": {"type": 3} if kind == "rectangle" else None,
-        "seed": abs(hash(element_id)) % 2147483647,
+        "seed": int(hashlib.sha256(element_id.encode()).hexdigest()[:8], 16) % 2147483647,
         "version": 1,
-        "versionNonce": abs(hash(element_id + "-v")) % 2147483647,
+        "versionNonce": int(hashlib.sha256((element_id + "-v").encode()).hexdigest()[:8], 16) % 2147483647,
         "isDeleted": False,
         "boundElements": [],
         "updated": 1,
@@ -503,7 +506,6 @@ def main():
     cache = icon_cache()
     icons = {
         "appgw": find_icon(cache, r"Application-Gateways\.svg$"),
-        "powerbi": find_icon(cache, r"power_bi_48_color\.svg$", True),
         "purview": find_icon(cache, r"purview_48_color\.svg$", True),
         "foundry": find_icon(cache, r"Foundry-Agent-Service\.svg$"),
         "search": find_icon(cache, r"Cognitive-Search\.svg$"),
@@ -529,7 +531,6 @@ def main():
         "onelake": find_icon(cache, r"^one_lake_48_color\.svg$", True),
         "pipeline": find_icon(cache, r"^pipeline_48_item\.svg$", True),
         "notebook": find_icon(cache, r"^notebook_48_item\.svg$", True),
-        "semantic": find_icon(cache, r"^semantic_model_48_item\.svg$", True),
         "rtdash": find_icon(cache, r"^real_time_dashboard_48_item\.svg$", True),
         "datascience": find_icon(cache, r"^data_science_48_color\.svg$", True),
         "contentsafety": find_icon(cache, r"Content-Safety\.svg$"),

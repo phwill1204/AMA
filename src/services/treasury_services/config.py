@@ -51,7 +51,7 @@ class Settings:
     # Delegated authority (POL-FUND-001 / POL-FX-003): in-limit Funding and Hedge proposals are auto-approved.
     auto_approve_enabled: bool = field(default_factory=lambda: _flag("AUTO_APPROVE_ENABLED", True))
     auto_approve_funding_limit_sek: float = field(
-        default_factory=lambda: float(os.getenv("AUTO_APPROVE_FUNDING_LIMIT_SEK", "50000000")))
+        default_factory=lambda: float(os.getenv("AUTO_APPROVE_FUNDING_LIMIT_SEK", "5000000")))
     auto_approve_hedge_limit_sek: float = field(
         default_factory=lambda: float(os.getenv("AUTO_APPROVE_HEDGE_LIMIT_SEK", "100000000")))
     # Evaluation gate (RC-AI-01): off, warn (log and record) or enforce (refuse to run an agent that fails). Production: enforce.

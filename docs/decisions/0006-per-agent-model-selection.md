@@ -1,7 +1,7 @@
 # 0006. Per-agent model selection
 
 - Status: Accepted
-- Date: 2026-10-02 (revised: the PoV now runs the production models)
+- Date: 2026-10-02 (revised: the PoV now runs the production models; Mistral Document AI replaced by Azure Document Intelligence Layout)
 
 ## Context
 
@@ -28,7 +28,7 @@ All deployments are EU Data Zone Standard in the Sweden Central Foundry account.
 |---|---|---|---:|---:|
 | `gpt-6-sol` | 2026-09-22 | 11 March 2028 | 50 units | 333 units |
 | `gpt-5.4-mini` | 2026-03-17 | 21 September 2027 | 30 units | 1,000 units |
-| `mistral-document-ai-2512` | v1 | Not announced | 10 units | 40 units |
+| Azure Document Intelligence Layout (not a model deployment; billed per page) | v4.0 GA | Stable GA service | Same Foundry account | Per-page, not quota-bound |
 | `text-embedding-3-small` | 1 | 9 February 2028 | 10 units | 1,000 units |
 
 | Agent | Model | Why it fits |
@@ -38,7 +38,7 @@ All deployments are EU Data Zone Standard in the Sweden Central Foundry account.
 | Cash Forecast | `gpt-5.4-mini` | Explains variances and anomalies the statistical forecast has already calculated. The work is high-volume and structured, so a fast, cheap model with strong tool use is enough. |
 | Regulatory Reporting | `gpt-5.4-mini` | Reconciles bank EMIR reports field by field and drafts exception text. The work is deterministic-adjacent and high-volume. Accuracy comes from the checks, not the model. |
 | Treasury Supervisor | `gpt-5.4-mini` | Routes, summarises and escalates. It has low reasoning depth, is latency-sensitive and never executes anything. |
-| Covenant and Fee | `mistral-document-ai-2512` for extraction, then `gpt-5.4-mini` for reasoning | Loan agreements and bank fee statements are long, often scanned PDFs with tables. A document-AI model gives structured, layout-aware extraction with page references to cite. The small model then compares the extracted terms with Gold data. |
+| Covenant and Fee | Azure Document Intelligence Layout for extraction, then `gpt-5.4-mini` for reasoning | Loan agreements and bank fee statements are long, often scanned PDFs with tables. Document Intelligence Layout gives structured, layout-aware extraction with page numbers and bounding boxes to cite, and lists Swedish as a supported language. It is a first-party Azure service on the same Foundry account, so it adds no provider review. The small model then compares the extracted terms with Gold data. |
 
 `text-embedding-3-small` serves policy and document retrieval for every agent. `gpt-6.1-sol` (2026-09-29) is also available as Data Zone and is the first candidate upgrade for `gpt-6-sol`, through the gates below.
 
@@ -52,7 +52,7 @@ These are planning estimates for the case-study group, not measurements. They as
 | Intercompany Funding (`gpt-6-sol`) | Daily liquidity positions for 60 entities; about 150 loan or sweep proposals | ~1,700 | ~20M / 3M |
 | Cash Forecast (`gpt-5.4-mini`) | 60 entity forecast reviews a day; about 300 anomaly alerts | ~3,800 | ~30M / 3M |
 | Regulatory Reporting (`gpt-5.4-mini`) | About 800 trades reconciled against bank EMIR reports; about 80 breaks explained | ~500 | ~3M / 0.5M |
-| Covenant and Fee (`mistral-document-ai-2512` + `gpt-5.4-mini`) | 40 bank fee statements and about 20 facility agreements or compliance certificates | ~100 | ~2,400 pages; ~2M / 0.3M |
+| Covenant and Fee (Document Intelligence Layout + `gpt-5.4-mini`) | 40 bank fee statements and about 20 facility agreements or compliance certificates | ~100 | ~2,400 pages; ~2M / 0.3M |
 | Supervisor and treasurer questions (`gpt-5.4-mini`) | Routing, escalation and about 400 user sessions | ~5,000 | ~21M / 1.5M |
 | Retrieval (`text-embedding-3-small`) | Document indexing and retrieval queries | ~10,000 | ~3M |
 
@@ -64,9 +64,9 @@ These are planning estimates for the case-study group, not measurements. They as
 |---|---|---:|
 | `gpt-6-sol` | $2.40 input, $0.24 cached input, $3.00 cache write, $12.00 output per 1M tokens | ~$155 |
 | `gpt-5.4-mini` | $0.82 input, $0.08 cached input, $4.95 output per 1M tokens | ~$50 |
-| `mistral-document-ai-2512` | $3.30 per 1,000 pages | ~$8 |
+| Azure Document Intelligence Layout | $10.00 per 1,000 pages | ~$24 |
 | `text-embedding-3-small` | $0.025 per 1M tokens | <$1 |
-| **Total** | | **~$215** (about $650 with a 3× safety margin) |
+| **Total** | | **~$231** (about $700 with a 3× safety margin) |
 
 ### Billing model: pay-as-you-go, not provisioned throughput
 
@@ -87,6 +87,7 @@ All deployments use pay-as-you-go **Data Zone Standard**. Provisioned throughput
 | Dedicated reasoning models (for example the o-series) for FX and Funding | Higher latency and less predictable output length. Their chain-of-thought is not exposed for audit, and the calculations they would add are done deterministically anyway. |
 | Claude, Grok or other third-party models in Foundry | Not consistently available as EU Data Zone deployments in Sweden Central. They would add a separate provider relationship and a new data-processing review under the AI Act and GDPR. Reconsider if residency and contracts allow. |
 | Open-weight models self-hosted on AKS or Container Apps | The group would carry model hosting, patching, safety filtering and evaluation itself. That raises NIS2 and DORA-style operational burden with no accuracy benefit for this work. |
+| `mistral-document-ai-2512` (the original choice) | Foundry lists it for retirement in November 2026 with no named successor, so it cannot be the production extractor. Replaced by Document Intelligence Layout. Mistral's newer OCR models were not confirmed as EU Data Zone deployments in Sweden Central. |
 | A general LLM reading PDFs directly for covenants | Weaker on scanned tables and layout, with less reliable page citations. That conflicts with the "cite or abstain" guardrail. |
 | Provisioned throughput (PTU) reservations | `gpt-6-sol` has no Data Zone PTU in Sweden Central (Global only, which residency excludes). For `gpt-5.4-mini`, the 15-unit minimum costs about $4,680 a month against about $50 on pay-as-you-go. See the billing section above. |
 | Fine-tuned models | No labelled treasury corpus exists yet. Fine-tuning would also turn the model into a bespoke asset to validate and retain. Prompting, retrieval and deterministic checks are enough. |
@@ -111,6 +112,6 @@ Running the production model is not the same as being allowed to act. An agent m
 ## Consequences
 
 - The PoV's evaluation, latency and cost figures apply directly to production; no second evaluation cycle is needed for a model swap at go-live.
-- Inference cost is higher than a single small model, driven mainly by `gpt-6-sol`, but is estimated at about $215 a month at list prices because FX and funding volumes are low and billing is pay-as-you-go. Budget alerts should be set at three times this estimate, and the estimate should be replaced with pilot telemetry.
-- Two model families plus one document-AI model must be monitored for retirement dates, quota and evaluation drift. The earliest forced upgrade is `gpt-5.4-mini` on 21 September 2027; re-evaluate every affected agent before then.
+- Inference cost is higher than a single small model, driven mainly by `gpt-6-sol`, but is estimated at about $231 a month at list prices because FX and funding volumes are low and billing is pay-as-you-go. Budget alerts should be set at three times this estimate, and the estimate should be replaced with pilot telemetry.
+- Two model families plus Document Intelligence must be monitored for retirement dates, quota and evaluation drift. The earliest forced upgrade is `gpt-5.4-mini` on 21 September 2027; re-evaluate every affected agent before then.
 - Because controls are deterministic, a model change can make proposals better or worse but cannot bypass a policy, approval or regulatory check.

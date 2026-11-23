@@ -77,6 +77,17 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
         "Arm's-length interest band by borrower risk tier (benchmark, low, high, method, basis). "
         "Cite it in transferPricing; the rate must sit inside the band.",
         "risk_tier", ("risk_tier",)),
+    "intercompany_facility": GoldProduct(
+        "Approved intercompany credit facility per borrower: limit, drawn, remaining, status, expiry and board "
+        "resolution. The loan must fit the remaining limit of an Active facility.",
+        "borrower_entity_id", ("borrower_entity_id", "facility_status")),
+    "entity_financials": GoldProduct(
+        "Equity, share capital, interest-bearing debt and EBITDA per entity (thin-capitalisation and equity-floor inputs).",
+        "entity_id", ("entity_id",)),
+    "ap_payment_verification": GoldProduct(
+        "Payables due in 14 days per entity: verified (PO-matched) versus anomalous (exception, duplicate, hold, spike). "
+        "Shows whether a funding need is backed by genuine invoices.",
+        "entity_id", ("entity_id",)),
     "funding_candidates": GoldProduct(
         "One row per borrower (Shortfall) or lender (surplus) with amount needed or available, cash-pool and "
         "jurisdiction status, and the arm's-length band for the entity's risk tier. Start here for funding.",
@@ -131,7 +142,8 @@ CATALOG: dict[str, AgentSpec] = {
         AgentSpec(
             "intercompany-funding", "intercompany-funding", "gpt-6-sol",
             ("funding_candidates", "liquidity_position_entity", "fact_liquidity_daily", "dim_entity",
-             "funding_eligibility", "tp_benchmark", "jurisdiction_register"),
+             "funding_eligibility", "tp_benchmark", "jurisdiction_register", "intercompany_facility",
+             "entity_financials", "ap_payment_verification"),
             ("Funding",),
             "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls.",
         ),

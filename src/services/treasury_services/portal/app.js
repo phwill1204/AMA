@@ -177,7 +177,7 @@ function donut(items, centre = "") {
 
 const AGENTS = {
   "cash-forecast": { route: "cash-forecast", title: "Cash Forecast", level: "L4", mode: "Explains and flags; no action taken", icon: "📈" },
-  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Auto-approved ≤ SEK 50m; Treasurer above", icon: "⇄" },
+  "intercompany-funding": { route: "intercompany", title: "Intercompany Funding", level: "L3", mode: "Auto-approved ≤ SEK 5m; Treasurer above", icon: "⇄" },
   "fx-hedging": { route: "fx", title: "FX Hedging", level: "L3", mode: "Auto-approved ≤ SEK 100m; Treasurer above", icon: "💱" },
   "covenant-fee": { route: "covenants-fees", title: "Covenants & Fees", level: "L4", mode: "Monitors and raises alerts", icon: "🛡" },
   "regulatory-reporting": { route: "regulatory", title: "Regulatory Reporting", level: "L4", mode: "Drafts only; a person submits", icon: "📄" },
@@ -564,7 +564,10 @@ function agentHeader(name, wm, sub) {
   return topbar(`${a.icon} ${esc(a.title)} ${aiTag("AI-assisted")}`, sub, `${asOf(wm)}<span class="pill dark">${esc(a.mode)}</span>`);
 }
 
+const NO_RECENT_PANEL = new Set(["cash-forecast"]);
+
 function agentFooter(name) {
+  if (NO_RECENT_PANEL.has(name)) return `${card("Ask for an updated review", runPanel(name), aiTag("AI-assisted"))}<div id="agent-detail"></div>`;
   return `<div class="grid g2">
     ${card("Ask for an updated review", runPanel(name), aiTag("AI-assisted"))}
     ${card("Recent recommendations", `<div id="recent"><p class="muted">Loading&hellip;</p></div>`, `<a href="#/approvals">Approvals →</a>`)}
@@ -573,6 +576,7 @@ function agentFooter(name) {
 
 async function wireAgent(main, name) {
   wireRuns(main);
+  if (!main.querySelector("#recent")) return;
   try {
     const rows = (await proposals({ agent: name, limit: 25 }));
     const el = main.querySelector("#recent");
@@ -603,6 +607,7 @@ const pages = {
       gold("bank_fee_exceptions"), gold("guarantee_expiry"), gold("emir_submission_status"), proposals(),
       autoApprovals({ since_days: 7 }),
     ]);
+    const runsLatest = await api("/agents/runs-latest").catch(() => []);
     const L = liq.rows;
     const asOfDay = day(liq.watermark.as_of_date);
     const pending = props.filter((p) => p.status === "PendingApproval");
@@ -628,7 +633,8 @@ const pages = {
     const stale = L.filter((r) => Number(r.stale_accounts) > 0);
 
     // Daily cycle: a step is done when its agent has proposals against today's Gold watermark.
-    const ranToday = (name) => props.some((p) => p.agent_name === name && day(p.data_as_of) === asOfDay);
+    const ranToday = (name) => props.some((p) => p.agent_name === name && day(p.data_as_of) === asOfDay)
+      || (Array.isArray(runsLatest) ? runsLatest : []).some((r) => r.agent === name && r.dataAsOf && day(r.dataAsOf) === asOfDay);
     const step = (label, sub, state) => `<div class="step ${state}">${esc(label)}<br><small>${esc(sub)}</small></div>`;
     const flow = [step("Ingest → Gold", `${day(liq.watermark.as_of_date)}`, "done"),
       ...["cash-forecast", "intercompany-funding", "fx-hedging", "covenant-fee", "regulatory-reporting"].map((n) => step(AGENTS[n].title, ranToday(n) ? "ran on today's data" : "awaiting run", ranToday(n) ? "done" : "")),
@@ -725,7 +731,7 @@ const pages = {
     main.innerHTML = `${topbar("Approvals", "Recommendations ready for accountable review. Your decision is recorded with the supporting evidence before any action can proceed.", isApprover() ? `<span class="pill ok">Can approve</span>` : `<span class="pill warn">Read-only access</span>`)}
       <div class="grid g4" id="appr-kpis"></div>
       <div class="filters">
-        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", "Informational", ""].map((s) => `<option value="${s}">${s || "All statuses"}</option>`).join("")}</select>
+        <select id="f-status">${["PendingApproval", "Approved", "Validated", "Executing", "Executed", "PartiallyExecuted", "ReconciliationBreak", "ExecutionBlocked", "Rejected", "PolicyRejected", "Blocked", "Routed", "Abstained", "Informational", ""].map((s) => `<option value="${s}">${s === "Approved" ? "Approved (incl. executed)" : s || "All statuses"}</option>`).join("")}</select>
         <select id="f-agent"><option value="">All specialists</option>${Object.entries(AGENTS).map(([n, a]) => `<option value="${esc(n)}">${esc(a.title)}</option>`).join("")}</select>
         <select id="f-type"><option value="">All recommendation types</option></select>
       </div>
@@ -748,8 +754,8 @@ const pages = {
     const load = async () => {
       $("#list").innerHTML = `<p class="muted">Loading&hellip;</p>`;
       const status = $("#f-status").value;
-      const [rows, everything] = await Promise.all([proposals(status ? { status } : {}), proposals()]);
-      all = rows;
+      const everything = await proposals();
+      all = status === "Approved" ? everything.filter(approvedish) : status ? everything.filter((p) => p.status === status) : everything;
       const today = new Date().toISOString().slice(0, 10);
       $("#appr-kpis").innerHTML = kpi("Pending approval", String(everything.filter((p) => p.status === "PendingApproval").length), "awaiting a treasurer", "warn") +
         kpi("Approved", String(everything.filter(approvedish).length), `${everything.filter((p) => ["Executed", "PartiallyExecuted"].includes(p.status)).length} executed · ${everything.filter((p) => approvedish(p) && day(p.received_at) === today).length} received today`, "neutral") +
@@ -789,10 +795,38 @@ const pages = {
   },
 
   async "cash-forecast"(main) {
-    const [acc, weekly, liq, future] = await Promise.all([
+    const [acc, weekly, liq, future, entityFuture, rates, entityWeekly] = await Promise.all([
       gold("agg_forecast_model_accuracy"), view("forecast-accuracy-weekly"),
       gold("liquidity_position_entity"), view("forecast-13-week-group"),
+      view("forecast-13-week-entity").catch(() => ({ rows: [] })), gold("fx_rate_latest").catch(() => ({ rows: [] })),
+      view("forecast-13-week-entity-weekly").catch(() => ({ rows: [] })),
     ]);
+    const entityForecast = Object.fromEntries(entityFuture.rows.map((r) => [r.entity_id, r]));
+    const weeklyByEntity = groupBy(entityWeekly.rows, "entity_id");
+    const cashPaths = liq.rows.map((r) => {
+      let cash = Number(r.cash_sek);
+      const minimum = Number(r.minimum_buffer_sek);
+      const points = (weeklyByEntity[r.entity_id] || []).slice().sort((a, b) => a.horizon_week - b.horizon_week).map((w) => {
+        cash += Number(w.forecast_net_sek);
+        return { week_start: w.week_start, horizon_week: w.horizon_week, cash };
+      });
+      const low = points.length ? points.reduce((m, p) => (p.cash < m.cash ? p : m)) : null;
+      const firstBelow = points.find((p) => p.cash < minimum) || null;
+      return { entity_id: r.entity_id, name: String(r.legal_name), cash0: Number(r.cash_sek), minimum, points, low, firstBelow, weeksBelow: points.filter((p) => p.cash < minimum).length };
+    });
+    const atRisk = cashPaths.filter((p) => p.firstBelow).sort((a, b) => a.firstBelow.horizon_week - b.firstBelow.horizon_week || (a.low.cash - a.minimum) - (b.low.cash - b.minimum));
+    const pathChart = (id) => {
+      const p = cashPaths.find((x) => x.entity_id === id);
+      if (!p || !p.points.length) return `<div class="empty">No weekly forecast is published for this location.</div>`;
+      const w0 = p.points[0].week_start;
+      const pts = [[-7, p.cash0], ...p.points.map((x) => [daysBetween(w0, x.week_start), x.cash])];
+      return lineChart({
+        series: [{ cls: "c0", dot: true, points: pts }],
+        hlines: [{ y: p.minimum, cls: "cred", label: "Minimum cash required" }],
+        xTicks: p.points.filter((_, i) => i % 2 === 0).map((x) => ({ x: daysBetween(w0, x.week_start), label: day(x.week_start) })),
+      }) + `<p class="muted">${p.firstBelow ? `Falls below the minimum in week ${p.firstBelow.horizon_week} (${esc(day(p.firstBelow.week_start))}); lowest point ${sek(p.low.cash)} in week ${p.low.horizon_week}.` : `Stays above the minimum for all 13 weeks; lowest point ${sek(p.low.cash)} in week ${p.low.horizon_week}.`}</p>`;
+    };
+    const defaultPath = (atRisk[0] || cashPaths.slice().sort((a, b) => (a.low?.cash - a.minimum) - (b.low?.cash - b.minimum))[0])?.entity_id;
     const models = Object.entries(groupBy(acc.rows, "model_version")).map(([m, rows]) => ({
       m, obs: sum(rows, "observations"), wape: sum(rows, (r) => r.wape * r.observations) / (sum(rows, "observations") || 1), bias: sum(rows, (r) => r.bias * r.observations) / (sum(rows, "observations") || 1),
     })).sort((a, b) => a.wape - b.wape);
@@ -867,14 +901,18 @@ const pages = {
         ${card("Cash above or below the required minimum", outlookChart)}
         ${card("What treasury should review", priorities)}
       </div>
-      ${card("Location cash outlook", table(locations, [
+      ${card("Location cash outlook (SEK)", table(locations, [
         { key: "legal_name", label: "Location" }, { key: "region" },
         { key: "cash_sek", label: "Cash Balance", num: 1, fmt: short }, { key: "ar_expected_sek", label: "Account Receivable Expected", num: 1, fmt: short }, { key: "ar_disputed_sek", label: "Account Receivable Disputed", num: 1, fmt: short },
-        { key: "ap_due_sek", label: "Account Payable", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected Cash Remaining", num: 1, fmt: short },
+        { key: "ap_due_sek", label: "Account Payable", num: 1, fmt: short }, { key: "projected_cash_sek", label: "Projected Cash Remaining", num: 1, cls: "strong", fmt: short },
         { key: "minimum_buffer_sek", label: "Minimum Cash Required", num: 1, fmt: short },
         { key: "headroom_to_buffer_sek", label: "Above / (Below) Minimum", num: 1, fmt: (v) => sek(v, true).replace("SEK ", "") },
+        { key: "entity_id", label: "13-Week Forecast Net Cash Flow", num: 1, fmt: (v) => (entityForecast[v] ? sek(entityForecast[v].forecast_net_sek, true).replace("SEK ", "") : "–") },
+        { key: "entity_id", label: "Forecast Cash at Week 13", num: 1, fmt: (v, r) => (entityForecast[v] ? short(Number(r.cash_sek) + Number(entityForecast[v].forecast_net_sek)) : "–") },
         { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Forecast Reliability", fmt: (v) => badge(v) },
-      ]), "", "spaced")}
+      ]) + `<p class="muted">All amounts are in SEK, the group reporting currency; m = million, k = thousand. Forecast net cash flow is the sum of the approved 13-week forecast for the location; forecast cash at week 13 is the current cash balance plus that flow. Local-currency amounts are converted at the latest validated rate to SEK on or before the data date (${esc(day(liq.watermark.as_of_date))}), held constant across the 13 weeks (no forward rates).</p>
+        ${rates.rows.length ? `<details class="technical"><summary>Exchange rates used (to SEK)</summary><p class="muted">${rates.rows.slice().sort((a, b) => a.currency.localeCompare(b.currency)).map((r) => `${esc(r.currency)} ${Number(r.rate_to_sek).toFixed(4)}`).join(" · ")}</p></details>` : ""}`, "", "spaced")}
+            ${card("Weekly cash path by location", `<div class="filters"><select id="path-entity">${cashPaths.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.entity_id)}"${p.entity_id === defaultPath ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div><div id="path-chart">${defaultPath ? pathChart(defaultPath) : ""}</div><p class="muted">Cash path = today's cash balance plus the forecast net cash flow each week, compared with the location's minimum cash required. It differs from the Shortfall status, which uses known receivables and payables only.</p>`, aiTag("Forecast"))}
       <details class="card technical model-performance">
         <summary>Forecast method performance <span>For forecasting and platform owners</span></summary>
         <p class="muted">These measures monitor how the forecasting methods perform. They support model oversight but do not change the treasury cash outlook above.</p>
@@ -891,6 +929,7 @@ const pages = {
       </details>
       ${agentFooter("cash-forecast")}`;
     await wireAgent(main, "cash-forecast");
+    main.querySelector("#path-entity")?.addEventListener("change", (e) => { main.querySelector("#path-chart").innerHTML = pathChart(e.target.value); });
   },
 
   async intercompany(main) {
@@ -1051,7 +1090,7 @@ const pages = {
         ${card("Segregation of duties", table([
           { who: "Treasury agents (Foundry, managed identity)", can: "Read allowlisted Gold through the agent gateway; submit proposals", cannot: "Approve, execute, or reach the TMS or banks" },
           { who: "Treasury.Viewer", can: "View cockpit, proposals and evidence", cannot: "Decide on proposals" },
-          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 50m and Hedges up to SEK 100m once every policy rule passes; each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
+          { who: "Delegated authority (policy engine, DA-LIMIT-01)", can: "Auto-approve Funding up to SEK 5m and Hedges up to SEK 100m once every policy rule and funding guardrail passes (loans above SEK 2.5m also raise a Treasury alert; SEK 10m daily cap per borrower); each decision is written to the immutable archive", cannot: "Approve above the limits, approve anything that was routed, blocked or rejected, or execute" },
           { who: "Treasury.Approver", can: "Approve or reject (a comment is required to reject)", cannot: "Execute directly or edit amounts" },
           { who: "Execution workflow (deterministic)", can: "Send approved instructions to the TMS through the private execution gateway", cannot: "Act on anything not approved, or change the approved instruction" },
           { who: "Reconciliation service", can: "Match TMS and bank confirmations to approvals", cannot: "Approve or initiate payments" },

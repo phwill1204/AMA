@@ -4,9 +4,29 @@
 
 Generated: 2026-09-30
 
+## Current architecture baseline clarification (design only, 2026-11-20)
+
+The maintained diagrams distinguish the **production target** from the **documented PoV**.
+The production cost baseline is Fabric F16 without Power BI, native portal charts through the Control API,
+Azure Firewall Standard, two Standard v2 APIM gateways and eight application roles (no bank simulator).
+Purview is planned and priced for production, not deployed in the PoV.
+
+The PoV retains F2 and the existing Power BI Advanced Analytics page; no portal or infrastructure change is made by
+this documentation correction. Its nine apps include the bank simulator and run in Norway East. The OneLake
+upload-complete event drives Activator; the deleted Storage Event Grid topic is not a deployed trigger.
+Signed-image admission, mandatory agent evaluations and the full private production perimeter remain target controls.
+The planned ADR 0010 streaming path still needs sizing and pricing beyond the batch/ML/Warehouse estimate.
+
+See the [component comparison](../docs/architecture/README.md#component-alignment-and-deliberate-differences).
+The dated deployment records below remain historical evidence, not an assertion that all target controls are live.
+
+## 0a. Funding guardrails (2026-11-11)
+
+Nine deterministic `GR-*` rules (credit headroom, sanctions and jurisdiction, Gold-backed transfer pricing, thin capitalisation, solvency, payables anomalies, FX VaR, SEK 10m daily cap, fail-closed data) run in the policy engine and again before execution, with a SEK 2.5m Treasury alert tier. Three new Gold products need the Fabric deploy, a Gold refresh and the warehouse views script (F2 running). Thresholds are illustrative; see [ADR 0015](../docs/decisions/0015-deterministic-funding-guardrails.md).
+
 ## 0. Delegated auto-approval (2026-10-20) - deployed and verified
 
-In-limit Funding (<= SEK 50m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) proposals that pass every policy rule are approved by the policy engine as `SVC-DELEGATED-AUTHORITY` (rule `DA-LIMIT-01`), then follow the normal validation, execution and reconciliation path. Above-limit or doubtful cases stay with the Treasurer. The validator re-checks the limit (`PX-AUTH-01`). Kill switch: `AUTO_APPROVE_ENABLED`. See ADR 0001.
+In-limit Funding (<= SEK 5m, POL-FUND-001) and Hedge (<= SEK 100m, POL-FX-003) proposals that pass every policy rule are approved by the policy engine as `SVC-DELEGATED-AUTHORITY` (rule `DA-LIMIT-01`), then follow the normal validation, execution and reconciliation path. Above-limit or doubtful cases stay with the Treasurer. The validator re-checks the limit (`PX-AUTH-01`). Kill switch: `AUTO_APPROVE_ENABLED`. See ADR 0001.
 
 **Deployment proof (2026-10-20):**
 
@@ -467,7 +487,7 @@ These production controls are designed but not deployed, or deployed at reduced 
 
 | Production control | Why production needs it | PoV substitute | Residual PoV gap |
 |---|---|---|---|
-| Azure Firewall Premium in the hub (zones 1/2/3), default route from the Container Apps subnets | FQDN and TLS-inspected egress allow-list, which contains a compromised or prompt-injected workload; fixed egress IPs for bank and SWIFT allow-listing; egress logs as NIS2/DORA evidence | Private endpoints for all data services, NSGs, per-workload managed identities, and the two APIM boundaries (agents cannot reach the execution APIM) | Egress to the internet is not FQDN-filtered or logged; there are no fixed egress IPs. Acceptable only because the PoV uses synthetic data and simulated counterparties. |
+| Azure Firewall Standard in the hub (zones 1/2/3), default route from the Container Apps subnets | FQDN egress allow-list, which contains a compromised or prompt-injected workload; fixed egress IPs for bank and SWIFT allow-listing; egress logs as NIS2/DORA evidence | Private endpoints for all data services, NSGs, per-workload managed identities, and the two APIM boundaries (agents cannot reach the execution APIM) | Egress to the internet is not FQDN-filtered or logged; there are no fixed egress IPs. Acceptable only because the PoV uses synthetic data and simulated counterparties. |
 | Application Gateway WAF_v2 (zones 1/2/3) for the Treasurer portal (`treasury-portal` Container App, ADR 0007) | OWASP WAF, TLS termination and a private corporate entry point | Container Apps internal ingress with Entra ID authentication, reached over private connectivity | No WAF in front of the portal |
 | AI Search S1 with **3 replicas** (one per zone). *Reason: demo budget.* | Survives an availability-zone loss; the 99.9% read/write SLA needs 3 or more replicas | S1 with 1 replica (`searchReplicaCount=1` in `infra/data-services.bicep`, whose default is 3). Saves about $500 a month. | Not zone-redundant, and no query or indexing SLA. A zone outage stops policy retrieval until the zone recovers. Agents fail closed, so no proposal is made without policy grounding. Restore production with `searchReplicaCount=3` (online change, no redeploy). |
 | Container Apps environment in **Sweden Central**, zone-redundant, in the spoke's `snet-container-apps`. *Reason: regional capacity.* | Keeps all compute in the primary region next to its data, APIM and Foundry, under one regional and residency boundary | Zone-redundant, internal, VNet-integrated environment `cae-treasury-pov-noe` in **Norway East** (`containerAppsLocation=norwayeast` in `infra/foundation.bicep` and `infra/data-services.bicep`; default `swedencentral`). It runs in its own VNet, `vnet-treasury-aca-pov-noe` (10.42.0.0/23), peered directly to the hub and the spoke, with links to all the private DNS zones. Sweden Central rejected 9 creates, zonal and non-zonal, with `AKSCapacityHeavyUsage` (support ticket 2610060040001075). Customers can't reserve capacity. | Calls from the apps to Sweden Central services cross regions over the peering, adding about 10 ms. Norway is in the EEA but not the EU, so container compute is outside the EU boundary; the stored data, models and Fabric stay in Sweden Central. Foundry and Purview can't move: the embedding and document-AI models are Global-only in Norway East, and Purview isn't available there. To return to production, redeploy with `containerAppsLocation=swedencentral` when capacity allows. The environment is created once, so its apps must be redeployed. |

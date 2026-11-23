@@ -123,6 +123,7 @@ tr.selected td { background: #eef4ff; }
 .wrap { white-space: normal; }
 td.wide { min-width: 320px; width: 100%; }
 td.nowrap { white-space: nowrap; width: 1%; }
+td.strong { font-weight: 700; }
 .bar { height: 8px; background: #e2e8f0; border-radius: 99px; min-width: 70px; overflow: hidden; }
 .bar > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--blue)); border-radius: 99px; }
 .bar.warn > span { background: var(--amber); } .bar.bad > span { background: var(--red); }

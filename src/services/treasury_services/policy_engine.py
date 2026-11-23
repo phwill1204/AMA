@@ -14,7 +14,7 @@ import threading
 
 from fastapi import FastAPI
 
-from . import bus, delegated_authority, ledger, policy, telemetry
+from . import bus, delegated_authority, guardrails, ledger, policy, telemetry
 from .catalog import CATALOG
 from .config import settings
 
@@ -42,6 +42,29 @@ def _ts(value, fallback: dt.datetime) -> str:
         return fallback.isoformat()
 
 
+def apply_guardrails(proposal: dict, evaluation: policy.Evaluation) -> policy.Evaluation:
+    """Add the deterministic funding guardrails to a Funding proposal that otherwise awaits approval.
+
+    BLOCK stops the loan (status Blocked). ROUTE keeps it PendingApproval so the Treasurer can give the manual
+    sign-off, but it is never eligible for delegated authority because that needs every decision to PASS."""
+    if (proposal.get("proposalType") != "Funding" or proposal.get("abstained")
+            or evaluation.status != "PendingApproval"):
+        return evaluation
+    rates = delegated_authority.fx_to_sek()
+    amount_sek = delegated_authority.notional_sek(proposal, rates) if rates else None
+    _, borrower = guardrails.parties(proposal)
+    reference = None
+    if rates and borrower:
+        reference = guardrails.load_reference(proposal, delegated_authority.daily_funded_sek(borrower, rates))
+    if reference is None:
+        decisions = [policy.Decision("GR-DATA-01", policy.ROUTE,
+                                     "Guardrail reference data is unavailable: the Treasurer must verify manually.")]
+    else:
+        decisions = guardrails.assess_funding(proposal, reference, amount_sek)
+    status = "Blocked" if guardrails.worst(decisions) == policy.BLOCK else evaluation.status
+    return policy.Evaluation(status, evaluation.decisions + decisions)
+
+
 def process(body: str, properties: dict | None, message_id: str) -> tuple[str, str]:
     """Evaluate one message and write it to the ledger. Returns (proposal_id, status)."""
     now = dt.datetime.now(dt.timezone.utc)
@@ -62,6 +85,7 @@ def process(body: str, properties: dict | None, message_id: str) -> tuple[str, s
     )
     cfg = settings()
     evaluation = policy.evaluate(proposal, observation, now=now, max_data_age_hours=cfg.max_data_age_hours)
+    evaluation = apply_guardrails(proposal, evaluation)
     candidate = str(proposal.get("proposalId", ""))
     proposal_id = candidate if _ID.match(candidate) else f"INVALID-{message_id[:40].upper()}"
     meta = {

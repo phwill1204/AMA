@@ -72,6 +72,8 @@ flowchart LR
 
 Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
 
+- **Funding guardrails:** `intercompany_facility` (limit, drawn, remaining headroom, facility status), `entity_financials` (equity, share capital, debt, EBITDA, interest, debt/equity) and `ap_payment_verification` (14-day payables verified, exceptions, duplicates, holds, spikes). With `funding_eligibility` (now carrying board authority), `tp_benchmark` and `fx_exposure_detail` they feed the deterministic `GR-*` rules ([ADR 0015](../docs/decisions/0015-deterministic-funding-guardrails.md)). Facility and statutory data are synthetic (`Compliance_Evidence`).
+
 ## Running it
 
 1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count. After verifying every file, it writes one `Files/landing/_control/upload_complete_<UTC>.json`, which fires the Activator `act_treasury_bronze_landing` ([activator/README.md](activator/README.md)).

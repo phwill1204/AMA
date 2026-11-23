@@ -57,6 +57,7 @@ Start with the [architecture diagrams](docs/architecture/) and [docs/treasury-ag
 |---|---|
 | Why these technologies, and what was rejected | [Architecture trade-offs](docs/architecture-trade-offs.md) |
 | How the agents work and scale | [Agent architecture](docs/agent-architecture.md) |
+| What each agent is for, with a flow diagram each | [Agent guides](docs/agents/README.md) |
 | What production costs | [Production cost forecast](docs/production-cost-forecast.md) |
 | How resilient it is | [Zone-resilience assessment](docs/production-zone-resilience-assessment.md) |
 | Decisions and their reasons | [ADRs](docs/decisions/) |

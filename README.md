@@ -62,6 +62,7 @@ flowchart LR
 - Trade-offs, technology choices and discounted alternatives: [docs/architecture-trade-offs.md](docs/architecture-trade-offs.md)
 - Production zone-resilience gaps, costs and backup design: [docs/production-zone-resilience-assessment.md](docs/production-zone-resilience-assessment.md)
 - Diagrams: [docs/architecture/](docs/architecture/)
+- Agents, one guide and flow diagram each: [docs/agents/](docs/agents/README.md)
 - Deployment plan and proof: [.azure/deployment-plan.md](.azure/deployment-plan.md)
 
 ### Architecture planes

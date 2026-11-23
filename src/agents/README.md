@@ -1,6 +1,6 @@
 # Agents
 
-Instructions and contracts for the Microsoft Foundry treasury agents. Nothing is deployed yet. See [architecture §6](../../docs/treasury-agent-azure-architecture.md#6-agent-operating-model) and [ADR 0005](../../docs/decisions/0005-regulatory-controls-by-design.md).
+Instructions and contracts for the Microsoft Foundry treasury agents. For a per-agent explanation with flow diagrams, see [docs/agents](../../docs/agents/README.md). See [architecture §6](../../docs/treasury-agent-azure-architecture.md#6-agent-operating-model) and [ADR 0005](../../docs/decisions/0005-regulatory-controls-by-design.md).
 
 | Folder | Agent | Output |
 |---|---|---|

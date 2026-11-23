@@ -955,7 +955,7 @@ const pages = {
         { key: "legal_name", label: "Entity" }, { key: "region" }, { key: "functional_currency", label: "Ccy" },
         { key: "projected_cash_sek", label: "Projected", num: 1, fmt: short }, { key: "minimum_buffer_sek", label: "Buffer", num: 1, fmt: short },
         { key: "headroom_to_buffer_sek", label: "Headroom", num: 1, fmt: (v) => `<span class="${v < 0 ? "error" : ""}">${short(v)}</span>` },
-        { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Confidence", fmt: (v) => badge(v) },
+        { key: "liquidity_status", label: "Status", fmt: (v) => badge(v) }, { key: "data_confidence", label: "Bank-feed status", fmt: (v) => badge(v) },
       ]), "", "spaced")}
       ${agentFooter("intercompany-funding")}`;
     await wireAgent(main, "intercompany-funding");

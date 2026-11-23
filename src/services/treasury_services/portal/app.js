@@ -457,7 +457,12 @@ function autoApprovalCard(rows, scope) {
 }
 const amounts = (p) => ofList(p.amounts).map((a) => `${esc(a.currency)} ${num(a.amount)}`).join(", ");
 const entityName = (id) => entityDirectory[id] || "Unknown entity";
-const friendlyEntityText = (value) => String(value ?? "").replace(/\bENT\d{3}\b/g, (id) => entityName(id));
+const friendlyEntityText = (value) => String(value ?? "")
+  .replace(/\s*\(\s*ENT\d{3}\s*\)/g, "")
+  .replace(/\s*\[[^\]\n]*\b\d{4}-\d{2}-\d{2}\b[^\]\n]*\]/g, "")
+  .replace(/\bENT\d{3}\b/g, (id) => entityName(id))
+  .replace(/([^\s(][^()\n]*?)\s+\(\1\)/g, "$1");
+const inlineText = (value) => esc(value).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 const entities = (p) => ofList(p.entity_ids).flatMap((v) => String(v).split(",")).map((id) => id.trim()).filter(Boolean).map((id) => esc(entityName(id))).join(", ");
 const normaliseEntityText = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const mentionedEntityIds = (task) => {
@@ -495,7 +500,7 @@ function renderBriefing(value) {
     const heading = line.match(/^(?:#{1,3}\s*)?(Outcome|What I found|Why it matters|Recommended next steps?|Recommendation status|Proposal status|Caveats|Data limitations)\s*:?\s*(.*)$/i);
     if (heading) {
       closeList();
-      html += `<h4>${esc(heading[1])}</h4>${heading[2] ? `<p>${esc(heading[2])}</p>` : ""}`;
+      html += `<h4>${esc(heading[1])}</h4>${heading[2] ? `<p>${inlineText(heading[2])}</p>` : ""}`;
       return;
     }
     const bullet = line.match(/^[-*•]\s+(.+)$/);
@@ -507,11 +512,11 @@ function renderBriefing(value) {
         list = wanted;
         html += `<${wanted}>`;
       }
-      html += `<li>${esc((bullet || numbered)[1])}</li>`;
+      html += `<li>${inlineText((bullet || numbered)[1])}</li>`;
       return;
     }
     closeList();
-    html += `<p>${esc(line)}</p>`;
+    html += `<p>${inlineText(line)}</p>`;
   });
   closeList();
   return `<div class="briefing">${html}</div>`;

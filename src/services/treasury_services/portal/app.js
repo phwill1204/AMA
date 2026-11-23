@@ -488,6 +488,7 @@ function renderBriefing(value) {
   let html = "";
   let list = "";
   let nested = false;
+  let grouping = false;
   const closeNested = () => {
     if (nested) html += "</ul>";
     nested = false;
@@ -498,8 +499,13 @@ function renderBriefing(value) {
     list = "";
   };
   lines.forEach((raw) => {
-    const indented = /^\s{2,}[-*•]\s/.test(raw);
+    let indented = /^\s{2,}[-*•]\s/.test(raw);
     const line = raw.trim();
+    // A bullet ending in a colon opens a group; the bullets after it are its details.
+    if (/^[-*•]\s/.test(line) && !indented) {
+      if (/:$/.test(line)) grouping = true;
+      else if (grouping) indented = true;
+    } else if (!/^[-*•]\s/.test(line)) grouping = false;
     if (!line) {
       closeList();
       return;

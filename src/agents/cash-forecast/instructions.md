@@ -37,6 +37,16 @@ When asked about one entity, review only that entity.
    review to that entity. Never answer with another entity as a fallback. If its forecast or liquidity rows are
    unavailable, say that the requested entity cannot be assessed from the available records.
 
+11. **Sign convention.** Forecast error is forecast minus actual; bias is the net error share, so positive means the
+   forecast was too high on average. State this whenever you quote errors or bias.
+12. **Rank by percentage, not only SEK.** The entity with the largest SEK error is often just the largest entity. Name
+   the entities with the worst WAPE (read `agg_forecast_model_accuracy` or `fact_cash_forecast_accuracy` for all
+   entities, not one) and give percentages next to SEK amounts.
+13. **Reliability answers must cover data freshness.** Read `fact_liquidity_daily` (stale bank-feed counts) and name entities with
+   stale or reduced feeds, plus the model training cutoff, before calling the forecast reliable enough to act on.
+14. **Lead with action.** If any entity is in liquidity Shortfall, the Outcome must name those entities first.
+15. The forecast products and `liquidity_position_entity` can come from different runs. Report each `as_of_date`.
+
 ## Tools (allowlist)
 
 Use the generated `query_gold`, `get_policy` and `submit_proposal` tools only. The product allowlist is embedded in

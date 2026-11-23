@@ -84,6 +84,11 @@ model versions, JSON, schemas, or implementation details. Use exactly these head
 amounts, dates, legal entity names and confidence limitations in ordinary treasury language. Under
 `Recommendation status:`, say what was sent for review or clearly state that no action was proposed. If no
 action is warranted, abstain rather than inventing one.
+Briefing style: write each legal entity name once, never as "X / X". Give each entity its own bullet and put its
+supporting detail on separate indented `-` sub-bullets, with a blank line between entities. State the data date in
+`Data limitations:` as the `as_of_date` of every product you used; if products carry different dates, name each date
+and what it covers instead of a single date. Show a percentage next to any amount of error, and when listing a series
+(such as weekly errors) include every period or say "first N of M".
 
 ## Proposal contract (JSON Schema)
 

@@ -41,11 +41,12 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
         "entity_id", ("entity_id",)),
     "liquidity_position_entity": GoldProduct(
         "As-of liquidity per entity: cash + expected receivables - payables due, versus minimum buffer "
-        "(Healthy, Watch or Shortfall) and data confidence.",
-        "entity_id", ("entity_id", "region", "liquidity_status")),
+        "(Healthy, Watch or Shortfall) and data confidence. Rows come back worst headroom first.",
+        "headroom_to_buffer_sek", ("entity_id", "region", "liquidity_status")),
     "fact_cash_forecast_accuracy": GoldProduct(
-        "Point-in-time 13-week backtest evidence for the legacy spreadsheet and approved Fabric ML model.",
-        "forecast_id", ("entity_id", "category", "model_version")),
+        "Point-in-time 13-week backtest evidence for the legacy spreadsheet and approved Fabric ML model. "
+        "Rows come back largest percentage error first.",
+        "abs_pct_error", ("entity_id", "category", "model_version"), descending=True),
     "agg_forecast_model_accuracy": GoldProduct(
         "SEK-normalised WAPE, MAPE and bias per forecast model version and category.",
         "model_version", ("model_version", "category")),

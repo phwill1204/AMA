@@ -173,6 +173,10 @@ class GoldTests(unittest.TestCase):
         self.assertEqual(sql, "SELECT TOP (200) * FROM treasury.[covenant_headroom] WHERE [entity_id] = ? ORDER BY [covenant_id]")
         self.assertEqual(params, ["ENT007'; DROP TABLE x--"])
 
+    def test_hedge_candidates_return_largest_shortfall_first(self):
+        sql, _ = gold.build_query("fx_hedge_candidates", {}, 40)
+        self.assertTrue(sql.endswith("ORDER BY [unhedged_sek] DESC"))
+
     def test_unknown_product_or_filter_refused(self):
         with self.assertRaises(gold.GoldQueryError):
             gold.build_query("sys.objects", {}, 10)

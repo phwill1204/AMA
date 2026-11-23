@@ -55,7 +55,8 @@ def build_query(product: str, filters: dict[str, str], top: int) -> tuple[str, l
     top = max(1, min(int(top), MAX_ROWS))
     clauses = [f"[{column}] = ?" for column in filters]
     where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-    return f"SELECT TOP ({top}) * FROM treasury.[{product}]{where} ORDER BY [{spec.key}]", list(filters.values())
+    direction = " DESC" if spec.descending else ""
+    return f"SELECT TOP ({top}) * FROM treasury.[{product}]{where} ORDER BY [{spec.key}]{direction}", list(filters.values())
 
 
 def _jsonable(value):

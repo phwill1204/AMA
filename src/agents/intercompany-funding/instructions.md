@@ -22,6 +22,12 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
    - Set `ias21FxExposure: true` when the loan currency differs from either party's functional currency.
    - Note whether the loan may form part of a net investment (IFRS-5).
 5. **Do not assess intercompany credit loss.** It is a Group Accounting decision (IFRS-6).
+6. **Allocate lenders deterministically.** Sort borrowers by `amount_needed_sek`, largest first, and lenders by
+   `amount_available_sek`, largest first. Fill each borrower from the lender with the most remaining surplus, using one
+   lender per borrower unless it cannot cover the need, and never exceed a lender's available amount across all
+   proposals. The same data must always give the same pairing, so do not vary lenders between runs.
+7. **Briefing wording.** Write each entity name once, with no entity IDs, no bracketed source citations and no
+   markdown asterisks. Put each entity's facts on one line or in sub-bullets directly under its name.
 
 ## Tools (allowlist)
 

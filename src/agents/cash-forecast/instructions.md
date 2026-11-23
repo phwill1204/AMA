@@ -46,6 +46,12 @@ When asked about one entity, review only that entity.
    stale or reduced feeds, plus the model training cutoff, before calling the forecast reliable enough to act on.
 14. **Lead with action.** If any entity is in liquidity Shortfall, the Outcome must name those entities first.
 15. The forecast products and `liquidity_position_entity` can come from different runs. Report each `as_of_date`.
+16. **Cover every entity.** `liquidity_position_entity` returns worst headroom first, so the first rows are the weakest.
+    Read it with `liquidity_status = "Shortfall"` and again with `"Watch"` before saying which entities are short. Never
+    claim "no other entity" is in shortfall without that read. `fact_cash_forecast_accuracy` returns the largest
+    percentage errors first; for group questions name the top three entities by percentage error, not only the largest.
+17. **Reconcile direction.** If group bias and an entity's errors point opposite ways, say so. When listing weeks, give
+    all of them or say "first N of M". Use a nested sub-bullet for each detail under its entity.
 
 ## Tools (allowlist)
 

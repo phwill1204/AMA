@@ -487,11 +487,18 @@ function renderBriefing(value) {
   const lines = text.split(/\r?\n/);
   let html = "";
   let list = "";
+  let nested = false;
+  const closeNested = () => {
+    if (nested) html += "</ul>";
+    nested = false;
+  };
   const closeList = () => {
-    if (list) html += `</${list}>`;
+    closeNested();
+    if (list) html += `</li></${list}>`;
     list = "";
   };
   lines.forEach((raw) => {
+    const indented = /^\s{2,}[-*•]\s/.test(raw);
     const line = raw.trim();
     if (!line) {
       closeList();
@@ -507,12 +514,21 @@ function renderBriefing(value) {
     const numbered = line.match(/^\d+[.)]\s+(.+)$/);
     if (bullet || numbered) {
       const wanted = numbered ? "ol" : "ul";
+      const content = inlineText((bullet || numbered)[1]);
+      if (indented && list) {
+        if (!nested) html += "<ul>";
+        nested = true;
+        html += `<li>${content}</li>`;
+        return;
+      }
+      closeNested();
       if (list !== wanted) {
         closeList();
         list = wanted;
-        html += `<${wanted}>`;
+        html += `<${wanted}><li>${content}`;
+      } else {
+        html += `</li><li>${content}`;
       }
-      html += `<li>${inlineText((bullet || numbered)[1])}</li>`;
       return;
     }
     closeList();

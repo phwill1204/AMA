@@ -16,6 +16,7 @@ class GoldProduct:
     description: str
     key: str
     filters: tuple[str, ...]
+    descending: bool = False
 
 
 # Mirrors fabric/notebooks/nb_gold_products.py; every row also carries as_of_date and gold_run_id.
@@ -95,7 +96,8 @@ GOLD_PRODUCTS: dict[str, GoldProduct] = {
     "fx_hedge_candidates": GoldProduct(
         "Under-hedged, unexpired exposures with the SEK needed to reach the policy minimum, entity LEI status and "
         "a hedge decision. Start here for hedging; cite exposure_id as hedgedExposureIds.",
-        "unhedged_sek", ("entity_id", "currency", "direction", "source_type", "hedge_decision")),
+        "unhedged_sek", ("entity_id", "currency", "direction", "source_type", "hedge_decision"),
+        descending=True),
     "counterparty_exposure": GoldProduct(
         "Bank exposure (deposits, open FX, guarantees) versus counterparty limit and utilisation.",
         "bank_id", ("bank_id", "limit_status")),

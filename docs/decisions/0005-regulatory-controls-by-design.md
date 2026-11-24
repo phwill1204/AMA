@@ -5,7 +5,7 @@
 
 ## Context
 
-The [regulatory assessment](../compliance/regulatory-assessment.md) found 39 gaps across EMIR, MiFID II, DORA/NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act. Four of them change how the agents behave, not just what data is stored:
+The [regulatory assessment](../compliance/regulatory-assessment.md) identified 39 gaps (since removed from that document) across EMIR, MiFID II, DORA/NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act. Four of them change how the agents behave, not just what data is stored:
 
 - **EMIR reporting responsibility.** If the group is NFC−, EU banks report OTC trades on each subsidiary's behalf. An agent that "submits EMIR reports" under the group LEI would be doing the wrong job with the wrong identifier.
 - **Hedge accounting.** IFRS 9 requires a hedge designation **before** the trade. A trade executed first loses hedge accounting for good.

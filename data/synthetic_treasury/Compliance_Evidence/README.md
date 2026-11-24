@@ -2,7 +2,7 @@
 
 > Fictional data for demonstration only. Not legal, regulatory, tax or accounting advice.
 
-This package adds the regulatory evidence that the core [`Group_Wide`](../Group_Wide) dataset lacks. It is derived from that dataset, so its trade, entity, bank, exposure, proposal and covenant IDs join directly to it. The gaps it closes are listed in the [regulatory and accounting assessment](../../../docs/compliance/regulatory-assessment.md) §12.
+This package adds the regulatory evidence that the core [`Group_Wide`](../Group_Wide) dataset lacks. It is derived from that dataset, so its trade, entity, bank, exposure, proposal and covenant IDs join directly to it. The regulations it supports are explained in the [regulatory and accounting assessment](../../../docs/compliance/regulatory-assessment.md). Gap IDs in the tables below are historical labels, no longer listed in that document.
 
 **Regenerate:** `python scripts\generate_compliance_evidence.py` (deterministic: seed 20260930, as of 2026-09-30).
 

@@ -438,7 +438,7 @@ The PoV implements steps 6–8 with these components. The flow and controls are 
 
 ## 9. Regulatory and accounting reporting
 
-The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The full applicability and gap analysis is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md). How the design responds is recorded in [ADR 0005](decisions/0005-regulatory-controls-by-design.md) and enforced by the [regulatory checks](../src/control-plane/policy/regulatory-checks.json). The [compliance evidence package](../data/synthetic_treasury/Compliance_Evidence/README.md) provides the synthetic data to demonstrate each control.
+The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The applicability of each regulation to each agent is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md). How the design responds is recorded in [ADR 0005](decisions/0005-regulatory-controls-by-design.md) and enforced by the [regulatory checks](../src/control-plane/policy/regulatory-checks.json). The [compliance evidence package](../data/synthetic_treasury/Compliance_Evidence/README.md) provides the synthetic data to demonstrate each control.
 
 - **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow.
   - If the group is NFC−, its EU banks report OTC trades under Article 9(1a). The agent's main role is therefore reconciling bank reports and evidencing confirmation, portfolio reconciliation, disputes and LEI renewals.
@@ -645,7 +645,7 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 12. Approval authority matrix, deputy model, dual-approval threshold and human exposure-attestation role.
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
 14. Keep orchestration keyless: the workflow router is a Container App using managed identity only, because Logic Apps Standard and Durable Functions both need host storage that the tenant blocks (`allowSharedKeyAccess=false`). See ADR 0009.
-15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §13](compliance/regulatory-assessment.md#13-decisions-required)).
+15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §2.4](compliance/regulatory-assessment.md#24-what-would-change-the-answer)).
 16. Sign-off of the thresholds in the [regulatory checks](../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
 17. Re-assess Rayfin / Fabric Apps for the Treasurer interface in November 2026 and at its general availability: SLA, private networking, Conditional Access, and a DORA third-party assessment ([ADR 0007](decisions/0007-treasurer-portal-front-end.md)).
 18. Real-time path ([ADR 0010](decisions/0010-real-time-intelligence-hot-path.md)):

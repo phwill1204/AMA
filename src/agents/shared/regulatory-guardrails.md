@@ -2,7 +2,7 @@
 
 Every agent instruction file includes this text before its own role. These rules sit **inside** the agent so it reasons correctly. They are also enforced **outside** the agent by the policy engine ([regulatory-checks.json](../../control-plane/policy/regulatory-checks.json)). The agent's rules are never the only control.
 
-Gap IDs refer to the [regulatory and accounting assessment](../../../docs/compliance/regulatory-assessment.md).
+Gap IDs are historical labels from an earlier version of the [regulatory and accounting assessment](../../../docs/compliance/regulatory-assessment.md), which no longer lists them.
 
 ## 1. Role boundaries
 

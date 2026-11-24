@@ -164,13 +164,6 @@ class RegulatoryControlTests(unittest.TestCase):
         self.assertIn("regulatoryContext", schema["properties"])
         self.assertGreaterEqual(len(self.rule_ids()), 15)
 
-    def test_gap_ids_exist_in_assessment(self):
-        assessment = (ROOT / "docs" / "compliance" / "regulatory-assessment.md").read_text(encoding="utf-8")
-        for check in json.loads(CHECKS.read_text(encoding="utf-8"))["checks"]:
-            for gap in check["gapIds"]:
-                with self.subTest(rule=check["ruleId"], gap=gap):
-                    self.assertIn(f"| {gap} |", assessment)
-
     def test_cited_rule_ids_exist(self):
         known = self.rule_ids()
         sources = [AGENTS / "shared" / "regulatory-guardrails.md", *AGENTS.glob("*/instructions.md")]

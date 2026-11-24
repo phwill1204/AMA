@@ -10,7 +10,7 @@
 
 - The repository ships with synthetic data only. Real ERP, TMS and bank formats need source-specific ingestion and mapping.
 - Forecast accuracy depends on history. Entities with sparse or volatile cash flows fall back to simpler models, and the +30-point target requires an agreed baseline and backtesting before it can be claimed.
-- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](compliance/regulatory-assessment.md) covers EMIR, MiFID II, DORA, NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act, and lists the gaps to close before pilot and production. [ADR 0005](decisions/0005-regulatory-controls-by-design.md) records how guardrails respond to them.
+- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](compliance/regulatory-assessment.md) covers EMIR, MiFID II, DORA, NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act, and explains how production meets each. [ADR 0005](decisions/0005-regulatory-controls-by-design.md) records how guardrails respond to them.
 
 ## Execution and integration
 

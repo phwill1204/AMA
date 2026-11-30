@@ -21,5 +21,5 @@
 
 - The reference deployment uses a single subscription in Sweden Central, zone-redundant across its three availability zones wherever the service supports it. Surviving the loss of the whole region needs the optional standby DR region ([ADR 0004](decisions/0004-zone-redundancy-and-optional-dr-region.md)). Production requires separate dev, test and prod environments. Countries with data-residency restrictions may need regional landing zones.
 - The Fabric layout uses one workspace per medallion layer. For larger estates, consider a single schema-enabled lakehouse per environment ([ADR 0003](decisions/0003-fabric-workspace-layout.md)).
-- An F2 capacity suits demonstration volumes only. Size the capacity to real data volumes and refresh frequency (the [cost forecast](production-cost-forecast.md) assumes F16).
+- An F2 capacity suits demonstration volumes only. Size the capacity to real data volumes and refresh frequency (the [cost forecast](production/production-cost-forecast.md) assumes F16).
 - The Fabric deployer authenticates with the signed-in user's Azure CLI token. Automated CI/CD should use a service principal or workload identity.

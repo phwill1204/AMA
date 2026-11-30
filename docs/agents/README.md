@@ -11,7 +11,7 @@ This folder explains each treasury agent: what it is, why it exists, how it is u
 | Regulatory Reporting | [regulatory-reporting.md](regulatory-reporting.md) | gpt-5.4-mini | `BankReportReconciliation`, `RegulatoryDraft`, `Alert` | Reconciles bank EMIR reports and drafts self-reports; never submits |
 | Treasury Supervisor | [treasury-supervisor.md](treasury-supervisor.md) | gpt-5.4-mini | `Escalation` | Summarises the cycle and escalates exceptions and deadlines |
 
-The model, Gold tables and proposal types come from the agent catalog (`src/services/treasury_services/catalog.py`). Model choice, scaling and billing are covered in [agent architecture](../agent-architecture.md). The behaviour comes from each agent's `instructions.md` in [`src/agents`](../../src/agents/README.md), preceded by the [shared guardrails](../../src/agents/shared/regulatory-guardrails.md).
+The model, Gold tables and proposal types come from the agent catalog (`src/services/treasury_services/catalog.py`). See [models, scaling and billing](models-and-scaling.md) for deployment details. The behaviour comes from each agent's `instructions.md` in [`src/agents`](../../src/agents/README.md), preceded by the [shared guardrails](../../src/agents/shared/regulatory-guardrails.md).
 
 ## What "agent" means here
 

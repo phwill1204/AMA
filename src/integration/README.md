@@ -8,4 +8,4 @@ Planned components (target resource group `rg-treasury-integration-pov-swc`):
 - **Execution API Management gateway**: separate gateway used only by the control plane.
 - **Execution adapters**: narrow, allowlisted interfaces to the TMS, bank APIs, SWIFT and trade repositories. For the PoV these are simulated.
 
-See [architecture §2 and §7](../../docs/treasury-agent-azure-architecture.md).
+See [architecture §2 and §7](../../docs/architecture/treasury-agent-azure-architecture.md).

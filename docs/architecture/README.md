@@ -1,6 +1,6 @@
 # Valeron treasury architecture
 
-This folder contains the visual architecture for the Valeron agentic treasury proof of value (PoV) and its production-oriented reference design.
+This folder contains the diagrams and [reference design](treasury-agent-azure-architecture.md) for the Valeron agentic treasury proof of value (PoV) and its production target. See [architecture trade-offs](architecture-trade-offs.md) for why the technologies were chosen.
 
 ## Recommended reading order
 
@@ -31,7 +31,7 @@ Advanced Analytics report still require implementation. F64 is not the selected 
 
 The planned real-time path remains part of ADR 0010, but its Eventhouse / Eventstream capacity and any upstream
 Event Hubs are not yet fully costed in the F16 estimate. Its figures remain provisional. Do not treat the
-[production cost forecast](../production-cost-forecast.md) as a complete quote for that path.
+[production cost forecast](../production/production-cost-forecast.md) as a complete quote for that path.
 
 Use it to explain the core safety principle: agents analyse, explain and propose; deterministic services validate limits; in-limit funding and hedges are approved by a deterministic delegated-authority rule (SEK 5m / SEK 100m, then executed automatically), and anything above the limits needs the Treasurer. Only approved, re-validated instructions can enter the execution path.
 

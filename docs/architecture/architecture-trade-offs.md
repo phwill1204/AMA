@@ -8,7 +8,7 @@ This document explains why the [agentic treasury architecture](treasury-agent-az
 4. The differences between the proof of value (PoV) and the production target, and why they are acceptable.
 5. The conditions under which a discounted option should be reconsidered.
 
-It complements the per-resource reasoning in [`.azure/infrastructure-plan.json`](../.azure/infrastructure-plan.json) and the [architecture decision records](decisions/README.md).
+It complements the per-resource reasoning in [`.azure/infrastructure-plan.json`](../../.azure/infrastructure-plan.json) and the [architecture decision records](../decisions/README.md).
 
 > Discounted does not mean wrong. Most of the alternatives below are good Azure services. They were discounted because they fit *these* requirements less well, or because they add a platform without adding a capability that the case study needs.
 
@@ -41,7 +41,7 @@ These decisions shape the whole architecture, rather than a single component.
 
 | Option | Assessment |
 |---|---|
-| **Agents propose; deterministic services validate, auto-approve within delegated limits, route the rest to the Treasurer, and execute** (chosen, [ADR 0001](decisions/0001-agents-propose-deterministic-services-execute.md)) | Satisfies R6 and R7 together. The model can be wrong or manipulated without moving money. Every decision can be reproduced from the ledger. |
+| **Agents propose; deterministic services validate, auto-approve within delegated limits, route the rest to the Treasurer, and execute** (chosen, [ADR 0001](../decisions/0001-agents-propose-deterministic-services-execute.md)) | Satisfies R6 and R7 together. The model can be wrong or manipulated without moving money. Every decision can be reproduced from the ledger. |
 | Agents call the TMS or bank tools directly, with prompt-level guardrails | Fastest to build and the most "agentic" demo. Rejected because a prompt is not a control: prompt injection through remittance text, hallucinated amounts or a mis-selected tool would execute a real trade. It also cannot evidence segregation of duties to auditors. |
 | No execution; agents only advise | Safe, but fails R4 and R6. The idle-cash and hedging benefits depend on timely execution. |
 
@@ -94,7 +94,7 @@ Sweden Central meets the residency requirement and supports all the services use
 
 ### 3.1 Analytics platform: Microsoft Fabric
 
-**Current baseline:** Power BI is excluded from production; the [cost forecast](production-cost-forecast.md) sizes Fabric at F16 without it. The existing PoV report remains a demonstration feature, not a production dependency.
+**Current baseline:** Power BI is excluded from production; the [cost forecast](../production/production-cost-forecast.md) sizes Fabric at F16 without it. The existing PoV report remains a demonstration feature, not a production dependency.
 
 **Chosen:** Microsoft Fabric (Data Factory, Lakehouse, Warehouse and Data Science on OneLake), F2 for the PoV and an F16 production baseline, sized without Power BI and to be right-sized after load testing.
 
@@ -124,7 +124,7 @@ Sweden Central meets the residency requirement and supports all the services use
 
 ### 3.2 Medallion layout and reconciliation gate
 
-**Chosen:** Bronze, Silver and Gold, with a Governance reconciliation gate that blocks Gold unless Silver plus quarantine equals the Group_Wide control totals ([ADR 0002](decisions/0002-fabric-medallion-with-reconciliation-gate.md)). For the PoV, one workspace per layer ([ADR 0003](decisions/0003-fabric-workspace-layout.md)).
+**Chosen:** Bronze, Silver and Gold, with a Governance reconciliation gate that blocks Gold unless Silver plus quarantine equals the Group_Wide control totals ([ADR 0002](../decisions/0002-fabric-medallion-with-reconciliation-gate.md)). For the PoV, one workspace per layer ([ADR 0003](../decisions/0003-fabric-workspace-layout.md)).
 
 **Why it fits:** agents act on Gold. If Gold can be published from incomplete or duplicated data, agents propose actions on a false liquidity position. Failing closed is safer than publishing optimistically.
 
@@ -294,7 +294,7 @@ demonstrate measurable incremental value. The agent explains the forecast; it do
 | Storage queues | No sessions, ordering, duplicate detection or transactions. |
 | Synchronous API chaining | A bank or TMS outage would fail the whole chain and lose intent. |
 
-**Agent runs (implemented, [ADR 0013](decisions/0013-async-agent-runs-and-briefing-cache.md)):** the portal used to wait up to three minutes on one request for an agent answer. Runs are now asynchronous. The Control API returns a run id at once, the runner reports progress and the result on the session-enabled `agent-run-results` queue, and the portal polls for status. Completed briefings are cached in `treasury.agent_runs` by agent, question and entities, and are reused while the Gold data date is unchanged and within a six-hour TTL, so repeat questions return in seconds without a model call. *Trade-offs accepted:* an uncached run still takes as long as the model, a cached briefing can be a few hours old (the portal shows when it was prepared and offers "Run a fresh analysis"), and a cache hit does not resubmit proposals.
+**Agent runs (implemented, [ADR 0013](../decisions/0013-async-agent-runs-and-briefing-cache.md)):** the portal used to wait up to three minutes on one request for an agent answer. Runs are now asynchronous. The Control API returns a run id at once, the runner reports progress and the result on the session-enabled `agent-run-results` queue, and the portal polls for status. Completed briefings are cached in `treasury.agent_runs` by agent, question and entities, and are reused while the Gold data date is unchanged and within a six-hour TTL, so repeat questions return in seconds without a model call. *Trade-offs accepted:* an uncached run still takes as long as the model, a cached briefing can be a few hours old (the portal shows when it was prepared and offers "Run a fresh analysis"), and a cache hit does not resubmit proposals.
 ### 5.4 Workflow ledger: Azure SQL Database
 
 **Chosen:** Azure SQL Database (serverless General Purpose for the PoV; Business Critical, zone-redundant, with an EU failover group in production), Entra-only authentication.
@@ -377,7 +377,7 @@ Instead of relying on a single service to be exactly-once, the design combines s
 
 | Decision | Trade-off |
 |---|---|
-| Zone-resilient production baseline in [ADR 0012](decisions/0012-production-zone-resilience-and-backups.md): Business Critical SQL, Standard v2 APIM with two units, three minimum Container Apps replicas, three AI Search replicas and resilient storage | Higher standing cost, but removes avoidable zone-level single points of failure. Detailed pricing is in the [zone-resilience assessment](production-zone-resilience-assessment.md). |
+| Zone-resilient production baseline in [ADR 0012](../decisions/0012-production-zone-resilience-and-backups.md): Business Critical SQL, Standard v2 APIM with two units, three minimum Container Apps replicas, three AI Search replicas and resilient storage | Higher standing cost, but removes avoidable zone-level single points of failure. Detailed pricing is in the [zone-resilience assessment](../production/production-zone-resilience-assessment.md). |
 | Approved EU recovery region with SQL failover group and Service Bus geo-secondary | Data leaves Sweden for another EU region, which requires approval (open decision 4). |
 | Fabric recovered by tested rebuild and reload, not native failover | Accepts the Sweden Central BCDR limitation (GAP-09); RTO for analytics is not claimed until tested. |
 | AI Search rebuilt from the governed source in a second service | Search is never authoritative, so loss is recoverable. |
@@ -458,7 +458,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 ## 13. Related documents
 
 - [Architecture](treasury-agent-azure-architecture.md)
-- [Architecture decision records](decisions/README.md)
-- [Deployment plan](../.azure/deployment-plan.md) and [infrastructure plan](../.azure/infrastructure-plan.json)
-- [Regulatory classification](../data/synthetic_treasury/Regulatory_Classification/README.md)
-- [Fabric medallion](../fabric/README.md)
+- [Architecture decision records](../decisions/README.md)
+- [Deployment plan](../../.azure/deployment-plan.md) and [infrastructure plan](../../.azure/infrastructure-plan.json)
+- [Regulatory classification](../../data/synthetic_treasury/Regulatory_Classification/README.md)
+- [Fabric medallion](../../fabric/README.md)

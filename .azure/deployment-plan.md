@@ -348,7 +348,7 @@ The earlier Fabric API `401 UserNotLicensed` response was resolved by the user. 
 | Treasury synthetic data generator | Data generator | Python | `scripts/generate_treasury_synthetic_data.py` |
 | Regulatory classification generator | Data generator | Python | `scripts/generate_regulatory_classification.py` |
 | Group and geographic datasets | Synthetic source data | CSV, JSON and Excel | `data/synthetic_treasury/` |
-| Azure architecture specification | Design | Markdown | `docs/treasury-agent-azure-architecture.md` |
+| Azure architecture specification | Design | Markdown | `docs/architecture/treasury-agent-azure-architecture.md` |
 | Machine-readable architecture draft | Design | JSON | `.azure/infrastructure-plan.json` |
 | Architecture diagrams | Design | SVG and Excalidraw | `docs/architecture/` |
 
@@ -478,7 +478,7 @@ Fabric is SaaS and does not sit inside the solution VNet. In production the trea
 
 #### 6.5.1 PoV deviations from the production architecture
 
-The production architecture is defined in [`docs/treasury-agent-azure-architecture.md`](../docs/treasury-agent-azure-architecture.md) and is unchanged. Every section of this plan and every Bicep default describes that production, fault-tolerant design. The PoV departs from it only where listed below, for one of two reasons:
+The production architecture is defined in [`docs/architecture/treasury-agent-azure-architecture.md`](../docs/architecture/treasury-agent-azure-architecture.md) and is unchanged. Every section of this plan and every Bicep default describes that production, fault-tolerant design. The PoV departs from it only where listed below, for one of two reasons:
 
 - **Subscription constraint.** The PoV subscription blocks public IP creation (`Microsoft.Network/AllowBringYourOwnPublicIpAddress` is not registered).
 - **Demo budget.** The PoV subscription has a fixed budget, so cost-heavy redundancy is reduced through deployment parameters. The Bicep is unchanged.

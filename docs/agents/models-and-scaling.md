@@ -4,9 +4,9 @@ This page summarises the AI model behind each treasury agent, why it was chosen,
 production should use pay-as-you-go (PAYG) or provisioned throughput (PTU).
 
 The full decision, alternatives and promotion gates are in
-[ADR 0006](decisions/0006-per-agent-model-selection.md). All deployments are EU Data Zone Standard in the Sweden Central
+[ADR 0006](../decisions/0006-per-agent-model-selection.md). All deployments are EU Data Zone Standard in the Sweden Central
 Foundry account. Agents only propose; deterministic services execute
-([ADR 0001](decisions/0001-agents-propose-deterministic-services-execute.md)).
+([ADR 0001](../decisions/0001-agents-propose-deterministic-services-execute.md)).
 
 ## Model per agent
 
@@ -32,7 +32,7 @@ Capacity is set in `infra/ai-services.bicep` (`gpt6SolCapacity`, `gpt54MiniCapac
 - **Traffic shape:** a short morning batch plus month-end peaks would leave reserved capacity idle.
 - **Estimated cost:** about $231 a month (about $700 with a 3x margin). These are planning estimates; the agent runner
   records real tokens and cost in Application Insights
-  ([runbook](runbooks/agent-request-cost-observability.md)).
+  ([runbook](../runbooks/agent-request-cost-observability.md)).
 
 **Revisit PTU when** sustained `gpt-5.4-mini` spend passes about $3,000 a month, month-end 429s or latency breach the
 supervisor's target, or `gpt-6-sol` becomes available as Data Zone provisioned. Before then, use Data Zone priority

@@ -49,17 +49,19 @@ Target outcomes (against a frozen baseline): forecast accuracy **+30 points**, h
 | Execution | Narrow, allow-listed bank and TMS access | API Management, execution adapters |
 | Security and network | Identity, secrets, private connectivity | Entra ID, Key Vault, Private Link, Firewall |
 
-Start with the [architecture diagrams](docs/architecture/) and [docs/treasury-agent-azure-architecture.md](docs/treasury-agent-azure-architecture.md).
+Start with the [architecture diagrams](docs/architecture/README.md) and [reference design](docs/architecture/treasury-agent-azure-architecture.md).
 
 ## Documentation
 
+See the [documentation index](docs/README.md) for the full reading guide.
+
 | If you want to know | Read |
 |---|---|
-| Why these technologies, and what was rejected | [Architecture trade-offs](docs/architecture-trade-offs.md) |
-| How the agents work and scale | [Agent architecture](docs/agent-architecture.md) |
+| Why these technologies, and what was rejected | [Architecture trade-offs](docs/architecture/architecture-trade-offs.md) |
+| How the agents are sized and billed | [Agent models and scaling](docs/agents/models-and-scaling.md) |
 | What each agent is for, with a flow diagram each | [Agent guides](docs/agents/README.md) |
-| What production costs | [Production cost forecast](docs/production-cost-forecast.md) |
-| How resilient it is | [Zone-resilience assessment](docs/production-zone-resilience-assessment.md) |
+| What production costs | [Production cost forecast](docs/production/production-cost-forecast.md) |
+| How resilient it is | [Zone-resilience assessment](docs/production/production-zone-resilience-assessment.md) |
 | Decisions and their reasons | [ADRs](docs/decisions/) |
 | Regulatory position (EMIR, DORA, NIS2, GDPR, AI Act) | [Regulatory assessment](docs/compliance/regulatory-assessment.md) |
 | What the solution does not do | [Known limitations](docs/known-limitations.md) |
@@ -80,7 +82,7 @@ Deployment, data loading and synthetic data details are in [docs/getting-started
 
 | Path | Contents |
 |---|---|
-| `docs/` | Architecture, ADRs, runbooks, compliance and cost |
+| [`docs/`](docs/README.md) | Architecture, ADRs, runbooks, compliance and cost |
 | `src/` | Agents, control plane and integration code |
 | `fabric/` | Medallion notebooks, pipelines and warehouse SQL |
 | `infra/` | Bicep infrastructure as code |

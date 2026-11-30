@@ -34,4 +34,4 @@ ADR 0004 selected zone redundancy before most of the PoV was deployed. The live 
 - The architecture requires quarterly restore and zone-failure tests.
 - Service-managed zone resilience isn't treated as backup. Git, GZRS/immutable Storage, SQL retention and tested reconstruction remain required.
 
-The detailed live assessment and price assumptions are in [production-zone-resilience-assessment.md](../production-zone-resilience-assessment.md).
+The detailed live assessment and price assumptions are in [production-zone-resilience-assessment.md](../production/production-zone-resilience-assessment.md).

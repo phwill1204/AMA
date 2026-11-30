@@ -1,3 +1,5 @@
+![Treasury Pulse logo with a red heartbeat line](docs/assets/treasury-pulse-banner.png)
+
 # Agentic Treasury and Cash Forecasting on Azure
 
 Treasury Pulse is a group treasury proof of value built on Microsoft Azure and Microsoft Fabric. Fabric calculates the cash forecast; agents explain it, propose intercompany funding and FX hedges, and watch covenants, fees and regulatory reporting. Independent services check proposals against policy, enforce approval and execution rules, and reconcile simulated bank outcomes.

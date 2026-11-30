@@ -1,10 +1,10 @@
 # Security and governance
 
-This folder explains how each element of the Valeron agentic treasury solution is protected, and how those protections are enforced so that no single actor (an attacker, a compromised agent or a malicious insider) can override them.
+This folder explains the Valeron treasury security controls and distinguishes the protections demonstrated by the PoV from the controls still required in production.
 
 ## Design principle
 
-**The AI proposes. Ordinary software decides. Humans approve. Immutable evidence proves it.**
+**Agents propose. Deterministic services enforce policy. Humans approve exceptions within their authority. Evidence records what happened.**
 
 Security does not rely on the agents behaving well. Every control that matters sits outside the agent, is enforced by a different identity, and leaves tamper-evident evidence. See [ADR 0001](../decisions/0001-agents-propose-deterministic-services-execute.md), [ADR 0005](../decisions/0005-regulatory-controls-by-design.md) and [ADR 0014](../decisions/0014-production-edge-and-security-hardening.md).
 
@@ -28,7 +28,7 @@ Security does not rely on the agents behaving well. Every control that matters s
 | [Change control and supply chain](change-control-and-supply-chain.md) | Repository governance, CI, signed releases, image and dependency controls |
 | [Threat model summary](threat-model.md) | Threat to control mapping and residual risks |
 
-## Layers at a glance
+## Production layers at a glance
 
 ```mermaid
 flowchart TB

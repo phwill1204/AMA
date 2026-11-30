@@ -1,12 +1,14 @@
 # Infrastructure
 
-Bicep infrastructure as code for the PoV. Everything targets a single subscription in Sweden Central.
+Bicep infrastructure as code for the single-subscription PoV. Core services target Sweden Central; the deployed Container Apps environment is in Norway East.
+
+These are not production-ready templates. `deployFirewall=true` provisions Firewall Basic, the default app scale is two replicas, and the simulator is included. The [production design](../docs/architecture/README.md#component-alignment-and-deliberate-differences) requires Firewall Standard, WAF, three minimum replicas across the eight application roles, no simulator, and additional identity, monitoring and release controls.
 
 | File | Scope | Purpose |
 |---|---|---|
 | `resource-groups.bicep` | Subscription | Creates the eight `rg-treasury-*-pov-swc` resource groups with governance tags |
 | `resource-groups.json` | Subscription | Compiled ARM template of the above |
-| `foundation.bicep` | Subscription | Foundation layer, deployed: observability with an Azure Monitor Private Link Scope (private ingestion; `monitorPublicQuery` defaults to `false`, PoV sets `true`), hub-and-spoke network with private DNS, seven workload identities and Key Vault (`modules\observability`, `monitor-private-link`, `network`, `identities`, `keyvault`). Production keeps 90-day interactive logs; the PoV passes `observabilityRetentionInDays=30`. `deployFirewall` defaults to `false` because the PoV subscription blocks public IPs; production sets it to `true` (Firewall Premium) |
+| `foundation.bicep` | Subscription | Observability with private ingestion through Azure Monitor Private Link Scope, hub-and-spoke networking, private DNS, workload identities and Key Vault. The PoV uses `monitorPublicQuery=true`, `observabilityRetentionInDays=30` and `deployFirewall=false`. |
 | `data-services.bicep` | Subscription | Data and integration services: runtime Storage (ZRS) and an immutable audit archive (GZRS), Azure SQL ledger (Entra-only, serverless, zone-redundant), Service Bus Premium with per-queue sender/receiver roles, optional AI Search, Container Registry Premium and an internal zone-redundant Container Apps environment. Production defaults to Search enabled; the Container Apps runner PoV passes `deploySearch=false`. Runtime Storage and ACR retain metrics but omit verbose resource logs; immutable audit Storage keeps full logs. |
 | `ai-services.bicep` | Subscription | Foundry account and project (Entra-only, private endpoint) with four Data Zone Standard models (ADR 0006), and an optional Agent Service Standard capability-host setup with Cosmos DB, ZRS agent storage and AI Search (ADR 0008). Production enables all components. The current PoV preserves `agentNetworkInjection=true`, which is fixed on the live account, but passes `deployAgentCapabilityHost=false deploySearch=false` and uses the Container Apps runner. |
 | `fabric-capacity-pause-schedule.bicep` | Resource group (`rg-treasury-data-pov-swc`) | Consumption Logic App that pauses the F2 capacity at 18:00 UK time daily; managed identity with Contributor on the capacity only |
@@ -23,14 +25,14 @@ The Fabric capacity `fctreasurypovswc` (F2) was created in the portal in `rg-tre
 
 ```powershell
 az deployment sub create --location swedencentral --template-file infra\foundation.bicep --name treasury-foundation `
-  --parameters observabilityRetentionInDays=30
+  --parameters observabilityRetentionInDays=30 monitorPublicQuery=true containerAppsLocation=norwayeast
 ```
 
-The current PoV omits unused AI Search. Production omits `deploySearch=false`, which deploys Search with the production replica default:
+The current PoV omits unused AI Search:
 
 ```powershell
 az deployment sub create --location swedencentral --template-file infra\data-services.bicep --name treasury-data-services `
-  --parameters sqlEntraAdminObjectId=<entra-object-id> sqlEntraAdminLogin=<upn-or-group> deploySearch=false
+  --parameters sqlEntraAdminObjectId=<entra-object-id> sqlEntraAdminLogin=<upn-or-group> deploySearch=false containerAppsLocation=norwayeast
 ```
 
 ```powershell
@@ -42,11 +44,7 @@ Network injection is fixed when the Foundry account is created. To tear down, pu
 
 ### Apps (task 4)
 
-The registry has public access disabled, so images are built by the identity-based ACR task `build-treasury-services`. Its system-assigned identity has AcrPush, and the task uses the trusted-tasks bypass (`registryAllowTrustedTasks=true`). An ad-hoc `az acr build` is rejected by the registry firewall. The task was created once with a YAML step file that builds `services/Dockerfile` against the `src` context:
-
-```powershell
-az acr task run -r <acr> -n build-treasury-services -c src --set tag=<git-sha>
-```
+Keep all nine apps on one `treasury-services` image tag. For a new release on the existing PoV, use `scripts\deploy_image.ps1` only after approval: it temporarily opens the private registry for the build and restores access restrictions afterwards. For initial provisioning, have the image available in ACR before deploying the apps. Use the same `imageTag` in Bicep.
 
 Then deploy the apps. The PoV values are recorded in section 6.5.1 of the deployment plan:
 
@@ -56,6 +54,7 @@ az deployment sub create --location swedencentral --template-file infra\apps.bic
                goldSqlServer=<warehouse-sql-endpoint> powerBiReportId=<reporting.report.id from fabric/deployment-manifest.json> apimPublisherEmail=<email> `
                apimSkuName=Developer apimCapacity=1 apimZoneRedundant=false `
                agentApimName=apim-treasury-agent-dev-pov-swc executionApimName=apim-treasury-execution-dev-pov-swc `
+               containerAppsLocation=norwayeast minReplicas=1 treasuryProfile=pov maxDataAgeHours=0 requireDistinctApprover=false `
                executionApimPublicNetworkAccess=Enabled
 # Second pass, after the private endpoints exist: repeat with executionApimPublicNetworkAccess=Disabled.
 ```

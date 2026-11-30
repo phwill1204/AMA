@@ -3,23 +3,24 @@
 ## By design
 
 - **Agents never execute.** Every action passes through the deterministic policy engine and, above the thresholds, a treasurer. This adds latency compared with a fully autonomous design.
-- **Agent confidence is not a control.** It is shown as context only and never gates approval or execution.
-- **Gold is only as current as its sources.** Group liquidity is same-day, not real-time. It depends on bank and ERP feed schedules, and a failed reconciliation deliberately blocks Gold.
+- **Agent confidence is not a control.** It never gates approval or execution. Provenance checks verify access to cited tables and the watermark, not every claim in a briefing.
+- **Gold is only as current as its sources.** Same-day liquidity is a target, not a measured SLA. It depends on feed schedules and a successful reconciliation gate. Unavailable Gold reference data blocks execution; age alone does not block the PoV because the age limit is disabled.
 
 ## Data and forecasting
 
 - The repository ships with synthetic data only. Real ERP, TMS and bank formats need source-specific ingestion and mapping.
-- Forecast accuracy depends on history. Entities with sparse or volatile cash flows fall back to simpler models, and the +30-point target requires an agreed baseline and backtesting before it can be claimed.
-- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](compliance/regulatory-assessment.md) covers EMIR, MiFID II, DORA, NIS2, GDPR, Swedish accounting, IFRS 9 and the EU AI Act, and explains how production meets each. [ADR 0005](decisions/0005-regulatory-controls-by-design.md) records how guardrails respond to them.
+- Forecast accuracy depends on history. The [model promotion gate](../fabric/README.md#cash-forecast-model-promotion) compares a candidate's WAPE with the incumbent's; it does not demonstrate the separate +30-point business target against a frozen legacy baseline.
+- The regulatory data classification is illustrative and is not legal or compliance advice. The [regulatory and accounting assessment](compliance/regulatory-assessment.md) describes applicability and proposed controls, not a production compliance determination.
 
 ## Execution and integration
 
 - The execution adapters simulate the TMS, bank and SWIFT interfaces. Live execution requires bank onboarding, certificates and TMS integration testing.
-- EMIR reports are drafted and validated. Submission to a trade repository is out of scope.
+- Only [eligible reconciled simulator FX forward fills](agents/regulatory-reporting.md#confirmed-fill-preparation-in-the-portal) can export schema-validated EMIR XML marked **NOT FOR FILING**. Trade-repository filing and acknowledgement are out of scope.
+- The demo records the approver but does not enforce separate proposer and approver identities. Agent evaluations use synthetic scores in warn-only mode; the production gate requires fresh evidence and enforcement.
 
 ## Platform
 
-- The reference deployment uses a single subscription in Sweden Central, zone-redundant across its three availability zones wherever the service supports it. Surviving the loss of the whole region needs the optional standby DR region ([ADR 0004](decisions/0004-zone-redundancy-and-optional-dr-region.md)). Production requires separate dev, test and prod environments. Countries with data-residency restrictions may need regional landing zones.
+- The PoV uses one subscription and runs its Container Apps in Norway East, with core data services in Sweden Central. The [production design](architecture/README.md#component-alignment-and-deliberate-differences) has separate environments and stronger zone resilience. Regional recovery is a design requirement, not a tested PoV capability.
 - The Fabric layout uses one workspace per medallion layer. For larger estates, consider a single schema-enabled lakehouse per environment ([ADR 0003](decisions/0003-fabric-workspace-layout.md)).
 - An F2 capacity suits demonstration volumes only. Size the capacity to real data volumes and refresh frequency (the [cost forecast](production/production-cost-forecast.md) assumes F16).
 - The Fabric deployer authenticates with the signed-in user's Azure CLI token. Automated CI/CD should use a service principal or workload identity.

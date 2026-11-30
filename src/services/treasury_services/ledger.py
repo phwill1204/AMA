@@ -340,3 +340,27 @@ def list_executions(limit: int = 100) -> list[dict]:
         row["instruction"] = json.loads(row["instruction"])
         row["differences"] = _json_or_none(row["differences"])
     return rows
+
+
+def list_emir_fills(limit: int, *, execution_id: str | None = None) -> list[dict]:
+    limit = max(1, min(int(limit), 500))
+    filter_by_execution = " AND e.execution_id = ?" if execution_id is not None else ""
+    with _connect() as connection:
+        cursor = connection.cursor()
+        cursor.execute(
+            f"SELECT TOP ({limit}) e.execution_id, e.proposal_id, e.instruction, e.bank_reference,"
+            " r.status AS reconciliation_status, r.confirmation, r.evidence_uri AS reconciliation_evidence_uri"
+            " FROM treasury.executions e JOIN treasury.proposals p ON p.proposal_id = e.proposal_id"
+            " CROSS APPLY (SELECT TOP (1) status, confirmation, evidence_uri FROM treasury.reconciliations"
+            "              WHERE execution_id = e.execution_id ORDER BY attempt DESC) r"
+            " WHERE p.proposal_type = N'Hedge' AND JSON_VALUE(e.instruction, '$.instrumentType') = N'FxForward'"
+            " AND r.status IN (N'Matched', N'PartialFill', N'Break')"
+            " AND JSON_VALUE(r.confirmation, '$.status') IN (N'Filled', N'PartiallyFilled')"
+            " AND TRY_CONVERT(decimal(38, 8), JSON_VALUE(r.confirmation, '$.amount')) > 0"
+            + filter_by_execution + " ORDER BY e.created_at DESC, e.execution_id DESC",
+            [execution_id] if execution_id is not None else [])
+        rows = rows_as_dicts(cursor)
+    for row in rows:
+        row["instruction"] = json.loads(row["instruction"])
+        row["confirmation"] = json.loads(row["confirmation"])
+    return rows

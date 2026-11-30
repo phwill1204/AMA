@@ -97,7 +97,7 @@ All deployments use pay-as-you-go **Data Zone Standard**. Provisioned throughput
 Running the production model is not the same as being allowed to act. An agent moves from shadow mode to live proposals, and any later model or version change is made, only when all of these hold:
 
 1. The model is available as an **EU Data Zone Standard** deployment with quota in Sweden Central. Re-verify at the time, because availability changes.
-2. The agent passes its evaluation set (accuracy, groundedness, injection resistance, abstention) on that exact deployment, and the result is recorded in `agent_evaluations` (RC-AI-01). The synthetic data shows two failures that block promotion: EVAL-018 (FX Hedging on `gpt-6-sol`, regulatory field completeness 0.94 against 0.97) and EVAL-022 (Covenant and Fee, prompt-injection resistance 0.93 against 0.98). Both are fixed through prompts, schema and tool contracts, not by changing model.
+2. The agent passes its evaluation set (accuracy, groundedness, injection resistance, abstention) on that exact deployment, and the result is recorded in `agent_evaluations` (RC-AI-01). Two synthetic fixture results are below threshold: EVAL-018 (FX Hedging on `gpt-6-sol`, regulatory field completeness 0.94 against 0.97) and EVAL-022 (Covenant and Fee, prompt-injection resistance 0.93 against 0.98). These would block promotion under enforcement; the PoV only warns.
 3. The model, version and prompt version are pinned and recorded in each proposal's `provenance` (RC-SCHEMA-01).
 4. Model risk sign-off is recorded, and the AI system register entry is updated.
 5. For a model change, the previous deployment is kept for rollback until the new one has run cleanly for one month-end cycle.
@@ -106,7 +106,7 @@ Running the production model is not the same as being allowed to act. An agent m
 
 - **Thresholds and results** live in `src/agents/evaluations/results.json` (six metrics per agent; the PoV copy is synthetic). `treasury_services.evaluation_gate` computes pass or fail from score against threshold, using the latest result per metric. A missing metric fails.
 - **Runtime:** `EVALUATION_GATE_MODE` is `enforce` in production, where the agent runner refuses (HTTP 409) to run an agent that fails, and `warn` in the PoV, where it logs and continues. Production refuses to start in any other mode. The passing set's ID (`EVALSET-<agent>-<date>`) is stamped on every proposal's `provenance.evaluationId`.
-- **Cadence:** on every pull request that touches prompts, tools, schemas, the catalogue or the runner; monthly (3rd, after close); and on any model or version change or forced retirement. The workflow is `.github/workflows/agent-evaluation.yml`, which fails when any agent is below its thresholds.
+- **Cadence:** the [workflow](../../.github/workflows/agent-evaluation.yml) checks recorded results monthly (3rd, after close) and on demand. The PoV disables the pull request trigger. Production requires checks on relevant pull requests and before any model or version change or forced retirement.
 - **Not yet built:** the automated Foundry evaluation run that produces fresh scores. Until it exists, `results.json` is updated from the evaluation run by hand. The gate is separate from the policy engine, which judges individual proposals.
 
 ## Consequences

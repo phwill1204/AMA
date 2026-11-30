@@ -32,7 +32,7 @@ class ArchitectureViewTests(unittest.TestCase):
                 self.assertEqual(image["width"], int(root.attrib["width"]))
                 self.assertEqual(image["height"], int(root.attrib["height"]))
 
-    def test_reporting_and_capacity_labels_distinguish_production_from_pov(self):
+    def test_labels_distinguish_production_from_pov(self):
         folder = ROOT / "docs" / "architecture"
         def labels(name):
             root = ET.parse(folder / name).getroot()
@@ -43,7 +43,10 @@ class ArchitectureViewTests(unittest.TestCase):
         self.assertIn("no Power BI", production)
         self.assertNotIn("Power BIembedded", production)
         self.assertIn("Native charts", production)
+        self.assertIn("Sweden Central primary", production)
         self.assertIn("Fabric F2", pov)
+        self.assertIn("Norway East", pov)
+        self.assertNotIn("Sweden South", pov)
         self.assertIn("Power BI · PoV only; excluded from production baseline", pov)
         self.assertNotIn("Fabric F64", pov)
         self.assertNotIn("Signed images", pov)

@@ -1,36 +1,41 @@
 # Getting started
 
-## Prerequisites
+## Validate offline
+
+```powershell
+python -m pip install -r requirements.txt -r src/services/requirements.txt
+python -m unittest discover -s tests -v
+```
+
+Use Python 3.12 and Node.js 22 to match CI. No Azure credentials or Fabric capacity are required. The optional official-schema integration test needs the [ESMA schema package](../src/services/README.md#tests).
+
+## Azure and Fabric prerequisites
 
 - An Azure subscription with Owner or Contributor and User Access Administrator rights
 - A Microsoft Fabric capacity (F2 or larger) and Fabric admin permission to create workspaces
-- Azure CLI with Bicep, and Python 3.11 or later
+- Azure CLI with Bicep
 - Model quota in Microsoft Foundry for the chosen region
 
 ## Deploy
 
 ```powershell
-pip install -r requirements.txt
 az login
 az account set --subscription <subscription-id>
 
-# 1. Validate the repository offline
-python -m unittest discover -s tests -v
-
-# 2. Create the resource groups
+# 1. Create the resource groups
 az deployment sub create --location swedencentral --template-file infra\resource-groups.bicep --name treasury-resource-groups
 
-# 3. Deploy the Fabric medallion architecture onto your capacity
+# 2. Deploy the Fabric medallion architecture onto your capacity
 python scripts\deploy_fabric_medallion.py --capacity-id <fabric-capacity-guid>
 python scripts\deploy_fabric_medallion.py --capacity-id <fabric-capacity-guid> --verify-only
 ```
 
 Then:
 
-4. **Load data.** Run `python scripts\upload_raw_landing.py`. It lands the raw regional extracts in `lh_treasury_bronze/Files/landing/{region}/{yyyy-MM-dd}/` and the Group_Wide control files in `lh_treasury_governance/Files/reference/group_wide/`. It copies files only.
-5. **Run the medallion.** Run `pl_treasury_medallion_orchestrator`, then `python scripts\apply_gold_warehouse_views.py` to apply [fabric/sql/wh_treasury_gold_views.sql](../fabric/sql/wh_treasury_gold_views.sql) to `wh_treasury_gold`, and `python scripts\deploy_fabric_semantic_layer.py` to publish the Direct Lake semantic model and report.
-6. **Deploy the agent, control and integration layers.** See the READMEs in [src/agents](../src/agents/README.md), [src/control-plane](../src/control-plane/README.md) and [src/integration](../src/integration/README.md).
-7. **Operate.** Pause the Fabric capacity when idle; see [fabric-capacity-operations](runbooks/fabric-capacity-operations.md).
+3. **Load data.** Run `python scripts\upload_raw_landing.py`. It lands the raw regional extracts in `lh_treasury_bronze/Files/landing/{region}/{yyyy-MM-dd}/` and the Group_Wide control files in `lh_treasury_governance/Files/reference/group_wide/`. It copies files only.
+4. **Run the medallion.** Run `pl_treasury_medallion_orchestrator`, then `python scripts\apply_gold_warehouse_views.py` to apply [the Gold SQL views](../fabric/sql/wh_treasury_gold_views.sql) to `wh_treasury_gold`. The optional [PoV Power BI reporting setup](../fabric/README.md#report-only-workspace-for-business-users) is not part of the production design.
+5. **Deploy the agent, control and integration layers.** Follow the [PoV infrastructure sequence](../infra/README.md), including the manual Entra and Fabric permissions.
+6. **Operate.** Pause the Fabric capacity when idle; see [Fabric capacity operations](runbooks/fabric-capacity-operations.md).
 
 Full Fabric details: [fabric/README.md](../fabric/README.md). The full deployment record is in [.azure/deployment-plan.md](../.azure/deployment-plan.md).
 

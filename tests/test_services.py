@@ -129,7 +129,13 @@ class PolicyTests(unittest.TestCase):
     def test_data_age_limit_blocks_when_enabled(self):
         result = self.evaluate(proposal(), hours=1)
         self.assertEqual(outcomes(result)["PE-FRESH-02"], "Block")
-        self.assertNotIn("PE-FRESH-02", outcomes(self.evaluate(proposal(), hours=0)))
+        fresh = self.evaluate(proposal(), hours=36)
+        self.assertEqual(outcomes(fresh)["PE-FRESH-02"], "Pass")
+        disabled = self.evaluate(proposal(), hours=0)
+        self.assertNotIn("PE-FRESH-02", outcomes(disabled))
+        consistency = next(d for d in disabled.decisions if d.rule_id == "PE-FRESH-01")
+        self.assertIn("date consistency only", consistency.detail)
+        self.assertIn("Data-age enforcement is disabled", consistency.detail)
 
     def test_evidence_must_be_grounded_in_tables_read(self):
         result = self.evaluate(proposal(), observed("guarantee_expiry"))
@@ -187,6 +193,24 @@ class GoldTests(unittest.TestCase):
         for spec in catalog.CATALOG.values():
             self.assertTrue(set(spec.products) <= set(catalog.GOLD_PRODUCTS), spec.name)
             self.assertTrue(spec.instructions_path.exists(), spec.instructions_path)
+
+    def test_only_cash_forecast_can_query_aggregate_payroll(self):
+        for product in ("fact_cash_forecast_13_week", "fact_cash_forecast_accuracy", "agg_forecast_model_accuracy"):
+            with self.subTest(product=product), mock.patch.object(gold, "_execute", return_value=[]) as execute:
+                scope = gold.query(product, {"category": "Payroll"}, agent="cash-forecast")["dataScope"]
+                self.assertFalse(scope["excludesPayroll"])
+                sql, params = execute.call_args.args
+                self.assertIn("payroll", params)
+                self.assertNotIn("*", sql)
+                self.assertIn("[as_of_date], [gold_run_id]", sql)
+                self.assertIn("payroll", gold.build_query(product, {}, 50, agent="cash-forecast")[1])
+                with self.assertRaises(gold.GoldQueryError):
+                    gold.query(product, {"category": "Salary"}, agent="cash-forecast")
+                with self.assertRaises(gold.GoldQueryError):
+                    gold.query(product, {"category": "Payroll"}, agent="fx-hedging")
+                scope = gold.query(product, agent="fx-hedging")["dataScope"]
+                self.assertTrue(scope["excludesPayroll"])
+                self.assertNotIn("payroll", execute.call_args.args[1])
 
 
 class MigratorTests(unittest.TestCase):
@@ -292,6 +316,76 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertEqual(body["provenance"]["requestedByPseudonym"], "USR-0123456789")
         self.assertTrue(result["proposalId"].startswith("ALERT-ABCDEF12-"), result)
         self.assertEqual(send.call_args.kwargs["properties"]["tablesRead"], "covenant_headroom")
+
+    def test_funding_submission_requires_evidenced_party_order(self):
+        state = agent_runner.RunState(catalog.CATALOG["intercompany-funding"], "7", "abcdef1234", "USR-0123456789")
+        response = mock.Mock(status_code=200)
+        response.json.return_value = {"rows": [
+            {"entity_id": "ENT007", "funding_role": "Borrower", "as_of_date": AS_OF},
+            {"entity_id": "ENT001", "funding_role": "Lender", "as_of_date": AS_OF},
+        ]}
+        with (
+            mock.patch.object(agent_runner, "settings"),
+            mock.patch.object(agent_runner, "credential"),
+            mock.patch.object(agent_runner.httpx, "get", return_value=response),
+            mock.patch.object(agent_runner.bus, "send") as send,
+        ):
+            draft = proposal("Funding", entityIds=["ENT001", "ENT007"])
+            self.assertFalse(agent_runner.submit_proposal(state, {"proposal": draft})["accepted"])
+            agent_runner.query_gold(state, {"product": "funding_candidates"})
+            reversed_draft = proposal("Funding", entityIds=["ENT007", "ENT001"])
+            rejected = agent_runner.submit_proposal(state, {"proposal": reversed_draft})
+            self.assertFalse(rejected["accepted"])
+            self.assertIn("ENT007 is not evidenced as Lender", rejected["errors"][0])
+            send.assert_not_called()
+            self.assertTrue(agent_runner.submit_proposal(state, {"proposal": draft})["accepted"])
+            send.assert_called_once()
+            self.assertEqual(send.call_args.args[1]["entityIds"], ["ENT001", "ENT007"])
+
+    def test_expiry_is_platform_assigned_even_with_old_or_missing_model_dates(self):
+        submitted_at = dt.datetime(2026, 11, 23, 17, 16, tzinfo=dt.timezone.utc)
+        for model_expiry in (None, "2026-11-14T00:00:00Z", "2099-01-01T00:00:00Z"):
+            with self.subTest(model_expiry=model_expiry):
+                state = agent_runner.RunState(catalog.CATALOG["intercompany-funding"], "7",
+                                              "abcdef1234", "USR-0123456789")
+                state.tables_read.add("liquidity_position_entity")
+                state.watermark = {"as_of_date": "2026-11-11", "gold_run_id": "run-1"}
+                state.funding_roles.update({("ENT001", "Lender", "2026-11-11"), ("ENT007", "Borrower", "2026-11-11")})
+                draft = proposal("Funding", entityIds=["ENT001", "ENT007"], dataAsOf="2026-11-11T00:00:00Z")
+                if model_expiry is None:
+                    for field in ("expiresAt", "proposalId", "provenance"):
+                        draft.pop(field)
+                else:
+                    draft["expiresAt"] = model_expiry
+                with (
+                    mock.patch.object(agent_runner, "dt", wraps=dt) as clock,
+                    mock.patch.object(agent_runner.bus, "send") as send,
+                ):
+                    clock.datetime.now.return_value = submitted_at
+                    result = agent_runner.submit_proposal(state, {"proposal": draft})
+                self.assertTrue(result["accepted"], result)
+                queued = send.call_args.args[1]
+                self.assertEqual(queued["expiresAt"], "2026-11-24T17:16:00Z")
+                self.assertEqual(result["expiresAt"], queued["expiresAt"])
+                self.assertEqual(queued["provenance"]["generatedAtUtc"], "2026-11-23T17:16:00Z")
+                self.assertEqual(queued["dataAsOf"], "2026-11-11T00:00:00Z")
+
+                observation = policy.Observation("2026-11-11", frozenset(state.tables_read),
+                                                 "intercompany-funding", frozenset({"Funding"}))
+                evaluation = policy.evaluate(queued, observation, now=submitted_at, max_data_age_hours=36)
+                self.assertEqual(outcomes(evaluation)["PE-EXPIRY-01"], "Pass")
+                self.assertEqual(outcomes(evaluation)["PE-FRESH-02"], "Block")
+                self.assertEqual(evaluation.status, "Blocked")
+                expired = policy.evaluate(
+                    queued, observation, now=submitted_at + dt.timedelta(hours=24), max_data_age_hours=0,
+                )
+                self.assertEqual(outcomes(expired)["PE-EXPIRY-01"], "Reject")
+
+    def test_instructions_separate_expiry_from_data_watermark(self):
+        text = agent_runner.runtime_preamble(catalog.CATALOG["intercompany-funding"])
+        self.assertNotIn("`expiresAt` a few days later", text)
+        self.assertIn("24 hours after submission using its UTC clock, never the data date", text)
+        self.assertIn("matching the Gold watermark does not prove recent data", text)
 
     def test_request_usage_accumulates_cached_tokens_and_cost(self):
         first = mock.Mock(
@@ -528,6 +622,21 @@ class ControlApiTests(unittest.TestCase):
             self.assertEqual(client.get("/gold/covenant_headroom", headers=headers).status_code, 403)
         with mock.patch.object(control_api, "settings", return_value=mock.Mock(agent_runner_client_id="")):
             self.assertEqual(client.get("/gold/covenant_headroom", headers=headers).status_code, 403)
+
+    def test_payroll_exception_uses_verified_agent_and_keeps_viewer_reporting(self):
+        path = "/gold/agg_forecast_model_accuracy?category=Payroll"
+        forecast = {"x-treasury-agent": "cash-forecast"}
+        fx = {"x-treasury-agent": "fx-hedging"}
+        client = self.client(as_caller(AGENT, app=True))
+        with mock.patch.object(control_api, "settings", return_value=mock.Mock(agent_runner_client_id="app")), \
+                mock.patch.object(gold, "_execute", return_value=[]) as execute:
+            self.assertEqual(client.get(path, headers=fx).status_code, 400)
+            execute.assert_not_called()
+            self.assertFalse(client.get(path, headers=forecast).json()["dataScope"]["excludesPayroll"])
+            viewer = self.client(as_caller(VIEWER)).get(path, headers=forecast)
+            self.assertEqual(viewer.status_code, 200)
+            self.assertNotIn("dataScope", viewer.json())
+            self.assertEqual(execute.call_args.args[1], ["Payroll"])
 
     def test_auto_approvals_are_visible_to_people_not_agents(self):
         rows = [{"proposal_id": "FND-1", "proposal_type": "Funding"}]
@@ -848,7 +957,9 @@ class PortalTests(unittest.TestCase):
         self.assertIn("Forecast method performance", script)
         self.assertIn("For forecasting and platform owners", script)
         self.assertNotIn('card("Weekly forecast error (MAPE) by model"', script)
-        self.assertNotIn('label: "WAPE"', script)
+        forecast_details = script.split("Forecast method performance", 1)[1].split("</details>", 1)[0]
+        self.assertIn('label: "WAPE"', forecast_details)
+        self.assertIn("Weekly mean percentage error (MAPE)", forecast_details)
 
 
 if __name__ == "__main__":

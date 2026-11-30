@@ -2,6 +2,8 @@
 
 Start with the [solution overview](solution-overview.md) for a walkthrough of the agents, data platform and treasury cycle. For setup, see [Getting started](getting-started.md); for the PoV's boundaries, see [Known limitations](known-limitations.md).
 
+For submission review, start with the [reviewer guide and evidence index](reviewer-guide.md).
+
 | If you want to understand | Read |
 |---|---|
 | How the solution is designed | [Architecture and diagrams](architecture/README.md), [reference design](architecture/treasury-agent-azure-architecture.md) and [trade-offs](architecture/architecture-trade-offs.md) |

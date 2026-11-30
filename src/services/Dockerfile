@@ -23,6 +23,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY agents/ /app/assets/agents/
 COPY control-plane/policy/ /app/assets/control-plane/policy/
 COPY services/treasury_services/ /app/treasury_services/
+RUN python -m treasury_services.emir_schema
 
 RUN useradd --uid 10001 --no-create-home treasury
 USER 10001

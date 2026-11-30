@@ -25,6 +25,7 @@ MAX_TENOR_DAYS = {"Funding": 90, "Hedge": 366}
 EXECUTABLE_TYPES = ("Funding", "Hedge")
 PARTIAL_FILL_THRESHOLD_SEK = 50_000_000
 PARTIAL_FILL_RATIO = 0.8
+EMIR_SIMULATION_PROFILE = "pov-fx-forward-v1"
 AMOUNT_TOLERANCE = 0.01
 # Bank holidays known to the bank (simulator) but not to the instruction builder, which only skips weekends.
 # A value date on one of these is rolled by the bank and reconciliation reports a break: a deliberate demo case.
@@ -354,6 +355,7 @@ def simulate_confirmation(
         "valueDate": value_date.isoformat(),
         "counterparty": instruction.get("counterparty"),
         "confirmedAtUtc": confirmed_at.isoformat(),
+        **({"emirSimulationProfile": EMIR_SIMULATION_PROFILE} if instruction["instrumentType"] == "FxForward" else {}),
     }
 
 

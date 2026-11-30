@@ -12,7 +12,7 @@ Missing or mismatched bank reports, late confirmations and lapsed LEIs create re
 
 - A Treasurer or reporting analyst runs it from the portal, typically after trades are confirmed.
 - Output is a `BankReportReconciliation`, a `RegulatoryDraft` or an `Alert` (autonomy L4: drafts only).
-- **It never submits.** Every draft passes the deterministic validator and a human approver before a separate submission service sends it.
+- **It never submits.** The PoV does not connect to a trade repository. A production filing service and its human approval and validation workflow are target controls, not deployed PoV capabilities.
 
 ## Inputs (Gold tables it may read)
 
@@ -36,7 +36,7 @@ Per trade, one of four classifications and an outcome:
 
 Every draft is labelled `aiGenerated: true` with provenance.
 
-## End-to-end flow
+## Target reporting workflow
 
 ```mermaid
 flowchart TD
@@ -63,6 +63,10 @@ flowchart TD
 | 5 | Agent | Applies EMIR scope. The legacy `emir_reports` table uses the group LEI for every trade; it is a known defect, not a template. |
 | 6 | Agent | Also evidences other duties: confirmations within T+2, annual portfolio reconciliation, disputes open over 15 business days, LEI renewals. |
 | 7-9 | Policy engine, validator, human, submission service | The agent has no submission tool. Proposals here are not executable, so the pre-execution check records `NoExecution`. |
+
+## Confirmed-fill preparation in the portal
+
+The PoV portal has a separate, deterministic **EMIR T+1 preparation** view of reconciled simulator FX forward fills. It links to the execution ledger and audit evidence, shows an indicative deadline that skips weekends, and identifies the bank as the reporting owner in the simulation. Eligible fills can download authenticated, schema-validated ISO 20022 `auth.030.001.03` XML marked **NOT FOR FILING**. Schema validation is not trade-repository acceptance or proof of legal completeness. The portal neither files the XML nor simulates repository acknowledgement.
 
 ## What it must not do
 

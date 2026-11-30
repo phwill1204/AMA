@@ -1,8 +1,10 @@
 # Agentic Treasury and Cash Forecasting on Azure
 
-AI agents forecast cash, propose intercompany funding and FX hedges, and watch covenants, fees and regulatory reporting for a group treasury. Deterministic services check every proposal against policy, a named treasurer approves anything above delegated limits, and every outcome is reconciled and audited. Built on Microsoft Azure and Microsoft Fabric.
+Treasury Pulse is a group treasury proof of value built on Microsoft Azure and Microsoft Fabric. Fabric calculates the cash forecast; agents explain it, propose intercompany funding and FX hedges, and watch covenants, fees and regulatory reporting. Independent services check proposals against policy, enforce approval and execution rules, and reconcile simulated bank outcomes.
 
 > ⚠️ All data in this repository is **synthetic and fictional**. Do not use it for trading, reporting or financial decisions.
+
+**Reviewing the submission?** Start with the [reviewer guide and evidence index](docs/reviewer-guide.md) for what is implemented, what is simulated, and how to verify the controls.
 
 ## The business problem
 
@@ -26,7 +28,7 @@ flowchart LR
     A --> P["Policy engine<br/>checks against the rules"]
     P -->|fail| X["Blocked"]
     P -->|pass| T["Treasurer approves<br/>(or auto-approved<br/>inside set limits)"]
-    T --> E["Execution to TMS and bank,<br/>then reconciliation"]
+    T --> E["Final recheck, bank simulator,<br/>then reconciliation"]
 ```
 
 | Problem | How it is addressed |
@@ -35,19 +37,19 @@ flowchart LR
 | Inaccurate forecasts | A governed 13-week ML forecast in Fabric, backtested against actuals. Agents explain it and never calculate it |
 | Idle cash and hedging | Agents propose funding and hedges from the unified data. The policy engine recomputes the limits itself |
 | Missed obligations | Covenant, fee, guarantee and EMIR checks are deterministic and versioned. Agents add the evidence and explanation |
-| Risk of AI moving money | **Agents propose and never execute.** Policy checks are code, approvals are by named people, and everything is logged |
+| Risk of AI moving money | **Agents propose and never execute.** In-limit actions can be auto-approved under written policy; other eligible actions need a Treasurer. Hard blocks cannot be approved away |
 
-Target outcomes (against a frozen baseline): forecast accuracy **+30 points**, hedging cost **-15%**, idle cash down by hundreds of millions, and a **same-day** group liquidity view. See [ADR 0001](docs/decisions/0001-agents-propose-deterministic-services-execute.md) for the core principle.
+**Business targets, not measured outcomes:** forecast accuracy **+30 percentage points**, hedging cost **-15%**, idle cash reduced, and **same-day** group liquidity. See the [measurement plan](docs/architecture/treasury-agent-azure-architecture.md#13-outcome-measurement) and [approval design](docs/decisions/0001-agents-propose-deterministic-services-execute.md).
 
 ## Architecture at a glance
 
 | Layer | What it does | Main Azure services |
 |---|---|---|
 | Data | Ingest, reconcile, forecast, publish | Microsoft Fabric |
-| Agents | Analyse evidence, draft proposals | Microsoft Foundry, Azure AI Search |
+| Agents | Analyse evidence, draft proposals | Microsoft Foundry; Azure AI Search is a production design component, not in the PoV |
 | Control | Policy, approvals, state, audit | Container Apps, Azure SQL, Service Bus, API Management |
-| Execution | Narrow, allow-listed bank and TMS access | API Management, execution adapters |
-| Security and network | Identity, secrets, private connectivity | Entra ID, Key Vault, Private Link, Firewall |
+| Execution | Narrow, allow-listed execution path; simulated bank in the PoV | API Management, execution adapter |
+| Security and network | Identity, secrets, private connectivity | Entra ID, Key Vault and Private Link; Azure Firewall is production-only |
 
 Start with the [architecture diagrams](docs/architecture/README.md) and [reference design](docs/architecture/treasury-agent-azure-architecture.md).
 
@@ -69,10 +71,10 @@ See the [documentation index](docs/README.md) for the full reading guide.
 
 ## Quick start
 
-Prerequisites: an Azure subscription, a Fabric capacity (F2 or larger), Azure CLI with Bicep, and Python 3.11 or later.
+Use Python 3.12 and Node.js 22 to match CI. The offline suite needs neither an Azure subscription nor Fabric capacity.
 
 ```powershell
-pip install -r requirements.txt
+python -m pip install -r requirements.txt -r src/services/requirements.txt
 python -m unittest discover -s tests -q    # offline validation, no Azure needed
 ```
 

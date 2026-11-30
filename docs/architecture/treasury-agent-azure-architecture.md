@@ -106,9 +106,9 @@ Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview
 
 > This document describes the production architecture. The PoV differs in a few places:
 > - The Firewall and Application Gateway are not deployed, because the PoV subscription blocks public IPs.
-> - Some redundancy is reduced to fit the demo budget, for example AI Search runs 1 replica instead of 3.
+> - AI Search and the Cosmos-backed capability-host resources are not deployed. The runner uses allowlisted Gold and policy tools through the Control API.
 > - The Container Apps environment runs temporarily in Norway East, because Sweden Central had no capacity for new environments. In production it runs in **Sweden Central**, like every other component.
-> - Fabric Real-Time Intelligence (section 4.4) is **not deployed** in the PoV. The PoV refreshes the batch medallion once per simulated day, and agents fail closed on stale Gold (`PX-GOLD-01`).
+> - Fabric Real-Time Intelligence (section 4.4) is **not deployed** in the PoV. The daily batch is the source of Gold data. Unavailable Gold reference data blocks execution (`PX-GOLD-01`); age-only rejection and the distinct-approver requirement are disabled for the demo.
 >
 > Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../../.azure/deployment-plan.md).
 
@@ -241,13 +241,15 @@ Weekly forecast accuracy = 1 - weighted absolute percentage error
 Accuracy uplift = agent-model accuracy - approved legacy baseline accuracy
 ```
 
-Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling backtests that prevent future-data leakage. Promotion requires:
+Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling backtests that prevent future-data leakage. The following are proposed production acceptance criteria, not measured PoV outcomes:
 
 - at least 30 percentage-point uplift against the frozen legacy baseline for the agreed weighted portfolio metric;
 - no material degradation for high-value entities;
 - controlled bias and calibrated prediction intervals;
 - documented override rates and override outcomes;
 - model-risk approval before champion promotion.
+
+The [implemented PoV promotion gate](../../fabric/README.md#cash-forecast-model-promotion) compares a candidate with the active Fabric model using like-for-like portfolio WAPE and additional safeguards. It is not the +30-point business acceptance test against the legacy baseline.
 
 ## 6. Agent operating model
 
@@ -454,6 +456,8 @@ The Regulatory Reporting Agent drafts reports only from confirmed, reconciled re
 
 Regulatory output follows `Draft → Validated → Approved where required → Submitted → Acknowledged/Reconciled`. A rejected submission creates a correction case rather than silently changing the source trade.
 
+That is the production target. The PoV only prepares records for reconciled simulated FX forward fills and exports eligible [schema-validated XML marked NOT FOR FILING](../agents/regulatory-reporting.md#confirmed-fill-preparation-in-the-portal). It neither files nor receives acknowledgements.
+
 ## 10. Security and governance
 
 ### Identity and access
@@ -490,7 +494,7 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Record prompt template, model, grounding references, tool calls and output hash without logging unnecessary sensitive content.
 - **Transparency (AI Act Art. 50).** Every proposal carries `provenance.aiGenerated = true`, the agent and model versions, the evaluation ID and grounding references. The portal, reports and EMIR drafts label agent-generated content.
 - **Prohibited use.** No agent may score, rank or decide on natural persons. An output classifier and the tool allowlist enforce this (RC-AI-02).
-- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01). It is implemented in `evaluation_gate.py`: production runs in `enforce` mode and the agent runner refuses to run an agent below its thresholds, while the PoV runs in `warn` mode. A CI workflow runs the gate on every change to prompts, tools or schemas and monthly. The passing evaluation set ID is stamped on each proposal's `provenance.evaluationId`. Details are in [ADR 0006](../decisions/0006-per-agent-model-selection.md).
+- **Evaluation gate.** Production runs in `enforce` mode and refuses to run an agent below its thresholds (RC-AI-01). The PoV runs in `warn` mode with synthetic recorded results. The workflow checks the recorded results monthly and on demand; the PoV pull request trigger is disabled and the workflow does not generate fresh scores. A passing evaluation set ID is stamped on the proposal's `provenance.evaluationId`. See [ADR 0006](../decisions/0006-per-agent-model-selection.md).
 - **Abuse monitoring.** Apply for modified abuse monitoring on Foundry deployments so that prompts are not retained for human review (GDPR-5).
 
 ## 11. Geographic topology
@@ -579,6 +583,8 @@ Quarterly exercises cover:
 - global halt switch and deputy/dual-approval paths.
 
 ## 13. Outcome measurement
+
+These are business targets and proposed measures, not demonstrated production outcomes.
 
 | Outcome | Metric | Evidence |
 |---|---|---|

@@ -22,7 +22,7 @@
     "proposalType": {
       "enum": ["Funding", "Hedge", "Alert", "RegulatoryDraft", "BankReportReconciliation", "ForecastReview", "Escalation"]
     },
-    "entityIds": { "type": "array", "items": { "type": "string", "pattern": "^ENT[0-9]{3}$" } },
+    "entityIds": { "type": "array", "description": "For a non-abstained Funding proposal: exactly two distinct IDs in [lender, borrower] order.", "items": { "type": "string", "pattern": "^ENT[0-9]{3}$" } },
     "amounts": {
       "type": "array",
       "items": {
@@ -53,7 +53,11 @@
     "dataAsOf": { "type": "string", "format": "date-time" },
     "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
     "rationale": { "type": "string", "maxLength": 4000 },
-    "expiresAt": { "type": "string", "format": "date-time" },
+    "expiresAt": {
+      "description": "Set by the agent runner to 24 hours after submission in UTC, independently of dataAsOf. The model cannot choose or extend this expiry.",
+      "type": "string",
+      "format": "date-time"
+    },
     "abstained": { "type": "boolean" },
     "abstentionReason": { "type": "string" },
     "promptInjectionSuspected": { "type": "boolean", "default": false },

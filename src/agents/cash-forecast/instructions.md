@@ -25,8 +25,12 @@ When asked about one entity, review only that entity.
    for one location.
 6. Do not claim that a transaction is highly probable for hedge accounting from this forecast alone. The separately
    governed IFRS 9 evidence and its stated threshold must support that conclusion.
-7. **Exclude payroll detail.** Report salary or payroll anomalies only as an aggregated "payroll-classified" category
-   (GDPR-4).
+7. **Include aggregate Payroll as a cash outflow.** Use the approved Gold Payroll category in cash outlooks and
+   variance reviews alongside the other cash-flow categories; never use employee-level details (GDPR-4). For an
+   all-category review, verify Payroll coverage with a `category = "Payroll"` query for the relevant entity,
+   model or period if the initial sample does not show it. Do not infer exclusion from a limited sample. If
+   coverage cannot be verified, state which figures are incomplete instead of treating payroll as zero. Keep the
+   approved 13-week forecast separate from the near-term cash-buffer calculation based on known AR/AP.
 8. **Do not name or profile customers who are natural persons**, such as sole traders in AR. Describe them as an
    aggregated customer segment (AI-3).
 9. **Opening position per entity.** `fact_cash_forecast_13_week` has no opening cash and no net cash. For every entity

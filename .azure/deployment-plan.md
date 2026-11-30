@@ -20,6 +20,16 @@ The planned ADR 0010 streaming path still needs sizing and pricing beyond the ba
 See the [component comparison](../docs/architecture/README.md#component-alignment-and-deliberate-differences).
 The dated deployment records below remain historical evidence, not an assertion that all target controls are live.
 
+## Submission release record
+
+The 2026-11-25 portal rollout used the shared image tag `d4d4f06-treasury-pulse-black-20261125`
+(ACR run `dt2a`, digest `sha256:39c208089e772606a201639c5270e240c46b18ee7fac99f659c33a70eedb19e0`).
+The 2026-11-30 inventory found all nine Norway East Container Apps running that tag. The rollout included
+Treasury Pulse branding and authenticated, simulation-only EMIR preparation and XML export. The submission
+integrates the rollout's source from `e937aa3` and the forecast promotion changes from `024f51f`, while retaining
+newer briefing and forecast presentation changes. The deployed image was built from scoped overlays, not from
+the submission tree; no new Azure deployment or live transaction was performed for this repository update.
+
 ## 0a. Funding guardrails (2026-11-11)
 
 Nine deterministic `GR-*` rules (credit headroom, sanctions and jurisdiction, Gold-backed transfer pricing, thin capitalisation, solvency, payables anomalies, FX VaR, SEK 10m daily cap, fail-closed data) run in the policy engine and again before execution, with a SEK 2.5m Treasury alert tier. Three new Gold products need the Fabric deploy, a Gold refresh and the warehouse views script (F2 running). Thresholds are illustrative; see [ADR 0015](../docs/decisions/0015-deterministic-funding-guardrails.md).
@@ -456,14 +466,14 @@ The SQL server will not contain `administratorLogin` or a SQL administrator pass
 | Isolated execution API gateway | API Management | Standard v2, one unit, **zone-redundant (creation-time only)** |
 | External integrations | Simulated APIs | No real TMS, bank, SWIFT or repository endpoint |
 
-The execution APIM authorizes only the execution-adapter managed identity. Foundry agent identities are explicitly denied.
+The execution APIM allows the execution adapter to submit instructions and the reconciliation identity to read confirmations. Foundry agent identities have neither role.
 
 ### 6.5 Security, networking and governance
 
 | Component | Azure service | PoV SKU/configuration |
 |-----------|---------------|-----------------------|
 | Network topology | Virtual Network | One hub and one treasury spoke |
-| Egress control | Azure Firewall | **Production-only control; not deployed in the PoV** (the PoV subscription blocks public IP creation). Production: Premium (Basic acceptable for non-production) across zones 1, 2 and 3 with zone-redundant Standard public IPs. The Bicep supports it with `deployFirewall=true`. |
+| Egress control | Azure Firewall | **Not deployed in the PoV.** The production design uses Firewall Standard across zones 1, 2 and 3. The PoV template's optional `deployFirewall=true` provisions Basic, not the production firewall. |
 | Portal ingress | Application Gateway | Production: WAF_v2 across zones 1, 2 and 3, autoscale minimum 2 instances, zone-redundant public IP. **PoV: not deployable** (public IPs are blocked); the portal is exposed through Container Apps ingress or APIM instead (see 6.5.1). |
 | Storage | Storage accounts | ZRS for runtime/staging; **GZRS** with version-level immutability for the audit/evidence archive (retention = later of BFL 7 years and EMIR 5 years after termination; secondary in Sweden South) |
 | Private connectivity | Private Endpoints/Private DNS | SQL, Storage, Key Vault, Service Bus, Search, Cosmos DB, ACR, Foundry and Azure Monitor (AMPLS) where supported (20 private DNS zones). Every deployed data-plane resource has public network access disabled. |
@@ -478,7 +488,7 @@ Fabric is SaaS and does not sit inside the solution VNet. In production the trea
 
 #### 6.5.1 PoV deviations from the production architecture
 
-The production architecture is defined in [`docs/architecture/treasury-agent-azure-architecture.md`](../docs/architecture/treasury-agent-azure-architecture.md) and is unchanged. Every section of this plan and every Bicep default describes that production, fault-tolerant design. The PoV departs from it only where listed below, for one of two reasons:
+The [production architecture](../docs/architecture/treasury-agent-azure-architecture.md) is a target, not a description of the Bicep defaults. The checked-in templates provision the PoV and implement some production-shaped controls; see [infrastructure scope](../infra/README.md). Historical rollout details below describe the dates and configurations recorded, not the present inventory. Key reasons for the PoV differences include:
 
 - **Subscription constraint.** The PoV subscription blocks public IP creation (`Microsoft.Network/AllowBringYourOwnPublicIpAddress` is not registered).
 - **Demo budget.** The PoV subscription has a fixed budget, so cost-heavy redundancy is reduced through deployment parameters. The Bicep is unchanged.
@@ -489,23 +499,23 @@ These production controls are designed but not deployed, or deployed at reduced 
 |---|---|---|---|
 | Azure Firewall Standard in the hub (zones 1/2/3), default route from the Container Apps subnets | FQDN egress allow-list, which contains a compromised or prompt-injected workload; fixed egress IPs for bank and SWIFT allow-listing; egress logs as NIS2/DORA evidence | Private endpoints for all data services, NSGs, per-workload managed identities, and the two APIM boundaries (agents cannot reach the execution APIM) | Egress to the internet is not FQDN-filtered or logged; there are no fixed egress IPs. Acceptable only because the PoV uses synthetic data and simulated counterparties. |
 | Application Gateway WAF_v2 (zones 1/2/3) for the Treasurer portal (`treasury-portal` Container App, ADR 0007) | OWASP WAF, TLS termination and a private corporate entry point | Container Apps internal ingress with Entra ID authentication, reached over private connectivity | No WAF in front of the portal |
-| AI Search S1 with **3 replicas** (one per zone). *Reason: demo budget.* | Survives an availability-zone loss; the 99.9% read/write SLA needs 3 or more replicas | S1 with 1 replica (`searchReplicaCount=1` in `infra/data-services.bicep`, whose default is 3). Saves about $500 a month. | Not zone-redundant, and no query or indexing SLA. A zone outage stops policy retrieval until the zone recovers. Agents fail closed, so no proposal is made without policy grounding. Restore production with `searchReplicaCount=3` (online change, no redeploy). |
+| AI Search S1 with **3 replicas** | Governed policy retrieval with a production read/write SLA | The PoV removed Search and the Cosmos-backed capability-host resources. The runner uses allowlisted Gold and policy tools through the Control API. | The production document-retrieval path is not demonstrated. Search is not the authority for proposal approval. |
 | Container Apps environment in **Sweden Central**, zone-redundant, in the spoke's `snet-container-apps`. *Reason: regional capacity.* | Keeps all compute in the primary region next to its data, APIM and Foundry, under one regional and residency boundary | Zone-redundant, internal, VNet-integrated environment `cae-treasury-pov-noe` in **Norway East** (`containerAppsLocation=norwayeast` in `infra/foundation.bicep` and `infra/data-services.bicep`; default `swedencentral`). It runs in its own VNet, `vnet-treasury-aca-pov-noe` (10.42.0.0/23), peered directly to the hub and the spoke, with links to all the private DNS zones. Sweden Central rejected 9 creates, zonal and non-zonal, with `AKSCapacityHeavyUsage` (support ticket 2610060040001075). Customers can't reserve capacity. | Calls from the apps to Sweden Central services cross regions over the peering, adding about 10 ms. Norway is in the EEA but not the EU, so container compute is outside the EU boundary; the stored data, models and Fabric stay in Sweden Central. Foundry and Purview can't move: the embedding and document-AI models are Global-only in Norway East, and Purview isn't available there. To return to production, redeploy with `containerAppsLocation=swedencentral` when capacity allows. The environment is created once, so its apps must be redeployed. |
 
 | Private operator access to Log Analytics and Application Insights queries (AMPLS query mode PrivateOnly, public query disabled) | Telemetry can contain operational detail about payments and controls; production operators query over ExpressRoute/VPN | Ingestion is private only through AMPLS; queries stay public but require Entra ID, and local auth is disabled (`monitorPublicQuery=true` in `infra/foundation.bicep`, default `false`) | Queries are reachable from the internet with an Entra token. The PoV has no ExpressRoute, VPN or Bastion because public IPs are blocked. |
 | Fabric workspace inbound private link with public internet access blocked | Keeps the treasury Lakehouse and semantic model off the internet | Entra ID sign-in, workspace roles and tenant settings; synthetic data only | The Fabric workspace is reachable from the internet with Entra ID. Blocking public access would lock out operators, because the PoV has no private network path. |
-| Fabric Real-Time Intelligence hot path (Eventstream → Eventhouse → Activator) for intraday balances, FX quotes and feed freshness; live re-check at dequeue (architecture section 4.4, ADR 0010) | Intraday decisions need data that is seconds old; the batch medallion takes minutes | Not deployed. One daily batch (`land_daily_batch.py`) flows Bronze → Silver → Gold in about 30 minutes. The FX agent abstains on stale data, and `PX-GOLD-01` blocks proposals on stale Gold. | There is no intraday or streaming data, no live quote or balance check at dequeue, and no Activator freshness alerts. The F2 capacity would also be too small for RTI alongside batch. |
+| Fabric Real-Time Intelligence hot path (Eventstream → Eventhouse → Activator) for intraday balances, FX quotes and feed freshness; live re-check at dequeue (architecture section 4.4, ADR 0010) | Intraday decisions need data that is seconds old; the batch medallion takes minutes | Not deployed. A daily batch (`land_daily_batch.py`) flows Bronze → Silver → Gold in about 30 minutes. `PX-GOLD-01` blocks execution if required Gold reference data is unavailable. | No intraday feed or live quote/balance check at dequeue; age alone does not block the PoV. The Bronze upload Activator triggers the batch pipeline, not freshness alerts. |
 | Agent APIM `apim-treasury-agent-dev-pov-swc` reachable only through its private endpoint (`agentApimPublicNetworkAccess=Disabled`) and fronted by Application Gateway WAF | Treasury API and portal are not on the internet | Developer APIM uses External VNet mode with `agentApimPublicNetworkAccess=Enabled` and `agentApimIpFilterEnabled=false`. Global Secure Access egress addresses rotate, so only the static `/portal` files are public. `/treasury` requires Entra JWT validation and rate limiting, and the control API re-checks app roles. | No WAF or network restriction protects the static SPA files. They contain no secrets or treasury data. Every data request requires a valid token, and agents still cannot reach the Internal execution APIM. |
 | Execution APIM private from creation | Agents and the internet can never reach the money-movement boundary | Standard v2 can't disable public access at creation, so `apps.bicep` runs twice: first with `executionApimPublicNetworkAccess=Enabled` (with a private-range-only `ip-filter`), then `Disabled` once the private endpoint exists. Production does the same two passes. | Between the two passes, the gateway answers only private source IPs and requires the `Treasury.Execute` role. |
-| Both APIM instances at **2 units**, zone-redundant. *Reason: demo budget.* | Survives a zone loss with capacity headroom | `apimCapacity=1`, still `zoneRedundant=true` (one unit spans two zones) | Less throughput headroom; still zone-tolerant. |
-| Container apps at **2+ replicas**, a 36-hour Gold freshness check and a distinct approver. *Reason: synthetic, static data and a single demo user.* | Zone-spread replicas; stale positions block proposals; segregation of duties | `minReplicas=1`, `maxDataAgeHours=0` (the freshness check is off because the synthetic Gold snapshot is dated 2026-09-18), `requireDistinctApprover=false` (one demo user plays proposer and Treasurer), `treasuryProfile=pov` (the production profile refuses to start with these relaxed) | One replica per app (cold starts, no zone spread); no data-age gate; segregation of duties isn't enforced in the demo. The policy engine still records who approved. |
+| Both APIM instances at **2 units**, zone-redundant Standard v2 | Survives a zone loss with capacity headroom | The PoV uses separate Developer gateways: External VNet mode for agents and the portal, Internal for execution. | Developer has no production SLA or zone redundancy. |
+| Eight application roles at **3 minimum replicas**, a 36-hour Gold freshness check and a distinct approver | Zone-spread replicas; stale positions block proposals; segregation of duties | The PoV has nine apps including the simulator, with `minReplicas=1`, `maxDataAgeHours=0`, `requireDistinctApprover=false` and `treasuryProfile=pov`. | An individual app cannot spread one replica across zones. The demo has no data-age gate or distinct-approver requirement; it still enforces role permissions and records who approved. |
 | Real TMS / bank connectivity behind the execution APIM (SWIFT, bank APIs, TMS) | Approved instructions reach a real settlement system with real confirmations | `ca-treasury-bank-simulator` (VNet-only ingress) is the execution APIM backend. It accepts each instruction once per `Idempotency-Key`, confirms after `CONFIRM_DELAY_SECONDS`, fills FX forwards of SEK 50m or more only 80% and rolls value dates past holidays, so reconciliation has real breaks to find. State is in the runtime storage container `bank-simulator`. | No money moves and no external connectivity is tested. The adapter, gateway policy, idempotency and reconciliation contract are the production ones; only the APIM backend URL changes. |
 | ~~Logic Apps Standard on a zone-redundant WS1 plan~~ **Retired 2026-10-08.** *Reason: the tenant's governance process enforces `allowSharedKeyAccess=false` on storage accounts (outside Azure Policy), and the Logic Apps Standard host cannot start without shared-key host storage, so zip deploy returned 504 and the runtime APIs timed out.* | Durable, keyless orchestration | Replaced by `ca-treasury-workflow-router` (`apps.bicep`, `SERVICE=workflow_router`), which is used in production as well. It runs on the workflow managed identity, with Service Bus peek-lock, dead-lettering for malformed messages, deterministic `MessageId`s with duplicate detection, and `scheduled_enqueue_time` instead of the Logic Apps "Wait". The Logic App, its WS1 plan, the runtime storage account and its four private endpoints were deleted. `snet-logic-apps` is kept but unused. | No visual run history in a designer. Each hand-off is logged to Application Insights instead, and the authoritative state is in the SQL ledger and WORM evidence. |
 | SQL workflow ledger on provisioned Business Critical compute, with transient-error retry (backoff up to 90 s) in the services and a "reconnecting" state in the portal (architecture section 12). *Reason: demo budget.* | The ledger serves every approval and portal read, so it must never be unavailable because it is idle | General Purpose serverless `GP_S_Gen5_2`, auto-pause after 60 minutes, min 0.5 vCore. The services open one connection per request and do not retry. | The first request after an idle hour fails while the database resumes (about 1 minute), with `40613 Database ... is not currently available`. Seen 2026-10-08 13:36Z: the portal showed errors, then recovered on its own with no data loss. Refresh after a minute, or warm the ledger before a demo. Retry is designed but not built in the PoV. |
 | Signed, immutable policy bundles and agent catalogue, dual-approved by Treasury Risk/Compliance and Engineering; dedicated policy evaluator; image signature admission; SQL-enforced state transitions (architecture section 6.1) | A compromised image, unauthorised rule change or bypassed application check must not expand an agent's authority or put an unchecked proposal into approval | Rules, catalogue and evaluator are version-controlled and tested but built into the shared application image. Git review is the change control; there is no independent signed bundle or runtime signature admission. | Someone able to replace the deployed image could change both the rules and the code that enforces them. Acceptable only for a synthetic PoV with simulated execution. Production publishes signed policy bundles to immutable private Storage, deploys signed images by digest and requires dual ownership. |
 | Images built by agents inside the network | No public path into the registry | `registryAllowTrustedTasks=true` on `infra/data-services.bicep` (default `false`): the ACR task `build-treasury-services` uses a system-assigned identity with AcrPush and the trusted-tasks bypass. The registry still has public access disabled. | ACR Tasks run on Microsoft-hosted agents. |
 
-The Bicep already contains the firewall (`infra/foundation.bicep`, `deployFirewall=true`), and the hub subnets, route table and `snet-appgw` are deployed, so production enables both controls without redesign.
+The hub subnets, route table and `snet-appgw` are reusable. Production still requires the Standard firewall, WAF and other hardening specified in the architecture.
 
 ### 6.6 Reliability: zone redundancy in Sweden Central
 
@@ -652,7 +662,7 @@ The following original target-platform sequence is deferred and not approved for
 2. Create and configure the full deployment environment.
 3. Generate modular workload Bicep and run subscription/resource-group `what-if`. **Foundation layer written and what-if passed (2026-10-05):** `infra/foundation.bicep` with `infra/modules/{observability,network,identities,keyvault}.bicep`.
 4. Deploy network, observability, identities and Key Vault.
-5. Deploy Storage, SQL, Service Bus, Search, Container Apps environment and Registry.
+5. Deploy Storage, SQL, Service Bus, the Container Apps environment and Registry. Omit Search and optional Foundry capability-host dependencies in the PoV.
 6. Deploy Foundry account/project and the four quota-verified Data Zone model deployments (`gpt-6-sol`, `gpt-5.4-mini`, `mistral-document-ai-2512`, `text-embedding-3-small`; see ADR 0006).
 7. Build, test and push the PoV container images.
 8. Deploy Container Apps and the two APIM boundaries. **Task 5 written (execution lane):** `apps.bicep` adds `regulatory-validator`, `execution-adapter`, `reconciliation` and `bank-simulator` and points the execution APIM at the simulator; `apps.bicep` also hosts `ca-treasury-workflow-router`, which routes approval → pre-execution check → execution and schedules reconciliation re-checks. It replaced the original Logic Apps workflows on 2026-10-08 (see 6.5.1 and ADR 0009). The SQL migration `002_execution.sql` adds the validation, execution and reconciliation tables.
@@ -673,7 +683,7 @@ The PoV is complete only when these synthetic journeys pass:
 3. Gold produces a group liquidity view without double-counting `Group_Wide`.
 4. Forecast results compare legacy and ensemble accuracy.
 5. The funding agent creates a typed proposal but cannot approve or execute it.
-6. The FX agent retrieves approved policy through AI Search and submits a proposal.
+6. The FX agent reads allowlisted evidence and policy through the Control API and submits a typed proposal.
 7. The deterministic policy service independently recalculates limits.
 8. Above-threshold simulated trades require the configured human approval.
 9. The execution simulator binds the approved quote and returns a synthetic confirmation.
@@ -681,7 +691,7 @@ The PoV is complete only when these synthetic journeys pass:
 11. Agent identities cannot call the execution APIM.
 12. Public network access is disabled or explicitly documented where the PoV service does not support the intended private pattern.
 
-Fabric-dependent tests remain blocked until the account is licensed.
+Fabric-dependent tests require an authorised account and an active F2 capacity. The historical licensing blocker was resolved; the [deployment proof](#14-deployment-proof) records completed synthetic journeys. For checks without Azure access, use the [offline quick start](../docs/getting-started.md#validate-offline).
 
 ### End-to-end test runbook
 
@@ -693,11 +703,12 @@ Fabric-dependent tests remain blocked until the account is licensed.
 
 1. Resume F2 (above). After notebook or pipeline changes, run `python scripts\refresh_gold.py --redeploy` first.
 2. Land today's batch: `python scripts\land_daily_batch.py` (about 30 minutes; `--dry-run` previews it). It generates the synthetic data for the new as-of date (weekends roll back to Friday) into `data/daily_batches/{as_of}/` (git-ignored). It then degrades the data into raw regional extracts and uploads them to Bronze `Files/landing/{region}/{as_of}/` along with that batch's Group_Wide control files. Bronze → Silver (DQ and quarantine) → reconciliation gate → Gold then run through the Activator, or are joined or started by `refresh_gold.py`. Gold's `as_of_date` moves to the new date. Every planted scenario recurs for that date: missing feeds, duplicate payable, approvals, covenant breach, fee exception and expiring guarantee.
-3. Check that all 7 Service Bus queues show 0 dead-lettered messages.
-4. Generate a proposal: run an agent from the portal, or inject a known-good test proposal through a temporary Container Apps job that uses the agent identity, then delete the job.
-5. Approve it as Anna, and check that Erik's approval is refused.
+3. Check that all nine Service Bus queues, including `agent-run-requests` and `agent-run-results`, show zero dead-lettered messages.
+4. Run the Funding or FX agent from the portal. For a human approval demo, select an eligible proposal above the delegated limit; an in-limit proposal may already be auto-approved.
+5. Check that an account without the Treasurer role cannot approve, then approve with an authorised Treasurer. The PoV does not require the approver to differ from the requester.
 6. Trace validator → execution adapter → bank simulator → reconciliation, and check the portal's Governance → Executions & reconciliation page.
-7. Afterwards, pause F2 again if no further demos are planned that day.
+7. For an eligible reconciled simulated FX forward fill, inspect Regulatory Reporting → EMIR T+1 preparation and its **NOT FOR FILING** XML. No trade repository is called.
+8. Afterwards, ask the operator whether to pause F2 again if no further demos are planned that day.
 
 ---
 

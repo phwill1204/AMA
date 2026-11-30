@@ -11,6 +11,7 @@ import sys
 import unittest
 from pathlib import Path
 from unittest import mock
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "services"))
@@ -19,7 +20,7 @@ os.environ.pop("APPLICATIONINSIGHTS_CONNECTION_STRING", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from treasury_services import bank_simulator, execution, execution_adapter, policy, reconciliation  # noqa: E402
+from treasury_services import bank_simulator, control_api, emir, emir_schema, execution, execution_adapter, policy, reconciliation  # noqa: E402
 from treasury_services import regulatory_validator, worker, workflow_router  # noqa: E402
 from treasury_services.auth import Caller, authenticate  # noqa: E402
 
@@ -230,6 +231,75 @@ class FakeStore:
             return False
         self.items[key] = copy.deepcopy(value)
         return True
+
+
+class EmirPreparationTests(unittest.TestCase):
+    def simulated_fill(self):
+        instruction = {
+            "executionId": "EXE-HEDGE-1", "instrumentType": "FxForward", "tradeDate": "2026-11-27",
+            "entityId": "ENT001", "currency": "CZK", "amount": 100, "amountSek": 50_000_000, "side": "Sell",
+            "valueDate": "2027-02-23", "counterparty": "BNK002",
+        }
+        confirmed_at = dt.datetime(2026, 11, 30, 8, tzinfo=dt.timezone.utc)
+        fill = execution.simulate_confirmation(instruction, confirmed_at, confirmed_at, 0)
+        return {
+            "execution_id": instruction["executionId"], "proposal_id": "HEDGE-1",
+            "bank_reference": fill["bankReference"], "instruction": instruction, "confirmation": fill,
+            "reconciliation_status": "PartialFill", "reconciliation_evidence_uri": EVIDENCE_URI,
+        }
+
+    def test_partial_fill_uses_bank_amount_trade_date_and_stable_internal_id(self):
+        row = self.simulated_fill()
+        with mock.patch.object(control_api.ledger, "list_emir_fills", return_value=[row]) as read:
+            [report] = control_api.executions(limit=100, emir_only=True)
+        read.assert_called_once_with(100)
+        self.assertEqual(report["report_id"], "EMIR-POV-EXE-HEDGE-1")
+        self.assertEqual(report["due_date"], "2026-11-30")
+        self.assertEqual(report["confirmed_amount"], "80.0")
+        self.assertEqual(report["confirmed_currency"], "CZK")
+        self.assertEqual(report["reconciliation_evidence_uri"], EVIDENCE_URI)
+        self.assertEqual(report["filing_status"], "No repository evidence in PoV")
+        with self.assertRaisesRegex(ValueError, "Confirmation identifiers do not match"):
+            emir.preparation_record({**row, "bank_reference": "different"})
+
+    def test_accepts_legacy_simulator_fills_but_not_unrecognised_fills_or_breaks(self):
+        row = self.simulated_fill()
+        self.assertFalse(emir.can_export({**row, "reconciliation_status": "Break"}))
+        del row["confirmation"]["emirSimulationProfile"]
+        self.assertTrue(emir.preparation_record(row)["xml_download_available"])
+        self.assertFalse(emir.can_export({**row, "reconciliation_status": "Break"}))
+        row["confirmation"]["amount"] = 79
+        with mock.patch.object(control_api.ledger, "list_emir_fills", return_value=[row]):
+            with self.assertRaises(control_api.HTTPException) as error:
+                control_api.emir_xml(row["execution_id"])
+        self.assertEqual(error.exception.status_code, 409)
+
+    def test_iso_20022_download_validates_against_esma_and_uses_confirmed_notional(self):
+        archive = os.environ.get("ESMA_EMIR_SCHEMA_ZIP")
+        if archive:
+            with ZipFile(archive) as source:
+                schema = emir.etree.XMLSchema(emir.etree.fromstring(emir_schema.extract(source)))
+        elif emir_schema.SCHEMA_PATH.is_file():
+            schema = emir_schema.schema()
+        else:
+            self.skipTest("Set ESMA_EMIR_SCHEMA_ZIP to the official ESMA incoming package to run schema integration.")
+        row = self.simulated_fill()
+        del row["confirmation"]["emirSimulationProfile"]
+        with mock.patch.object(control_api.ledger, "list_emir_fills", return_value=[row]) as read, \
+                mock.patch.object(emir, "schema", return_value=schema):
+            response = control_api.emir_xml(row["execution_id"])
+        read.assert_called_once_with(1, execution_id=row["execution_id"])
+        self.assertEqual(response.headers["content-type"], "application/xml")
+        self.assertIn("SIMULATION-NOT-FOR-FILING", response.headers["content-disposition"])
+        self.assertIn(b"NOT FOR FILING", response.body)
+        document = emir.etree.fromstring(response.body)
+        schema.assertValid(document)
+        amount = document.find(f".//{{{emir.NS}}}FrstLeg/{{{emir.NS}}}Amt/{{{emir.NS}}}Amt")
+        self.assertEqual((amount.text, amount.get("Ccy")), ("80.0", "CZK"))
+
+    def test_default_execution_listing_is_unchanged(self):
+        with mock.patch.object(control_api.ledger, "list_executions", return_value=[{"execution_id": "EXE-FUND-1"}]):
+            self.assertEqual(control_api.executions(limit=100), [{"execution_id": "EXE-FUND-1"}])
 
 
 class BankSimulatorTests(unittest.TestCase):

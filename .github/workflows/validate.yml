@@ -23,6 +23,10 @@ jobs:
             requirements.txt
             src/services/requirements.txt
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Install dependencies
         run: python -m pip install -r requirements.txt -r src/services/requirements.txt
 
@@ -32,4 +36,6 @@ jobs:
       - name: Build Bicep
         run: |
           az bicep install
-          az bicep build --file infra/resource-groups.bicep --stdout > /dev/null
+          for template in infra/*.bicep; do
+            az bicep build --file "$template" --stdout > /dev/null
+          done

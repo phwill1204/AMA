@@ -47,6 +47,23 @@ const APPROVED_PATH = /^(Approved|Validated|ExecutionBlocked|Executing|Executed|
 const approvedish = (p) => APPROVED_PATH.test(p.status);
 const tone = (v) => (BAD.test(String(v ?? "")) ? "bad" : WARN.test(String(v ?? "")) ? "warn" : GOOD.test(String(v ?? "")) ? "ok" : "");
 const badge = (v, cls) => `<span class="badge ${cls ?? tone(v)}">${esc(v)}</span>`;
+const emirValidationState = (r) => is(r.validation_status, /^passed$/i) ? "Validated" :
+  Number(r.days_since_execution) >= 1 ? "Unvalidated (1+ days)" : "Pending validation";
+
+function emirReportDetail(r) {
+  const fields = [
+    ["Trade", r.trade_id], ["UTI", r.uti], ["Contract", r.contract_type], ["Asset class", r.asset_class],
+    ["Notional amount", num(r.notional_amount, 2)], ["Notional currency", r.notional_currency],
+    ["Valuation (SEK)", num(r.valuation_amount_sek, 2)],
+    ["Execution time (UTC)", String(r.execution_timestamp_utc ?? "").slice(0, 19).replace("T", " ")],
+    ["Action", r.action_type], ["Event", r.event_type], ["Report status", r.report_status],
+    ["Validation result", r.validation_status], ["Validation state", emirValidationState(r)],
+    ["Data as of", day(r.as_of_date)],
+  ];
+  return `<h4 id="emir-report-heading">EMIR report ${esc(r.report_id)}</h4><dl class="kv">${
+    fields.map(([label, value]) => `<dt>${label}</dt><dd class="wrap">${esc(value || "Not recorded")}</dd>`).join("")
+  }</dl><p class="muted">Repository submission and acceptance are not tracked in this PoV.</p>`;
+}
 const pill = badge;
 const aiTag = (text = "AI") => `<span class="ai">${esc(text)}</span>`;
 
@@ -256,7 +273,7 @@ const TOUR_STEPS = [
   },
   {
     route: "regulatory", selector: "#nav-regulatory", title: "Regulatory Reporting · manage EMIR completeness",
-    copy: "Use this page to reconcile Valeron trades with bank or trade-repository reports and prioritise validation failures or T+1 overdue items. Submission state is derived from execution date, report status and validation result; the oldest unresolved issues appear first. The agent can identify inconsistencies and draft a self-report from confirmed records, but a named person must verify identifiers, economics and validation messages before filing. The agent never submits directly to a regulator.",
+    copy: "Select a report to check its trade identifiers, economics and validation result. The oldest validation issues appear first; the age of an issue is not evidence that filing is overdue. The agent can flag inconsistencies and draft self-reports, but this PoV does not track filing or trade repository acknowledgements.",
   },
   {
     route: "analytics", selector: "#nav-analytics", title: "Advanced Analytics · explore the governed data",
@@ -395,12 +412,13 @@ async function token() {
   }
 }
 
-async function api(path, options = {}) {
+async function api(path, { rawText = false, ...options } = {}) {
   const response = await fetch(`${config.apiBase}${path}`, {
     ...options,
     headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", ...(options.headers || {}) },
   });
   const text = await response.text();
+  if (rawText && response.ok) return text;
   let body = null;
   if (text) {
     try {
@@ -624,15 +642,36 @@ function proposalTable(rows, compact = false) {
   return table(rows, cols, { onClick: true, empty: "No proposals yet." });
 }
 
+function activeForecastMetrics(registryRows, accuracyRows) {
+  const activeRows = registryRows.filter((r) => r.status === "Active");
+  if (activeRows.length > 1) throw new Error("More than one cash forecast model is active.");
+  const active = activeRows[0];
+  if (!active) return null;
+  if (active.model_wape == null || !Number.isFinite(Number(active.model_wape))) {
+    throw new Error("The active cash forecast model has no valid WAPE evidence.");
+  }
+  const rows = accuracyRows.filter((r) => r.model_version === active.model_version);
+  const hasWeights = rows.length > 0 && rows.every((r) => r.actual_abs_sek != null && Number.isFinite(Number(r.actual_abs_sek)) && Number(r.actual_abs_sek) > 0 && r.bias != null && Number.isFinite(Number(r.bias)));
+  const weight = hasWeights ? sum(rows, "actual_abs_sek") : 0;
+  return {
+    m: active.model_version,
+    wape: Number(active.model_wape),
+    legacyWape: active.legacy_wape == null ? null : Number(active.legacy_wape),
+    bias: weight > 0 ? sum(rows, (r) => Number(r.bias) * Number(r.actual_abs_sek)) / weight : null,
+    decision: active.promotion_reason,
+  };
+}
+
 // ---------- pages ----------
 
 const pages = {
   async cockpit(main) {
-    const [liq, daily, acc, fx, cp, cov, fees, gua, emir, props, autoRows] = await Promise.all([
+    const [liq, daily, acc, fx, cp, cov, fees, gua, emir, props, autoRows, registry] = await Promise.all([
       gold("liquidity_position_entity"), view("group-liquidity-daily"), gold("agg_forecast_model_accuracy"),
       gold("fx_hedge_coverage"), gold("counterparty_exposure"), gold("covenant_headroom"),
       gold("bank_fee_exceptions"), gold("guarantee_expiry"), gold("emir_submission_status"), proposals(),
       autoApprovals({ since_days: 7 }),
+      gold("cash_forecast_model_registry"),
     ]);
     const runsLatest = await api("/agents/runs-latest").catch(() => []);
     const L = liq.rows;
@@ -644,16 +683,18 @@ const pages = {
     const headroom = sum(L, "headroom_to_buffer_sek");
     const shortfall = L.filter((r) => is(r.liquidity_status, /shortfall/i));
     const watch = L.filter((r) => is(r.liquidity_status, /watch/i));
-    const models = Object.entries(groupBy(acc.rows, "model_version")).map(([m, rows]) => ({ m, wape: sum(rows, (r) => r.wape * r.observations) / (sum(rows, "observations") || 1) })).sort((a, b) => a.wape - b.wape);
+    const activeModel = activeForecastMetrics(registry.rows, acc.rows);
     const hedgeRatio = sum(fx.rows, "hedged_sek") / (sum(fx.rows, "gross_exposure_sek") || 1);
     const outside = fx.rows.filter((r) => !is(r.policy_status, /within/i));
     const cpBreach = cp.rows.filter((r) => is(r.limit_status, /breach/i));
     const cpAbove = cp.rows.filter((r) => is(r.limit_status, /above/i));
+    const cpInvalid = cp.rows.filter((r) => r.limit_status === "Invalid limit");
+    const cpWithin = cp.rows.filter((r) => r.limit_status === "Within limit");
     const covBreach = cov.rows.filter((r) => is(r.derived_status, /breach/i));
     const covWarn = cov.rows.filter((r) => is(r.derived_status, /warning/i));
-    const emirOver = emir.rows.filter((r) => is(r.submission_state, /overdue/i));
-    const emirPend = emir.rows.filter((r) => is(r.submission_state, /pending/i));
-    const emirSub = emir.rows.filter((r) => is(r.submission_state, /^submitted/i));
+    const emirOver = emir.rows.filter((r) => emirValidationState(r) === "Unvalidated (1+ days)");
+    const emirPend = emir.rows.filter((r) => emirValidationState(r) === "Pending validation");
+    const emirValidated = emir.rows.filter((r) => emirValidationState(r) === "Validated");
     const guaExp = gua.rows.filter((r) => is(r.expiry_bucket, /expired/i));
     const guaNow = gua.rows.filter((r) => is(r.expiry_bucket, /renew now/i));
     const feeOpen = fees.rows.filter((r) => !is(r.review_status, /cleared|closed|resolved/i));
@@ -702,7 +743,8 @@ const pages = {
       ...shortfall.map((r) => ({ s: "high", area: "Liquidity", text: `${r.legal_name} projected ${sek(r.headroom_to_buffer_sek)} below minimum buffer`, href: "#/intercompany" })),
       ...covBreach.map((r) => ({ s: "high", area: "Covenant", text: `${r.covenant_type} breach on ${r.facility_id} (${entityName(r.entity_id)}) · actual ${num(r.actual, 2)} vs ${num(r.threshold, 2)}`, href: "#/covenants-fees" })),
       ...cpBreach.map((r) => ({ s: "high", area: "Counterparty", text: `${r.bank_name} at ${pct(r.utilisation)} of limit`, href: "#/fx" })),
-      ...(emirOver.length ? [{ s: "high", area: "EMIR", text: `${emirOver.length} trade reports overdue T+1`, href: "#/regulatory" }] : []),
+      ...cpInvalid.map((r) => ({ s: "high", area: "Counterparty", text: `${r.bank_name} has a missing or non-positive limit`, href: "#/fx" })),
+      ...(emirOver.length ? [{ s: "high", area: "EMIR", text: `${emirOver.length} trade reports unvalidated after one or more days`, href: "#/regulatory" }] : []),
       ...(guaExp.length ? [{ s: "high", area: "Guarantees", text: `${guaExp.length} guarantees expired`, href: "#/covenants-fees" }] : []),
       ...covWarn.map((r) => ({ s: "med", area: "Covenant", text: `${r.covenant_type} early warning on ${r.facility_id} · ${pct(r.headroom_pct)} headroom, next test in ${num(r.days_to_next_test)} days`, href: "#/covenants-fees" })),
       ...watch.map((r) => ({ s: "med", area: "Liquidity", text: `${r.legal_name} on watch · headroom ${sek(r.headroom_to_buffer_sek)}`, href: "#/intercompany" })),
@@ -725,7 +767,7 @@ const pages = {
       <div class="grid g4">
         ${kpi("Group cash", sek(cash), dod === null ? "" : `${dod >= 0 ? "▲" : "▼"} ${pct(Math.abs(dod))} vs previous day`, dod !== null && dod < 0 ? "warn" : "")}
         ${kpi("Headroom above buffer", sek(headroom, true), `${shortfall.length} shortfall · ${watch.length} watch`, shortfall.length ? "bad" : watch.length ? "warn" : "")}
-        ${kpi("Forecast accuracy", models.length ? pct(1 - models[0].wape) : "–", models.length > 1 ? `${esc(models[0].m)} vs ${esc(models.at(-1).m)} ${pct(1 - models.at(-1).wape)}` : "", "neutral")}
+        ${kpi("Forecast accuracy", activeModel ? pct(1 - activeModel.wape) : "–", activeModel ? `Active model; legacy ${activeModel.legacyWape == null ? "unknown" : pct(1 - activeModel.legacyWape)}` : "No active model", "neutral")}
         ${kpi("Pending approvals", String(pending.length), pending.length ? `${new Set(pending.map((p) => p.agent_name)).size} agents waiting on you` : "Queue clear", pending.length ? "warn" : "")}
       </div>
       <div class="grid g21">
@@ -739,9 +781,9 @@ const pages = {
       </div>
       <div class="grid g4">
         ${kpi("Group hedge ratio", pct(hedgeRatio), `${outside.length} exposures outside policy`, outside.length ? "warn" : "")}
-        ${kpi("Counterparty limits", `${cp.rows.length - cpBreach.length - cpAbove.length}/${cp.rows.length} within`, `${cpBreach.length} breach · ${cpAbove.length} above policy`, cpBreach.length ? "bad" : cpAbove.length ? "warn" : "")}
+        ${kpi("Counterparty limits", `${cpWithin.length}/${cp.rows.length} within`, `${cpBreach.length} breach · ${cpAbove.length} above policy${cpInvalid.length ? ` · ${cpInvalid.length} invalid` : ""}`, cpBreach.length || cpInvalid.length ? "bad" : cpAbove.length ? "warn" : "")}
         ${kpi("Covenants", `${cov.rows.length - covBreach.length - covWarn.length}/${cov.rows.length} compliant`, `${covBreach.length} breach · ${covWarn.length} early warning`, covBreach.length ? "bad" : covWarn.length ? "warn" : "")}
-        ${kpi("EMIR T+1", pct(emirSub.length / (emir.rows.length || 1), 0), `${emirOver.length} overdue · ${emirPend.length} pending validation`, emirOver.length ? "bad" : "")}
+        ${kpi("EMIR validation", emir.rows.length ? pct(emirValidated.length / emir.rows.length, 0) : "—", `${emirOver.length} unvalidated (1+ days) · ${emirPend.length} other pending`, emirOver.length ? "bad" : "")}
       </div>
       `;
   },
@@ -822,11 +864,12 @@ const pages = {
   },
 
   async "cash-forecast"(main) {
-    const [acc, weekly, liq, future, entityFuture, rates, entityWeekly] = await Promise.all([
+    const [acc, weekly, liq, future, entityFuture, rates, entityWeekly, registry] = await Promise.all([
       gold("agg_forecast_model_accuracy"), view("forecast-accuracy-weekly"),
       gold("liquidity_position_entity"), view("forecast-13-week-group"),
       view("forecast-13-week-entity").catch(() => ({ rows: [] })), gold("fx_rate_latest").catch(() => ({ rows: [] })),
       view("forecast-13-week-entity-weekly").catch(() => ({ rows: [] })),
+      gold("cash_forecast_model_registry"),
     ]);
     const entityForecast = Object.fromEntries(entityFuture.rows.map((r) => [r.entity_id, r]));
     const weeklyByEntity = groupBy(entityWeekly.rows, "entity_id");
@@ -855,9 +898,10 @@ const pages = {
     };
     const defaultPath = (atRisk[0] || cashPaths.slice().sort((a, b) => (a.low?.cash - a.minimum) - (b.low?.cash - b.minimum))[0])?.entity_id;
     const models = Object.entries(groupBy(acc.rows, "model_version")).map(([m, rows]) => ({
-      m, obs: sum(rows, "observations"), wape: sum(rows, (r) => r.wape * r.observations) / (sum(rows, "observations") || 1), bias: sum(rows, (r) => r.bias * r.observations) / (sum(rows, "observations") || 1),
-    })).sort((a, b) => a.wape - b.wape);
-    const best = models[0] || { m: "–", wape: 0, bias: 0 };
+      m, obs: sum(rows, "observations"),
+    }));
+    const activeModel = activeForecastMetrics(registry.rows, acc.rows);
+    const modelStatus = Object.fromEntries(registry.rows.map((r) => [r.model_version, r.status]));
     const locations = liq.rows.slice().sort((a, b) => a.headroom_to_buffer_sek - b.headroom_to_buffer_sek);
     const shortfalls = locations.filter((r) => Number(r.headroom_to_buffer_sek) < 0);
     const watch = locations.filter((r) => is(r.liquidity_status, /watch/i));
@@ -942,16 +986,16 @@ const pages = {
             ${card("Weekly cash path by location", `<div class="filters"><select id="path-entity">${cashPaths.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(p.entity_id)}"${p.entity_id === defaultPath ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div><div id="path-chart">${defaultPath ? pathChart(defaultPath) : ""}</div><p class="muted">Cash path = today's cash balance plus the forecast net cash flow each week, compared with the location's minimum cash required. It differs from the Shortfall status, which uses known receivables and payables only.</p>`, aiTag("Forecast"))}
       <details class="card technical model-performance">
         <summary>Forecast method performance <span>For forecasting and platform owners</span></summary>
-        <p class="muted">These measures monitor how the forecasting methods perform. They support model oversight but do not change the treasury cash outlook above.</p>
+        <p class="muted">Accuracy is 1 minus portfolio WAPE: total absolute forecast error divided by total absolute actual cash flow, in SEK. The headline uses the active model, not the best-scoring candidate. The 30-percentage-point legacy uplift is a business target, not a promotion threshold. ${esc(activeModel?.decision || "")}</p>
         <div class="grid g4">
-          ${kpi("Forecast reliability", pct(1 - best.wape), `best-performing method: ${esc(best.m)}`, "neutral")}
-          ${kpi("Forecast tendency", pct(Math.abs(best.bias)), best.bias > 0 ? "typically forecasts too high" : "typically forecasts too low", Math.abs(best.bias) > 0.05 ? "warn" : "")}
+          ${kpi("Forecast reliability", activeModel ? pct(1 - activeModel.wape) : "–", activeModel ? `Active model: ${esc(activeModel.m)}` : "No active model", "neutral")}
+          ${kpi("Forecast tendency", activeModel?.bias == null ? "–" : pct(Math.abs(activeModel.bias)), activeModel?.bias == null ? "Cash-weighted bias unavailable" : activeModel.bias > 0 ? "typically forecasts too high" : "typically forecasts too low", Math.abs(activeModel?.bias ?? 0) > 0.05 ? "warn" : "")}
           ${kpi("Methods compared", String(models.length), `${num(sum(models, "obs"))} past results tested`, "neutral")}
           ${kpi("Locations needing data review", String(reduced.length), "stale bank information lowers reliability", reduced.length ? "warn" : "")}
         </div>
         <div class="grid g21 model-grid">
-          ${card("How forecast reliability is changing", modelChart, aiTag())}
-          ${card("Performance by method and cash-flow type", table(acc.rows.slice().sort((a, b) => a.wape - b.wape), [{ key: "model_version", label: "Method" }, { key: "category", label: "Cash-flow type" }, { key: "wape", label: "Average error", num: 1, fmt: (v) => pct(v) }, { key: "bias", label: "Tendency", num: 1, fmt: (v) => pct(v) }]))}
+          ${card("Weekly mean percentage error (MAPE)", modelChart, aiTag())}
+          ${card("Performance by method and cash-flow type", table(acc.rows.slice().sort((a, b) => a.wape - b.wape), [{ key: "model_version", label: "Method" }, { key: "model_version", label: "Status", fmt: (v) => esc(modelStatus[v] || (v === "Legacy spreadsheet" ? "Baseline" : "Unknown")) }, { key: "category", label: "Cash-flow type" }, { key: "wape", label: "WAPE", num: 1, fmt: (v) => pct(v) }, { key: "bias", label: "Tendency", num: 1, fmt: (v) => pct(v) }]))}
         </div>
       </details>
       ${agentFooter("cash-forecast")}`;
@@ -965,6 +1009,10 @@ const pages = {
     const short_ = L.filter((r) => Number(r.headroom_to_buffer_sek) < 0);
     const surplus = L.filter((r) => Number(r.headroom_to_buffer_sek) > 0);
     const shown = [...L.slice(0, 10), ...L.slice(-5).filter((r) => !L.slice(0, 10).includes(r))];
+    const horizons = [...new Set(L.map((r) => Number(r.horizon_days)))];
+    const headroomPeriod = horizons.length === 1 && Number.isInteger(horizons[0]) && horizons[0] > 0
+      ? `projected at day ${horizons[0]} from the data date`
+      : "projection horizon varies or is unavailable";
     const rules = policy.checks.filter((c) => ofList(c.appliesTo).some((t) => /funding|\*|all/i.test(t)));
     main.innerHTML = `${agentHeader("intercompany-funding", liq.watermark, "Proposes intercompany loans or sweeps to cover minimum-cash shortfalls from entities with surplus")}
       <div class="grid g4">
@@ -974,7 +1022,7 @@ const pages = {
         ${kpi("Watch list", String(L.filter((r) => is(r.liquidity_status, /watch/i)).length), "cash headroom under 25% of buffer", "warn")}
       </div>
       <div class="grid g21">
-        ${card("Headroom to minimum buffer (SEK): weakest 10 and strongest 5", hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
+        ${card(`Headroom to minimum buffer (SEK; ${headroomPeriod}): weakest 10 and strongest 5`, `<p class="muted">Headroom = current cash + expected receipts − payments due − minimum cash buffer</p>` + hbarChart(shown.map((r) => ({ label: r.legal_name.slice(0, 34), value: Number(r.headroom_to_buffer_sek) }))), aiTag())}
         ${card("Funding policy rules", `<p class="muted">Why it matters: these fixed checks make sure every group loan is fairly priced, tax-compliant, private and auditable before a person can approve it, so the AI never decides alone.</p>` + table(rules, [{ key: "ruleId", label: "Rule" }, { key: "ruleId", label: "What it checks", cls: "wide", fmt: (v, r) => `<span class="wrap">${esc(PLAIN_RULES[v] || r.check)}</span>` }, { key: "failAction", label: "If it fails", cls: "nowrap", fmt: (v) => badge(v, "warn") }], { empty: "No funding rules returned." }), `<span class="muted">v${esc(policy.version)}</span>`)}
       </div>
       ${autoApprovalCard(autoRows, "funding")}
@@ -1007,8 +1055,8 @@ const pages = {
         ${card("Exposure vs hedged by currency (SEK)", pairBars(byCcy), aiTag())}
         ${card("Counterparty limit utilisation", table(cp.rows.slice().sort((a, b) => b.utilisation - a.utilisation), [
           { key: "bank_name", label: "Bank" }, { key: "relationship_tier", label: "Tier" }, { key: "total_exposure_sek", label: "Exposure", num: 1, fmt: short },
-          { key: "utilisation", label: "Utilisation", fmt: (v) => `${bar(v, v >= 1 ? "bad" : v >= 0.8 ? "warn" : "")}<small>${pct(v)}</small>` },
-          { key: "limit_status", label: "Status", fmt: (v) => badge(v) },
+          { key: "utilisation", label: "Utilisation", fmt: (v) => v == null ? "Unavailable" : `${bar(v, v >= 1 ? "bad" : v >= 0.8 ? "warn" : "")}<small>${pct(v)}</small>` },
+          { key: "limit_status", label: "Status", fmt: (v) => badge(v, v === "Invalid limit" ? "bad" : undefined) },
         ]))}
       </div>
       ${card("Hedge coverage by entity and currency", table(R.slice().sort((a, b) => order(a) - order(b) || b.gross_exposure_sek - a.gross_exposure_sek), [
@@ -1055,30 +1103,95 @@ const pages = {
   },
 
   async regulatory(main) {
-    const emir = await gold("emir_submission_status");
-    const E = emir.rows;
-    const states = ["Submitted", "Pending validation", "Overdue - T+1"].map((s, i) => ({ label: s, value: E.filter((r) => r.submission_state === s).length, cls: ["c4", "c3", "cred"][i] }));
-    const issues = E.filter((r) => !is(r.validation_status, /passed/i)).sort((a, b) => b.days_since_execution - a.days_since_execution);
-    main.innerHTML = `${agentHeader("regulatory-reporting", emir.watermark, "Reconciles bank EMIR reports against Valeron's trades and drafts self-reports; a person submits to the trade repository")}
-      <div class="grid g4">
-        ${kpi("Submitted on time", pct(states[0].value / (E.length || 1), 0), `${states[0].value} of ${E.length} reports`, "")}
-        ${kpi("Pending validation", String(states[1].value), "within T+1", states[1].value ? "warn" : "")}
-        ${kpi("Overdue T+1", String(states[2].value), "self-report drafts required", states[2].value ? "bad" : "")}
-        ${kpi("Validation issues", String(issues.length), "rejected or unmatched at the repository", issues.length ? "warn" : "")}
+    const [seeded, live] = await Promise.allSettled([
+      gold("emir_submission_status"), api("/executions?emir_only=true"),
+    ]);
+    const emir = seeded.status === "fulfilled" ? seeded.value : null;
+    const E = emir?.rows ?? [];
+    const fills = live.status === "fulfilled" ? live.value : [];
+    const states = ["Validated", "Pending validation", "Unvalidated (1+ days)"].map((s, i) => ({ label: s, value: E.filter((r) => emirValidationState(r) === s).length, cls: ["c4", "c3", "cred"][i] }));
+    const issues = E.filter((r) => emirValidationState(r) !== "Validated").sort((a, b) => b.days_since_execution - a.days_since_execution);
+    main.innerHTML = `${agentHeader("regulatory-reporting", emir?.watermark, "Review confirmed hedge fills, T+1 preparation records and existing EMIR data")}
+      ${card("EMIR T+1 preparation — confirmed PoV hedge fills", `<p class="muted">Internal records from the execution ledger. The bank is the reporting owner in this simulation. The indicative deadline skips weekends; no repository filing or acknowledgement is simulated.</p>
+        <div id="emir-fill-list">${live.status === "rejected" ? `<p class="error">Could not load confirmed hedge fills: ${esc(live.reason.message)}</p>` : table(fills, [
+          { key: "report_id", label: "Internal report", fmt: (v) => `<button type="button" class="btn" aria-controls="emir-fill-detail">${esc(v)}</button>` },
+          { key: "proposal_id", label: "Hedge" },
+          { key: "confirmed_amount", label: "Confirmed notional", fmt: (v, r) => `${esc(r.confirmed_currency)} ${num(v, 2)}` },
+          { key: "due_date", label: "Indicative T+1" },
+          { key: "reconciliation_status", label: "Reconciliation", fmt: (v) => badge(v) },
+          { key: "filing_status", label: "Repository evidence" },
+        ], { onClick: true, empty: "No confirmed PoV hedge fills found." })}</div>
+        <div id="emir-fill-detail" class="spaced" aria-live="polite"></div><div id="emir-fill-audit"></div>`)}
+      ${emir ? `<div class="grid g4 spaced">
+        ${kpi("Validated", E.length ? pct(states[0].value / E.length, 0) : "—", `${states[0].value} of ${E.length} reports passed validation`, "")}
+        ${kpi("Pending validation", String(states[1].value), "less than one day or age unknown", states[1].value ? "warn" : "")}
+        ${kpi("Unvalidated (1+ days)", String(states[2].value), "not a filing status", states[2].value ? "bad" : "")}
+        ${kpi("Validation issues", String(issues.length), "reports that have not passed validation", issues.length ? "warn" : "")}
       </div>
       <div class="grid g21">
         ${card("Validation issues (oldest first)", table(issues, [
           { key: "report_id", label: "Report" }, { key: "trade_id", label: "Trade" }, { key: "uti", label: "UTI" }, { key: "asset_class", label: "Asset class" },
           { key: "notional_amount", label: "Notional", num: 1, fmt: (v, r) => `${esc(r.notional_currency)} ${num(v)}` }, { key: "validation_status", label: "Validation", fmt: (v) => badge(v) },
-          { key: "days_since_execution", label: "Days", num: 1 }, { key: "submission_state", label: "State", fmt: (v) => badge(v) },
+          { key: "days_since_execution", label: "Days", num: 1 }, { key: "submission_state", label: "Validation state", fmt: (_, r) => badge(emirValidationState(r)) },
         ], { empty: "No validation issues." }), aiTag())}
-        ${card("Submission state", donut(states, String(E.length)) + `<div class="note warn">Drafts are labelled AI-generated. The agent never submits: a named person reviews and files every report.</div>`)}
+        ${card("Validation state", donut(states, String(E.length)) + `<div class="note warn">Validated is not submitted or accepted. Repository submission and acceptance are not tracked in this PoV.</div>`)}
       </div>
-      ${card("All EMIR reports", table(E, [
-        { key: "report_id", label: "Report" }, { key: "trade_id", label: "Trade" }, { key: "contract_type", label: "Contract" }, { key: "report_status", label: "Report status", fmt: (v) => badge(v) },
-        { key: "validation_status", label: "Validation", fmt: (v) => badge(v) }, { key: "days_since_execution", label: "Days", num: 1 }, { key: "submission_state", label: "State", fmt: (v) => badge(v) },
-      ]), "", "spaced")}
+      ${card("All EMIR reports (seeded data)", `<div id="emir-report-list">${table(E, [
+        { key: "report_id", label: "Report", fmt: (v) => `<button type="button" class="btn" aria-controls="emir-report-detail">${esc(v)}</button>` },
+        { key: "trade_id", label: "Trade" }, { key: "contract_type", label: "Contract" }, { key: "report_status", label: "Report status", fmt: (v) => badge(v) },
+        { key: "validation_status", label: "Validation", fmt: (v) => badge(v) }, { key: "days_since_execution", label: "Days", num: 1 },
+        { key: "submission_state", label: "Validation state", fmt: (_, r) => badge(emirValidationState(r)) },
+      ], { onClick: true })}</div><div id="emir-report-detail" class="spaced" aria-live="polite">
+        <p class="muted">Select a report to see its trade, notional and validation details.</p></div>`, "", "spaced")}`
+        : `<p class="error">Could not load the seeded EMIR reports: ${esc(seeded.reason.message)}</p>`}
       ${agentFooter("regulatory-reporting")}`;
+    bindRows(main.querySelector("#emir-fill-list"), fills, (row) => {
+      const detail = main.querySelector("#emir-fill-detail");
+      const audit = main.querySelector("#emir-fill-audit");
+      audit.innerHTML = "";
+      const fields = [
+        ["Execution", row.execution_id], ["Entity", entityName(row.entity_id)], ["Bank", row.counterparty],
+        ["Bank execution reference", row.bank_reference], ["Instrument", row.instrument],
+        ["Recorded trade date", row.trade_date], ["Confirmed at (UTC)", row.confirmed_at],
+        ["Confirmed value date", row.confirmed_value_date], ["Bank fill status", row.fill_status],
+        ["Reporting owner", row.reporting_owner],
+        ["UTI", row.xml_download_available ? "Synthetic UTI in the demo XML" : "Not available"],
+        ["Reconciliation evidence", row.reconciliation_evidence_uri],
+      ];
+      detail.innerHTML = `<h4>${esc(row.report_id)}</h4><dl class="kv">${
+        fields.map(([label, value]) => `<dt>${label}</dt><dd class="wrap">${esc(value || "Not recorded")}</dd>`).join("")
+      }</dl>${row.reconciliation_status === "Break" ? `<p class="note warn">Resolve the reconciliation break before using this record for reporting.</p>` : ""}
+        <button type="button" class="btn" data-audit>Show linked audit evidence</button>
+        ${row.xml_download_available ? `<button type="button" class="btn" data-emir-xml>Download ISO 20022 XML (simulation)</button>
+          <span role="status" data-xml-status></span>` : `<p class="muted">XML is available only for identifiable bank-simulator fills that reconcile without a break.</p>`}`;
+      detail.querySelector("[data-audit]").addEventListener("click", () => {
+        const target = document.createElement("div");
+        audit.replaceChildren(target);
+        showProposal(row.proposal_id, target, true);
+      });
+      detail.querySelector("[data-emir-xml]")?.addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        const status = detail.querySelector("[data-xml-status]");
+        button.disabled = true;
+        status.textContent = "";
+        try {
+          const xml = await api(`/executions/${encodeURIComponent(row.execution_id)}/emir.xml`, { rawText: true });
+          const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${row.report_id}-SIMULATION-NOT-FOR-FILING.xml`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+          status.textContent = `XML download failed: ${error.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+    if (emir) bindRows(main.querySelector("#emir-report-list"), E, (row) => {
+      main.querySelector("#emir-report-detail").innerHTML = emirReportDetail(row);
+    });
     await wireAgent(main, "regulatory-reporting");
   },
 

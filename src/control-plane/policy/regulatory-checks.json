@@ -134,7 +134,7 @@
       "regulation": "GDPR Art. 5(1)(c), 25, 32",
       "gapIds": ["GDPR-3", "GDPR-4"],
       "appliesTo": ["All"],
-      "check": "No direct identifiers (names, emails, IBANs) in agent output; user IDs are pseudonymised; payroll-classified rows are absent from grounding.",
+      "check": "No direct identifiers (names, emails, IBANs) in agent output; user IDs are pseudonymised; employee-level payroll records are excluded from grounding. Approved pre-aggregated Payroll forecasts and backtests are allowed for Cash Forecast.",
       "evidence": ["ropa_register", "retention_schedule"],
       "failAction": "Reject and raise data-classification alert"
     },

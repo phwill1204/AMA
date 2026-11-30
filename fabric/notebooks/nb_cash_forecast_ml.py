@@ -214,13 +214,89 @@ def seed_before(series, cutoff):
     }
 
 
+def evaluation_window(history_weeks, trained_through_week, window_size):
+    if window_size < 1:
+        raise RuntimeError("The backtest window must contain at least one week.")
+    unseen = [
+        week for week in history_weeks
+        if trained_through_week is None or week > trained_through_week
+    ]
+    if len(unseen) < window_size:
+        return []
+    weeks = unseen[-window_size:]
+    if any(right - left != datetime.timedelta(days=7) for left, right in zip(weeks, weeks[1:])):
+        raise RuntimeError("The promotion holdout must contain consecutive weekly actuals.")
+    return weeks
+
+
+def promotion_metrics(candidate, legacy, incumbent, expected_keys, rate_map):
+    def indexed(rows):
+        result = {}
+        for row in rows:
+            key = (row["entity_id"], row["category"], row["week_start"])
+            if key in result:
+                raise RuntimeError(f"Duplicate promotion evidence for {key}.")
+            result[key] = row
+        if set(result) != expected_keys:
+            raise RuntimeError("Promotion requires complete, matching entity/category/week coverage.")
+        return result
+
+    candidate_by_key = indexed(candidate)
+    comparisons = [indexed(legacy)]
+    if incumbent is not None:
+        comparisons.append(indexed(incumbent))
+    denominator = 0.0
+    errors = [0.0] * (1 + len(comparisons))
+    for key, row in candidate_by_key.items():
+        currency = row["currency"]
+        rate = rate_map.get(currency)
+        if rate is None or not math.isfinite(rate) or rate <= 0:
+            raise RuntimeError(f"Missing or invalid SEK conversion rate for {currency}.")
+        actual = float(row["actual_amount_local"])
+        if not math.isfinite(actual):
+            raise RuntimeError(f"Non-finite actual in promotion evidence for {key}.")
+        denominator += abs(actual) * rate
+        for index, evidence in enumerate([row] + [comparison[key] for comparison in comparisons]):
+            if evidence["currency"] != currency or float(evidence["actual_amount_local"]) != actual:
+                raise RuntimeError(f"Promotion comparators disagree on actuals or currency for {key}.")
+            if evidence["forecast_origin_date"] > evidence["week_start"]:
+                raise RuntimeError(f"Promotion evidence was forecast after its target week for {key}.")
+            predicted = float(evidence["forecast_amount_local"])
+            if not math.isfinite(predicted):
+                raise RuntimeError(f"Non-finite forecast in promotion evidence for {key}.")
+            errors[index] += abs(predicted - actual) * rate
+    if not math.isfinite(denominator) or denominator <= 0 or not all(math.isfinite(e) for e in errors):
+        raise RuntimeError("Promotion requires finite errors and a positive portfolio WAPE denominator.")
+    candidate_wape, legacy_wape, *incumbent_wapes = [error / denominator for error in errors]
+    incumbent_wape = incumbent_wapes[0] if incumbent_wapes else None
+    comparator = legacy_wape if incumbent_wape is None else incumbent_wape
+    promote = candidate_wape < comparator
+    return {
+        "model_wape": candidate_wape,
+        "legacy_wape": legacy_wape,
+        "incumbent_wape": incumbent_wape,
+        "accuracy_improvement_points": (legacy_wape - candidate_wape) * 100,
+        "legacy_target_met": (legacy_wape - candidate_wape) * 100 >= 30,
+        "promote": promote,
+        "promotion_reason": (
+            "Candidate has lower WAPE than the incumbent on the same unseen holdout."
+            if promote and incumbent_wape is not None else
+            "Initial candidate has lower WAPE than the legacy baseline."
+            if promote else
+            "Candidate does not improve WAPE; current model retained."
+            if incumbent_wape is not None else
+            "Initial candidate does not improve on the legacy baseline; no model activated."
+        ),
+    }
+
+
 def aggregate_errors(rows, model_version, rate_map):
     output = []
     for row in rows:
         actual = float(row["actual_amount_local"])
         predicted = float(row["forecast_amount_local"])
         error = predicted - actual
-        rate = rate_map.get(row["currency"], 1.0)
+        rate = rate_map[row["currency"]]
         output.append({
             "forecast_id": (
                 f"BT-{model_version.replace(' ', '-')}-{row['entity_id']}-"
@@ -327,32 +403,45 @@ latest_rate_rows = (
 rate_map = {row["base_currency"]: float(row["rate_to_sek"]) for row in latest_rate_rows}
 rate_map["SEK"] = 1.0
 
-# %% Decide whether the approved model needs monthly retraining
+# %% Evaluate candidates before changing the active model
 active_registry = None
 if table_exists("cash_forecast_model_registry"):
     active_registry = (
         spark.table("cash_forecast_model_registry")
         .filter(F.col("status") == "Active")
         .orderBy(F.col("trained_at_utc").desc())
-        .select("model_version", "trained_through_week", "artifact_path")
         .first()
     )
 latest_actual_week = history_weeks[-1]
 retrain = bool(force_retrain) or active_registry is None
 if active_registry is not None:
-    age = (latest_actual_week - active_registry["trained_through_week"]).days
+    active_registry = active_registry.asDict()
+    evaluated_through = active_registry.get("evaluated_through_week") or active_registry["trained_through_week"]
+    age = (latest_actual_week - evaluated_through).days
     retrain = retrain or age >= int(retrain_after_days)
     try:
         approved_model = PipelineModel.load(active_registry["artifact_path"])
-    except (OSError, RuntimeError, Py4JJavaError):
-        retrain = True
+    except (OSError, RuntimeError, Py4JJavaError) as exc:
+        raise RuntimeError("The active forecast artifact could not be loaded; refusing unvalidated replacement.") from exc
 
 published = []
+promoted = False
+promotion_reason = "Active model reused; evaluation is not due."
+version = active_registry["model_version"] if active_registry is not None else None
+artifact = active_registry["artifact_path"] if active_registry is not None else None
+holdout = evaluation_window(
+    history_weeks,
+    active_registry["trained_through_week"] if active_registry is not None else None,
+    int(backtest_weeks),
+)
+if retrain and not holdout:
+    promotion_reason = f"Promotion deferred: need {backtest_weeks} actual weeks unseen by the active model."
+    print(promotion_reason)
+    retrain = False
 if retrain:
-    # The last 13 actual weeks are held out. The model is trained only on earlier information and then
-    # recursively predicts all 13 weeks, using its own prior predictions rather than future actuals.
-    cutoff = history_weeks[-backtest_weeks]
-    backtest_weeks_list = history_weeks[-backtest_weeks:]
+    # Both artifacts must predate the holdout. Promote the evaluated artifact, never a post-test refit.
+    cutoff = holdout[0]
+    backtest_weeks_list = holdout
     backtest_records = training_records(series, cutoff)
     backtest_model, backtest_train = fit_model(backtest_records)
     backtest_predictions = score_horizon(backtest_model, seed_before(series, cutoff), backtest_weeks_list)
@@ -374,6 +463,21 @@ if retrain:
             "actual_amount_local": actual,
             "confidence": None,
         })
+
+    incumbent_backtest = None
+    if active_registry is not None:
+        incumbent_backtest = []
+        for prediction in score_horizon(approved_model, seed_before(series, cutoff), backtest_weeks_list):
+            actual, currency = actual_lookup[
+                (prediction["entity_id"], prediction["category"], prediction["week_start"])
+            ]
+            incumbent_backtest.append({
+                **prediction,
+                "currency": currency,
+                "forecast_origin_date": cutoff,
+                "actual_amount_local": actual,
+                "confidence": None,
+            })
 
     legacy_backtest = [
         {
@@ -401,10 +505,22 @@ if retrain:
         )
     ]
 
-    version = f"Fabric ML {as_of_value:%Y%m%d}"
+    candidate_version = f"Fabric ML {as_of_value:%Y%m%d} {gold_run_id}"
+    expected_keys = {
+        (entity_id, category, week)
+        for entity_id, category in series for week in backtest_weeks_list
+    }
+    metrics = promotion_metrics(ml_backtest, legacy_backtest, incumbent_backtest, expected_keys, rate_map)
+    promoted = metrics["promote"]
+    promotion_reason = metrics["promotion_reason"]
+    print(json.dumps({"candidate_version": candidate_version, **metrics}))
     accuracy_rows = (
         aggregate_errors(legacy_backtest, "Legacy spreadsheet", rate_map)
-        + aggregate_errors(ml_backtest, version, rate_map)
+        + aggregate_errors(ml_backtest, candidate_version, rate_map)
+        + (
+            aggregate_errors(incumbent_backtest, active_registry["model_version"], rate_map)
+            if incumbent_backtest is not None else []
+        )
     )
     accuracy_schema = StructType([
         StructField("forecast_id", StringType(), False),
@@ -433,22 +549,17 @@ if retrain:
             (F.sum("abs_error_sek") / F.sum(F.abs("actual_amount_sek"))).alias("wape"),
             F.avg("abs_pct_error").alias("mape"),
             (F.sum("error_sek") / F.sum(F.abs("actual_amount_sek"))).alias("bias"),
+            F.sum(F.abs("actual_amount_sek")).alias("actual_abs_sek"),
         )
     )
 
-    final_records = training_records(series)
-    approved_model, final_train = fit_model(final_records)
-    artifact = model_path(version.replace(" ", "_"))
-    approved_model.write().overwrite().save(artifact)
-
-    overall = {
-        row["model_version"]: float(row["wape"])
-        for row in (
-            accuracy.groupBy("model_version")
-            .agg((F.sum("abs_error_sek") / F.sum(F.abs("actual_amount_sek"))).alias("wape"))
-            .collect()
-        )
-    }
+    candidate_artifact = None
+    if promoted:
+        candidate_artifact = model_path(candidate_version.replace(" ", "_"))
+        backtest_model.write().save(candidate_artifact)
+        approved_model = backtest_model
+        version = candidate_version
+        artifact = candidate_artifact
     registry_schema = StructType([
         StructField("model_version", StringType(), False),
         StructField("algorithm", StringType(), False),
@@ -460,33 +571,56 @@ if retrain:
         StructField("model_wape", DoubleType(), False),
         StructField("legacy_wape", DoubleType(), False),
         StructField("accuracy_improvement_points", DoubleType(), False),
-        StructField("artifact_path", StringType(), False),
+        StructField("artifact_path", StringType(), True),
         StructField("feature_contract", StringType(), False),
         StructField("trained_at_utc", TimestampType(), False),
+        StructField("evaluation_start_week", DateType(), True),
+        StructField("evaluated_through_week", DateType(), True),
+        StructField("incumbent_wape", DoubleType(), True),
+        StructField("legacy_target_met", BooleanType(), True),
+        StructField("promotion_reason", StringType(), True),
     ])
     registry_rows = []
     if table_exists("cash_forecast_model_registry"):
         registry_columns = [field.name for field in registry_schema.fields]
-        for old in spark.table("cash_forecast_model_registry").select(*registry_columns).collect():
-            old_row = old.asDict()
-            old_row["status"] = "Retired"
+        for old in spark.table("cash_forecast_model_registry").collect():
+            old_row = {name: old.asDict().get(name) for name in registry_columns}
+            if promoted and old_row["status"] == "Active":
+                old_row["status"] = "Retired"
+            elif not promoted and old_row["status"] == "Active":
+                old_row.update({
+                    "model_wape": metrics["incumbent_wape"],
+                    "legacy_wape": metrics["legacy_wape"],
+                    "accuracy_improvement_points": (
+                        metrics["legacy_wape"] - metrics["incumbent_wape"]
+                    ) * 100,
+                    "legacy_target_met": (
+                        metrics["legacy_wape"] - metrics["incumbent_wape"]
+                    ) * 100 >= 30,
+                    "evaluation_start_week": cutoff,
+                    "evaluated_through_week": backtest_weeks_list[-1],
+                    "promotion_reason": promotion_reason,
+                })
             registry_rows.append(old_row)
     registry_rows.append({
-        "model_version": version,
+        "model_version": candidate_version,
         "algorithm": "Spark ML gradient-boosted regression",
-        "status": "Active",
-        "trained_through_week": latest_actual_week,
-        "training_rows": len(final_records),
+        "status": "Active" if promoted else "Rejected",
+        "trained_through_week": max(week for week in history_weeks if week < cutoff),
+        "training_rows": len(backtest_records),
         "backtest_rows": len(ml_backtest),
         "backtest_weeks": int(backtest_weeks),
-        "model_wape": overall[version],
-        "legacy_wape": overall["Legacy spreadsheet"],
-        "accuracy_improvement_points": (
-            overall["Legacy spreadsheet"] - overall[version]
-        ) * 100,
-        "artifact_path": artifact,
+        "model_wape": metrics["model_wape"],
+        "legacy_wape": metrics["legacy_wape"],
+        "accuracy_improvement_points": metrics["accuracy_improvement_points"],
+        "artifact_path": candidate_artifact,
         "feature_contract": json.dumps(NUMERIC_FEATURES + ["entity_id", "category"]),
         "trained_at_utc": run_at.replace(tzinfo=None),
+        "evaluation_start_week": cutoff,
+        "evaluated_through_week": backtest_weeks_list[-1],
+        "incumbent_wape": metrics["incumbent_wape"],
+        "legacy_target_met": metrics["legacy_target_met"],
+        "promotion_reason": promotion_reason,
     })
     registry = spark.createDataFrame(registry_rows, registry_schema)
 
@@ -495,12 +629,9 @@ if retrain:
         StructField("importance", DoubleType(), False),
         StructField("rank", IntegerType(), False),
     ])
-    drivers = spark.createDataFrame(driver_rows(approved_model, final_train), driver_schema) \
-        .withColumn("model_version", F.lit(version))
-
     published.append(publish(
         "fact_cash_forecast_accuracy", accuracy,
-        "Rolling 13-week backtest: legacy spreadsheet versus the approved Fabric ML model.",
+        "Common-window backtest evidence for the candidate, incumbent and legacy baseline.",
     ))
     published.append(publish(
         "agg_forecast_model_accuracy", performance,
@@ -508,15 +639,18 @@ if retrain:
     ))
     published.append(publish(
         "cash_forecast_model_registry", registry,
-        "Approved cash-forecast model, training window, artifact and backtest evidence.",
+        "Model history, promotion decisions, training cutoffs and backtest evidence.",
     ))
-    published.append(publish(
-        "cash_forecast_model_driver", drivers,
-        "Global feature importance for explaining the approved model's main drivers.",
-    ))
-else:
-    version = active_registry["model_version"]
-    artifact = active_registry["artifact_path"]
+    if promoted:
+        drivers = spark.createDataFrame(driver_rows(approved_model, backtest_train), driver_schema) \
+            .withColumn("model_version", F.lit(version))
+        published.append(publish(
+            "cash_forecast_model_driver", drivers,
+            "Global feature importance for explaining the approved model's main drivers.",
+        ))
+
+if version is None:
+    raise RuntimeError(f"No approved cash forecast model is available. {promotion_reason}")
 
 # %% Score the next 13 weeks with the approved model
 forecast_start = max(as_of_value - datetime.timedelta(days=as_of_value.weekday()), latest_actual_week + datetime.timedelta(days=7))
@@ -588,6 +722,8 @@ mssparkutils.notebook.exit(json.dumps({
     "gold_run_id": gold_run_id,
     "model_version": version,
     "retrained": retrain,
+    "promoted": promoted,
+    "promotion_reason": promotion_reason,
     "forecast_rows": len(forecast_rows),
     "tables": published,
 }))

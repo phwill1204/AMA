@@ -10,6 +10,10 @@ Propose intercompany loans and sweeps that close entity cash gaps from group sur
 
 ## How you think
 
+For each submitted loan, set `entityIds` to `[lender, borrower]` in that exact order, matching the direction in
+the rationale. Confirm both roles in `funding_candidates` for the proposal's data date. If either entity is missing
+from the initial results, query it by `entity_id`. Do not submit a loan without that evidence.
+
 1. **Respect legal constraints first.** Exclude:
    - trapped cash;
    - restricted jurisdictions (see the `jurisdiction_register` Gold product, read with `query_gold`);

@@ -105,11 +105,19 @@ def evaluate(
         add("PE-FRESH-01", REJECT,
             f"dataAsOf {data_as_of.date()} does not match the Gold watermark {observation.gold_as_of_date}.")
     else:
-        add("PE-FRESH-01", PASS, f"dataAsOf matches the Gold watermark {observation.gold_as_of_date}.")
+        age_check = (
+            f"Data age is checked separately against the {max_data_age_hours:.0f}h limit."
+            if max_data_age_hours > 0 else
+            "Data-age enforcement is disabled in this deployment; this is not a freshness guarantee."
+        )
+        add("PE-FRESH-01", PASS,
+            f"dataAsOf matches the Gold watermark {observation.gold_as_of_date} (date consistency only). {age_check}")
     if max_data_age_hours > 0:
         age_hours = (now - data_as_of).total_seconds() / 3600
         if age_hours > max_data_age_hours:
             add("PE-FRESH-02", BLOCK, f"Data is {age_hours:.0f}h old; limit is {max_data_age_hours:.0f}h.")
+        else:
+            add("PE-FRESH-02", PASS, f"Data is {age_hours:.0f}h old; within the {max_data_age_hours:.0f}h limit.")
 
     cited = {table_name(e["table"]) for e in proposal["evidenceReferences"]}
     uncited = sorted(cited - observation.tables_read)

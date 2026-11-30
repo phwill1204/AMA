@@ -6,13 +6,13 @@
 
 | Control | Detail | Status |
 | --- | --- | --- |
-| Private-only PaaS | Key Vault, Cosmos DB, Foundry and AI Search have public access disabled | In PoV |
-| APIM | Defaults to `publicNetworkAccess: Disabled` in Bicep; PoV overrides for the portal path (ADR 0010) | In PoV (overridden), Production design (private) |
+| Private-only PaaS | Key Vault, Foundry, SQL, Storage, Service Bus and ACR use private endpoints. Cosmos DB and AI Search capability-host stores were removed from the PoV | In PoV |
+| APIM | External Developer gateway for the portal and Entra-protected API; separate Internal Developer gateway for execution. The production design uses private Standard v2 gateways | In PoV; production design differs |
 | Container registry | Admin user disabled; public access disabled unless IP ranges are given | In PoV |
 | Edge | Application Gateway WAF_v2 in Prevention mode, rate limiting, TLS 1.2+ | Production design (ADR 0014) |
 | Egress | Azure Firewall with UDR | Production design |
-| Fabric | Workspace private link; semantic models in a separate workspace | Production design (ADR 0014) |
-| Monitoring | Azure Monitor Private Link Scope `PrivateOnly` | Production design |
+| Fabric | The PoV uses Entra and Fabric workspace roles, not inbound Private Link. Its separate Power BI report workspace is PoV-only; production requires private data workspaces and native portal charts | In PoV; production design differs |
+| Monitoring | Private ingestion through Azure Monitor Private Link Scope; the PoV allows Entra-authenticated public queries | In PoV; private-only querying is a production control |
 | Layered authentication | APIM and every service validate the JWT | In PoV |
 
 ## Data
@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | Synthetic data only | No real customer, bank or personal data | In PoV |
 | Medallion with reconciliation gate | Bronze, Silver, Gold with a gate between layers (ADR 0002) | In PoV |
-| Freshness | Stale data is rejected (`MAX_DATA_AGE_HOURS`, 36 in production) | In PoV (relaxed), mandatory in production |
+| Freshness | Unavailable Gold reference data blocks execution. `MAX_DATA_AGE_HOURS=0` disables age-only rejection in the PoV; production targets a 36-hour maximum | In PoV (age check disabled), mandatory in production |
 | Pseudonymisation | Ledger and evidence store pseudonyms | In PoV |
 | Purview | Catalogue, lineage, sensitivity labels | Production design |
 | Encryption | Platform-managed keys at rest, TLS in transit; no customer-managed keys | In PoV |

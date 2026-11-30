@@ -77,8 +77,8 @@ MEASURES = {
     "counterparty_exposure": [
         ("Counterparty exposure SEK", "SUM(counterparty_exposure[total_exposure_sek])", SEK),
         ("Counterparty limit SEK", "SUM(counterparty_exposure[limit_sek])", SEK),
-        ("Limit utilisation", "DIVIDE([Counterparty exposure SEK], [Counterparty limit SEK])", PCT),
-        ("Banks above policy", 'CALCULATE(COUNTROWS(counterparty_exposure), counterparty_exposure[limit_status] <> "Within limit") + 0', INT),
+        ("Limit utilisation", "IF(COUNTROWS(FILTER(counterparty_exposure, counterparty_exposure[limit_sek] <= 0)) = 0, DIVIDE([Counterparty exposure SEK], [Counterparty limit SEK]))", PCT),
+        ("Banks needing review", 'CALCULATE(COUNTROWS(counterparty_exposure), counterparty_exposure[limit_status] <> "Within limit") + 0', INT),
     ],
     "covenant_headroom": [
         ("Covenant breaches", 'CALCULATE(COUNTROWS(covenant_headroom), covenant_headroom[derived_status] = "Breach") + 0', INT),
@@ -217,7 +217,7 @@ def report_pages() -> dict[str, tuple[str, list]]:
     p = "fx_counterparty"
     pages[p] = ("FX & counterparty", _cards(p, [
         ("fx_hedge_coverage", "Hedge ratio"), ("fx_hedge_coverage", "Exposures under-hedged"),
-        ("counterparty_exposure", "Limit utilisation"), ("counterparty_exposure", "Banks above policy")]) + [
+        ("counterparty_exposure", "Limit utilisation"), ("counterparty_exposure", "Banks needing review")]) + [
         (p, 10, "clusteredBarChart", (20, 150, 400, 260), "Hedge ratio by currency",
          {"Category": [("fx_hedge_coverage", "currency", C)], "Y": [("fx_hedge_coverage", "Hedge ratio", M)]}),
         (p, 11, "clusteredBarChart", (440, 150, 820, 260), "Counterparty limit utilisation by bank",

@@ -5,7 +5,7 @@ These are the Python services behind the Valeron treasury agents. All of them sh
 | `SERVICE` | Role | Ingress |
 |---|---|---|
 | `control_api` | The single API used by the portal and agents. It handles Entra JWT validation and role checks, Gold reads, proposals, approvals with four-eyes control, ledger and evidence writes, and the decision events. Agent runs are asynchronous: `POST /agents/{name}/runs` returns 202 with a run id, the runner reports progress and the result on Service Bus, and the portal polls `GET /agents/runs/{id}`. Completed briefings are cached in `treasury.agent_runs` by agent, question and entities. | Behind the agent APIM at `/treasury` |
-| `agent_runner` | Consumes queued run requests and runs the Foundry agents with allow-listed tools (`query_gold`, `submit_proposal`). Model-facing Gold results default to 25 rows and are capped at 40. It stamps provenance on each proposal and queues it for policy checks. Agents never execute anything. | Internal worker; its health endpoint uses internal ingress |
+| `agent_runner` | Consumes queued run requests and runs the Foundry agents with allow-listed tools (`query_gold`, `submit_proposal`). Model-facing Gold results default to 25 rows and are capped at 40. It stamps provenance and a 24-hour expiry from submission on each proposal and queues it for policy checks. Agents never execute anything. | Internal worker; its health endpoint uses internal ingress |
 | `policy_engine` | A Service Bus consumer. It evaluates proposals against `control-plane/policy/regulatory-checks.json` and applies the funding guardrails (`guardrails.py`, `GR-*`, ADR 0015: Blocked or routed to a person), then writes `PolicyPassed`/`PolicyRejected` to the ledger. | None (worker) |
 | `regulatory_validator` | Task 5. Consumes `regulatory-checks`. Re-verifies an approved proposal against the ledger, its WORM evidence hash, the policy rules and current Gold limits (mandate, liquidity headroom, counterparty utilisation, FX), re-runs the funding guardrails (a routed rule needs a person's approval, not delegated authority), then builds the deterministic instruction and its SHA-256. Writes the result to WORM and `regulatory-results`. | None (worker) |
 | `execution_adapter` | Task 5. Consumes `execution-requests`. Refuses anything without a stored `Pass` whose hash matches, then `POST`s the instruction through the execution APIM with `Idempotency-Key = executionId`, using the only identity holding `Treasury.Execute`. | None (worker) |
@@ -45,6 +45,21 @@ for the scope, limitations and KQL queries.
 | `CONFIRM_DELAY_SECONDS`, `MAX_RECON_ATTEMPTS` | bank_simulator, reconciliation | Defaults `45` and `6`. |
 | `SQL_USERS` | migrate | Takes `name|clientId|role;...`. The role is one of `treasury_control_api`, `treasury_policy_engine`, `treasury_regulatory_validator`, `treasury_execution_adapter` or `treasury_reconciliation`. |
 
+## Proposal validity and data age
+
+The runner assigns `expiresAt` from its UTC submission time plus **24 hours**, overriding any model-supplied value.
+It returns the assigned expiry to the agent; `dataAsOf` remains the date of the Gold evidence. An old data watermark
+cannot make a newly submitted proposal already expired, nor does a new expiry make old source data fresh.
+
+The policy engine checks expiry against the current clock. `PE-FRESH-01` verifies only that `dataAsOf` matches
+the observed Gold watermark and explicitly says when data-age enforcement is disabled. `PE-FRESH-02` independently
+blocks data older than `MAX_DATA_AGE_HOURS` when enabled, and records a pass for data within the limit. The configured
+36-hour default and the static-data PoV's `0` override are unchanged. Pre-execution validation repeats these checks.
+Informational `ForecastReview` notes still require valid evidence but do not require approval or expiry enforcement.
+
+Existing rejected proposals and cached briefings are not rewritten or renewed. After deploying this change, request
+a fresh analysis (rather than a cached briefing) to create a proposal under the corrected expiry rule.
+
 ## Build
 
 Docker is not required. ACR builds the image remotely:
@@ -54,6 +69,10 @@ az acr build -r <acr-name> -t treasury-services:<tag> -f services/Dockerfile src
 ```
 
 ## Tests
+
+The EMIR download validates against ESMA's DATTAR 1.1.0 schema. The image build downloads and
+checksum-verifies the schema. To run the same integration test locally, set `ESMA_EMIR_SCHEMA_ZIP`
+to the downloaded [ESMA incoming messages archive](https://www.esma.europa.eu/sites/default/files/emir_refit_-_incoming_messages_-_final_-_v1.0.0.zip).
 
 The tests run offline. Azure, SQL and Foundry are all faked.
 

@@ -2,7 +2,7 @@
 
 The model never talks to data, queues or people directly. Every tool call is executed here, under the agents
 managed identity, which can only (a) read its allowlisted Gold products through the agent APIM and
-(b) send proposals to the agent-proposals queue. Provenance and proposal IDs are stamped here, not by the model.
+(b) send proposals to the agent-proposals queue. Provenance, proposal IDs and expiry are stamped here, not by the model.
 """
 
 from __future__ import annotations
@@ -33,7 +33,8 @@ log = logging.getLogger("treasury.agent_runner")
 telemetry.configure("agent-runner")
 app = FastAPI(title="Treasury Agent Runner", docs_url=None, redoc_url=None)
 
-PROMPT_VERSION = "2026.10-pov.2"
+PROMPT_VERSION = "2026.11-pov.5"
+PROPOSAL_VALIDITY_HOURS = 24
 MAX_TURNS = 12
 RUN_DEADLINE_SECONDS = 200
 AGENT_GOLD_DEFAULT_ROWS = 25
@@ -64,9 +65,14 @@ The domain tool names in your role description are served by three generic tools
 {products}
    Every row carries `as_of_date` (the data watermark) and `gold_run_id`. Cite the product name as
    `evidenceReferences[].table`, the row key as `recordId` and `as_of_date` as `watermark`.
+   Forecast and backtest category products report `dataScope`. If `excludesPayroll` is true, state the
+   limitation when discussing cash-flow totals; do not infer missing payroll. Otherwise the listed Payroll
+   category is a pre-aggregated treasury outflow, not employee detail. Check that returned rows cover the
+   entities and period requested before calling an analysis complete.
 2. `get_policy(ruleId?, proposalType?)` returns the deterministic checks the policy engine will run.
 3. `submit_proposal(proposal)` submits one proposal (JSON matching the contract below). Call it once per proposal.
-   The platform sets `proposalId` and `provenance`; supply placeholders. Allowed `proposalType`: {', '.join(spec.proposal_types)}.
+   The platform sets `proposalId`, `provenance` and `expiresAt`; these fields may be omitted from tool arguments.
+   Allowed `proposalType`: {', '.join(spec.proposal_types)}.
 
 Speed: tool calls in one turn run together, so every time you need several independent reads (different products,
 or different entities), request them all in the same turn instead of one at a time. Read each product once, with
@@ -76,7 +82,9 @@ not in these products, do not invent it: submit a proposal with `abstained: true
 When the task includes `Focus on entities`, first resolve each supplied entity ID through `dim_entity`, then scope
 all relevant queries and the answer to those entities. Never substitute a different entity. If the requested entity
 has no matching data in a required product, state that clearly and abstain from an entity-specific recommendation.
-Set `dataAsOf` to the `as_of_date` you read (as `YYYY-MM-DDT00:00:00Z`) and `expiresAt` a few days later.
+Set `dataAsOf` to the `as_of_date` you read (as `YYYY-MM-DDT00:00:00Z`).
+The platform sets `expiresAt` to {PROPOSAL_VALIDITY_HOURS} hours after submission using its UTC clock, never the data date.
+Proposal validity and source-data freshness are separate checks; matching the Gold watermark does not prove recent data.
 Finish with a concise, treasurer-facing plain-text briefing. Do not mention internal table names, tool calls,
 model versions, JSON, schemas, or implementation details. Use exactly these headings, each on its own line:
 `Outcome:`, `What I found:`, `Why it matters:`, `Recommended next steps:`, `Recommendation status:`, and
@@ -211,6 +219,7 @@ class RunState:
     def __init__(self, spec: AgentSpec, version: str, run_id: str, requested_by: str):
         self.spec, self.version, self.run_id, self.requested_by = spec, version, run_id, requested_by
         self.tables_read: set[str] = set()
+        self.funding_roles: set[tuple[str, str, str]] = set()
         self.watermark: dict[str, str | None] = {"as_of_date": None, "gold_run_id": None}
         self.submitted: list[dict] = []
         self.tool_log: list[dict] = []
@@ -235,6 +244,11 @@ def query_gold(state: RunState, args: dict) -> dict:
         return {"error": f"Gold request failed ({response.status_code}): {response.text[:300]}"}
     result = response.json()
     if isinstance(result.get("rows"), list):
+        if product == "funding_candidates":
+            for row in result["rows"]:
+                entity_id, role, as_of = row.get("entity_id"), row.get("funding_role"), row.get("as_of_date")
+                if isinstance(entity_id, str) and role in ("Lender", "Borrower") and isinstance(as_of, str):
+                    state.funding_roles.add((entity_id, role, as_of))
         result["rows"] = gold.fence_untrusted(result["rows"])
     state.tables_read.add(product)
     watermark = result.get("watermark") or {}
@@ -256,6 +270,10 @@ def submit_proposal(state: RunState, args: dict) -> dict:
     proposal = args.get("proposal")
     if not isinstance(proposal, dict):
         return {"accepted": False, "errors": ["Argument 'proposal' must be an object."]}
+    submitted_at = dt.datetime.now(dt.timezone.utc)
+    proposal["expiresAt"] = (
+        submitted_at + dt.timedelta(hours=PROPOSAL_VALIDITY_HOURS)
+    ).isoformat().replace("+00:00", "Z")
     kind = proposal.get("proposalType", "")
     proposal["proposalId"] = f"{TYPE_PREFIX.get(kind, 'PROP')}-{state.run_id[:8].upper()}-{len(state.submitted) + 1:02d}"
     provenance = proposal.get("provenance") if isinstance(proposal.get("provenance"), dict) else {}
@@ -265,12 +283,21 @@ def submit_proposal(state: RunState, args: dict) -> dict:
         "agentVersion": state.version,
         "modelDeployment": state.spec.model,
         "promptVersion": PROMPT_VERSION,
-        "generatedAtUtc": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+        "generatedAtUtc": submitted_at.isoformat().replace("+00:00", "Z"),
         "requestedByPseudonym": state.requested_by,
     })
     provenance["evaluationId"] = state.evaluation_id
     proposal["provenance"] = provenance
     errors = proposals.validate(proposal)
+    if not errors and kind == "Funding" and not proposal["abstained"]:
+        ids = proposal["entityIds"]
+        if len(ids) != 2 or ids[0] == ids[1]:
+            errors.append("Funding requires two distinct entityIds in [lender, borrower] order.")
+        else:
+            as_of = proposal["dataAsOf"][:10]
+            for entity_id, role in zip(ids, ("Lender", "Borrower")):
+                if (entity_id, role, as_of) not in state.funding_roles:
+                    errors.append(f"{entity_id} is not evidenced as {role} in funding_candidates for {as_of}.")
     if errors:
         return {"accepted": False, "errors": errors, "hint": "Fix the errors and call submit_proposal again."}
     bus.send(
@@ -289,7 +316,12 @@ def submit_proposal(state: RunState, args: dict) -> dict:
     )
     state.submitted.append({"proposalId": proposal["proposalId"], "proposalType": kind,
                             "abstained": proposal.get("abstained")})
-    return {"accepted": True, "proposalId": proposal["proposalId"], "next": "Queued for policy checks."}
+    return {
+        "accepted": True,
+        "proposalId": proposal["proposalId"],
+        "expiresAt": proposal["expiresAt"],
+        "next": "Queued for policy checks.",
+    }
 
 
 def execute_tool(state: RunState, name: str, raw_args: str) -> dict:

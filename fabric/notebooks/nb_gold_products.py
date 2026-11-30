@@ -104,9 +104,10 @@ publish("jurisdiction_register", silver("jurisdiction_register").select(
     "source_ids", "owner", "review_status"),
     "Preliminary jurisdiction register: data-transfer, hosting and validation posture per country (not legal advice).")
 
+bank_limit_sek = F.col("counterparty_limit_sek_m").cast("bigint") * F.lit(1_000_000)
 publish("dim_bank", banks.select(
     "bank_id", "bank_name", "country", "swift_bic", "relationship_tier", "api_connectivity",
-    (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).cast("decimal(28,2)").alias("counterparty_limit_sek")),
+    bank_limit_sek.cast("decimal(28,2)").alias("counterparty_limit_sek")),
     "Relationship bank dimension with counterparty limits in SEK.")
 
 publish("fx_rate_latest", latest_rates.select("currency", F.col("rate_to_sek").cast("decimal(28,6)").alias("rate_to_sek")),
@@ -329,13 +330,13 @@ live_guarantees = guarantees.filter(F.col("expiry_date") >= as_of).join(latest_r
     .groupBy(F.col("issuing_bank_id").alias("bank_id")) \
     .agg(F.sum(F.col("amount") * F.coalesce(F.col("rate_to_sek"), F.lit(0))).alias("guarantees_sek"))
 counterparty = (
-    banks.select("bank_id", "bank_name", "relationship_tier",
-                 (F.col("counterparty_limit_sek_m") * F.lit(1_000_000)).alias("limit_sek"))
+    banks.select("bank_id", "bank_name", "relationship_tier", bank_limit_sek.alias("limit_sek"))
     .join(deposits, "bank_id", "left").join(open_trades, "bank_id", "left").join(live_guarantees, "bank_id", "left")
     .fillna(0, ["deposits_sek", "fx_notional_sek", "guarantees_sek"])
     .withColumn("total_exposure_sek", F.col("deposits_sek") + F.col("fx_notional_sek") + F.col("guarantees_sek"))
-    .withColumn("utilisation", F.col("total_exposure_sek") / nullif(F.col("limit_sek"), F.lit(0)))
-    .withColumn("limit_status", F.when(F.col("utilisation") > 1, "Limit breach")
+    .withColumn("utilisation", F.when(F.col("limit_sek") > 0, F.col("total_exposure_sek") / F.col("limit_sek")))
+    .withColumn("limit_status", F.when(F.col("utilisation").isNull(), "Invalid limit")
+                .when(F.col("utilisation") > 1, "Limit breach")
                 .when(F.col("utilisation") > BANK_UTILISATION_LIMIT, "Above policy utilisation").otherwise("Within limit"))
 )
 publish("counterparty_exposure", counterparty, "Bank exposure (deposits, open FX, guarantees) versus counterparty limit.")

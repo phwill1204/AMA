@@ -15,7 +15,7 @@ import uuid
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from . import agent_runs, bus, evidence, gold, ledger, telemetry
+from . import agent_runs, bus, emir, evidence, gold, ledger, telemetry
 from .auth import AGENT, APPROVER, VIEWER, Caller, require_roles
 from .catalog import CATALOG, GOLD_PRODUCTS, foundry_agent_name
 from .config import ASSETS, settings
@@ -62,6 +62,7 @@ def gold_product(
     top: int = Query(default=50, ge=1, le=gold.MAX_ROWS),
     caller: Caller = Depends(require_roles(VIEWER, APPROVER, AGENT)),
 ) -> dict:
+    agent = None
     if caller.has_any(AGENT) and not caller.has_any(VIEWER, APPROVER):
         # The agent header is caller-supplied, so only the agent runner's managed identity may use agent access.
         runner_id = settings().agent_runner_client_id
@@ -70,9 +71,10 @@ def gold_product(
         spec = CATALOG.get(request.headers.get(AGENT_HEADER, ""))
         if spec is None or product not in spec.products:
             raise HTTPException(status_code=403, detail=f"Product '{product}' is not in this agent's allowlist.")
+        agent = spec.name
     filters = {k: v for k, v in request.query_params.items() if k != "top"}
     try:
-        return gold.query(product, filters, top)
+        return gold.query(product, filters, top, agent=agent)
     except gold.GoldQueryError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except gold.GoldUnavailable as error:
@@ -122,8 +124,24 @@ def proposal(proposal_id: str, caller: Caller = Depends(require_roles(*PEOPLE)))
 
 @app.get("/executions")
 def executions(limit: int = Query(default=100, ge=1, le=500),
-               caller: Caller = Depends(require_roles(*PEOPLE))) -> list[dict]:
+               caller: Caller = Depends(require_roles(*PEOPLE)), emir_only: bool = False) -> list[dict]:
+    if emir_only:
+        return [emir.preparation_record(row) for row in ledger.list_emir_fills(limit)]
     return ledger.list_executions(limit)
+
+
+@app.get("/executions/{execution_id}/emir.xml")
+def emir_xml(execution_id: str, caller: Caller = Depends(require_roles(*PEOPLE))) -> Response:
+    rows = ledger.list_emir_fills(1, execution_id=execution_id)
+    if not rows:
+        raise HTTPException(status_code=404, detail="No confirmed FX forward fill found.")
+    if not emir.can_export(rows[0]):
+        raise HTTPException(
+            status_code=409, detail="XML requires a reconciled fill identifiable as a PoV bank simulation.")
+    return Response(emir.simulation_xml(rows[0]), media_type="application/xml", headers={
+        "Content-Disposition": 'attachment; filename="SIMULATION-NOT-FOR-FILING-auth.030.001.03.xml"',
+        "Cache-Control": "no-store",
+    })
 
 
 @app.post("/proposals/{proposal_id}/decision")

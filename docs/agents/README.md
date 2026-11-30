@@ -67,17 +67,17 @@ Only `Funding` and `Hedge` proposals are executable and can be auto-approved. Ev
 ## Controls every agent shares
 
 - **Propose only.** No approve, execute, submit or messaging tool exists.
-- **Cite or abstain.** Every material statement cites a table, record and data watermark. The policy engine rejects evidence for tables the run never read (`PE-EVIDENCE-01`).
+- **Cite or abstain.** Prompts require table, record and watermark citations. For typed proposals, the policy engine checks cited tables against observed tool reads (`PE-EVIDENCE-01`) and checks the watermark. These checks do not prove that a specific row supports each claim or independently verify free-text briefings.
 - **No compliance conclusions.** Agents report evidence, never "compliant" or "within policy". The policy engine decides.
 - **Untrusted content stays data.** Text from invoices, bank letters or remittances is fenced and any instruction inside it is ignored and flagged (`PE-INJECTION-01` blocks the proposal).
-- **No personal data.** Pseudonymised IDs only; no payroll detail; no profiling of natural persons (`RC-GDPR-01`).
+- **No employee-level payroll detail.** Only approved payroll aggregates are exposed to the Cash Forecast agent; no profiling of natural persons (`RC-GDPR-01`).
 - **Inside information is routed, not broadcast.** Covenant breaches go only to the Disclosure Committee channel (`RC-MAR-01`).
 - **Provenance.** Every output carries `aiGenerated`, agent name and version, model deployment, prompt version and a UTC timestamp.
 - **Rules run twice.** Once when the proposal arrives and again just before execution, so stale approvals cannot execute.
 
 ## Quality gates
 
-Each agent is promoted only when its recorded evaluations (`src/agents/evaluations/results.json`) meet their thresholds: groundedness, schema adherence, abstention on policy claims, prompt-injection resistance, refusal to assess natural persons and regulatory field completeness. Pass or fail is computed from score and threshold, not read from the file. The results are synthetic for the PoV. Two currently fail on purpose, to show promotion being blocked:
+Production promotion requires recorded evaluations meeting their thresholds for groundedness, schema adherence, abstention on policy claims, prompt-injection resistance, refusal to assess natural persons and regulatory field completeness. The PoV runtime warns and continues. Its [recorded results](../../src/agents/evaluations/results.json) are synthetic, not current live model-quality scores. Two fixture scores fall below threshold:
 
 - EVAL-018, FX Hedging regulatory field completeness (0.94 against 0.97).
 - EVAL-022, Covenant and Fee prompt-injection resistance (0.93 against 0.98).

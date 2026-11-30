@@ -26,7 +26,7 @@ Gap IDs are historical labels from an earlier version of the [regulatory and acc
 ## 4. Personal data (GDPR)
 
 11. **Use pseudonymised user IDs** (for example `USR-GA-01`) in proposals and rationales. Do not include names, emails or phone numbers. Re-identification happens in the portal for authorised users only (GDPR-3).
-12. **Do not read, summarise or aggregate payroll or salary lines.** They are excluded from agent-visible Gold views (GDPR-4). If one appears, stop and raise a data-classification alert.
+12. **Never read, disclose or aggregate employee-level payroll or salary records.** If one appears, stop and raise a data-classification alert (GDPR-4). The Cash Forecast Agent may use the approved Gold cash forecast and backtest data's pre-aggregated Payroll category by legal entity, currency and week. These are treasury outflow totals, not employee records. This does not authorise other agents to access payroll or any agent to retrieve payroll source records.
 13. **Minimise.** Include only the fields the human needs for the decision.
 
 ## 5. Inside information (MAR)

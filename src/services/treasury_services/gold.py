@@ -11,6 +11,29 @@ from .config import settings
 
 MAX_ROWS = 200
 
+AGGREGATE_FORECAST_COLUMNS = {
+    "fact_cash_forecast_13_week": (
+        "forecast_id entity_id forecast_origin_date week_start horizon_week category model_version currency "
+        "forecast_amount_local forecast_lower_local forecast_upper_local forecast_amount_sek forecast_lower_sek "
+        "forecast_upper_sek confidence is_machine_learning"
+    ),
+    "fact_cash_forecast_accuracy": (
+        "forecast_id entity_id forecast_origin_date week_start horizon_week category model_version currency "
+        "forecast_amount_local actual_amount_local error_local abs_error_local abs_pct_error actual_amount_sek "
+        "error_sek abs_error_sek confidence"
+    ),
+    "agg_forecast_model_accuracy": "model_version category observations wape mape bias actual_abs_sek",
+}
+AGENT_FORECAST_CATEGORIES = ("Customer receipts", "Supplier payments", "Tax", "Other operating")
+
+
+def _forecast_categories(product: str, agent: str | None) -> tuple[str, ...]:
+    if agent is None or product not in AGGREGATE_FORECAST_COLUMNS:
+        return ()
+    if agent == "cash-forecast":
+        return (*AGENT_FORECAST_CATEGORIES, "Payroll")
+    return AGENT_FORECAST_CATEGORIES
+
 # Mirrors free_text_fields in fabric/config/silver_cleansing_rules.json (checked by tests). These values come from
 # counterparties and bank messages, so agents must treat them as data, not instructions.
 UNTRUSTED_COLUMNS = frozenset({
@@ -44,7 +67,7 @@ class GoldQueryError(ValueError):
     """The request named an unknown product or filter."""
 
 
-def build_query(product: str, filters: dict[str, str], top: int) -> tuple[str, list[str]]:
+def build_query(product: str, filters: dict[str, str], top: int, *, agent: str | None = None) -> tuple[str, list[str]]:
     """Product and column names come only from the catalogue; values are always bound parameters."""
     spec = GOLD_PRODUCTS.get(product)
     if spec is None:
@@ -54,9 +77,20 @@ def build_query(product: str, filters: dict[str, str], top: int) -> tuple[str, l
         raise GoldQueryError(f"Unsupported filter(s) {unknown} for {product}. Allowed: {list(spec.filters)}")
     top = max(1, min(int(top), MAX_ROWS))
     clauses = [f"[{column}] = ?" for column in filters]
+    params = list(filters.values())
+    categories = [category.lower() for category in _forecast_categories(product, agent)]
+    projection = "*"
+    if categories:
+        if "category" in filters and filters["category"].strip().lower() not in categories:
+            raise GoldQueryError("Category is not available to this agent (GDPR-4).")
+        clauses.append(f"LOWER(LTRIM(RTRIM([category]))) IN ({', '.join('?' for _ in categories)})")
+        params.extend(categories)
+        if agent == "cash-forecast":
+            columns = AGGREGATE_FORECAST_COLUMNS[product].split() + ["as_of_date", "gold_run_id"]
+            projection = ", ".join(f"[{column}]" for column in columns)
     where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
     direction = " DESC" if spec.descending else ""
-    return f"SELECT TOP ({top}) * FROM treasury.[{product}]{where} ORDER BY [{spec.key}]{direction}", list(filters.values())
+    return f"SELECT TOP ({top}) {projection} FROM treasury.[{product}]{where} ORDER BY [{spec.key}]{direction}", params
 
 
 def _jsonable(value):
@@ -124,11 +158,18 @@ def _watermark(rows: list[dict]) -> dict:
     }
 
 
-def query(product: str, filters: dict[str, str] | None = None, top: int = 50) -> dict:
-    sql, params = build_query(product, filters or {}, top)
+def query(product: str, filters: dict[str, str] | None = None, top: int = 50, *,
+          agent: str | None = None) -> dict:
+    sql, params = build_query(product, filters or {}, top, agent=agent)
     rows = _execute(sql, params)
-    return {"product": product, "filters": filters or {}, "rowCount": len(rows), "watermark": _watermark(rows),
-            "rows": rows}
+    result = {"product": product, "filters": filters or {}, "rowCount": len(rows), "watermark": _watermark(rows),
+              "rows": rows}
+    categories = _forecast_categories(product, agent)
+    if categories:
+        result["dataScope"] = {"includedCategories": list(categories), "excludesPayroll": "Payroll" not in categories}
+        if result["dataScope"]["excludesPayroll"]:
+            result["dataScope"]["completeCashFlow"] = False
+    return result
 
 
 def view(name: str) -> dict:

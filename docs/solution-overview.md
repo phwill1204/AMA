@@ -1,6 +1,6 @@
 # Solution overview
 
-A short tour of the agents, the data platform and one treasury cycle. For the full design see the [architecture reference](architecture/treasury-agent-azure-architecture.md).
+A short tour of the agents, data platform and treasury cycle. The table describes the [production design](architecture/treasury-agent-azure-architecture.md); the [reviewer guide](reviewer-guide.md) distinguishes it from the synthetic PoV.
 
 ## Architecture planes
 
@@ -23,7 +23,7 @@ A short tour of the agents, the data platform and one treasury cycle. For the fu
 | Intercompany Funding | Loan or sweep proposal | Within policy | Policy engine recalculates amount, tenor, entities, currency and limits |
 | FX Hedging | Hedge proposal (instrument, notional, tenor, rationale) | Under policy thresholds | Policy engine recomputes exposure and coverage; the execution adapter enforces an allowlist and idempotency |
 | Covenant and Fee | Covenant, fee and guarantee alerts with evidence | Alerts | Covenant formulas and contract comparisons are deterministic and versioned |
-| Regulatory Reporting | Validated EMIR drafts and exceptions | Drafts | Schema validation and reconciliation must pass before submission |
+| Regulatory Reporting | EMIR preparation and exceptions | Drafts | The PoV exports eligible, schema-validated simulator fills; it does not file |
 | Treasury Supervisor | Coordinates the treasury cycle and escalates | No execution | The workflow router and the SQL ledger own the durable cycle and state transitions |
 
 ## Data platform
@@ -38,8 +38,8 @@ A short tour of the agents, the data platform and one treasury cycle. For the fu
 ## How a treasury cycle works
 
 1. Bank, ERP and TMS feeds land in Bronze on a regional schedule, then flow through Silver and the reconciliation gate into Gold.
-2. The Treasury Supervisor starts the cycle. Each specialist agent reads the Gold products and the policy knowledge base.
+2. The Treasury Supervisor coordinates the target cycle. In the PoV, portal users can run specialists, which read allowlisted Gold and policy tools through the Control API.
 3. The agents emit typed proposals with evidence references, a data watermark and a rationale.
-4. The policy engine ignores any claim by the agent to be within policy and recalculates the limits itself. It rejects stale data and records everything in the workflow ledger.
-5. Proposals within autonomous limits proceed. Anything above the thresholds goes to a treasurer, who approves the exact version.
-6. The control plane sends the command through the execution gateway to the TMS or bank. The result is reconciled back into the ledger and OneLake.
+4. The policy engine ignores any claim by the agent to be within policy, independently recalculates limits and records the result in the workflow ledger.
+5. Eligible proposals within delegated limits can be auto-approved. Eligible proposals above the thresholds require a Treasurer to approve the exact version; hard policy blocks cannot be overridden.
+6. After a final check, the execution adapter sends the approved instruction through the execution gateway to the PoV bank simulator. Reconciliation records the outcome and its audit evidence. If required Gold data is unavailable, no instruction is sent.

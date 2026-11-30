@@ -66,18 +66,47 @@ flowchart LR
   - `fact_cash_forecast_accuracy` and `agg_forecast_model_accuracy`: recursive 13-week backtest evidence, with
     SEK-normalised WAPE, MAPE and bias for the legacy spreadsheet and Fabric ML.
   - `cash_forecast_model_registry` and `cash_forecast_model_driver`: active model artifact, training cutoff, performance
-    and global feature importance.
+    and global feature importance. The registry also retains rejected candidates, common holdout dates, incumbent
+    WAPE and the promotion reason; rejected candidates do not replace the active artifact or its feature drivers.
+
+### Cash forecast model promotion
+
+The notebook evaluates a candidate and the active model on the same **13 consecutive actual weeks strictly after
+the active model's training cut-off**. Both predict recursively from information before that window; neither receives
+actuals from within it. If 13 unseen weeks are not yet available (including for an older model trained on all history),
+evaluation is deferred and the active model continues scoring. `force_retrain` does not bypass this holdout or the gate.
+
+Promotion requires **strictly lower portfolio WAPE than the incumbent**, calculated as total absolute error in SEK
+divided by total absolute actual flow in SEK, over identical entity/category/week coverage. Equal or worse candidates
+are recorded as `Rejected`; the incumbent is retained and its latest evaluation is recorded. Without an incumbent,
+the initial candidate must beat the legacy spreadsheet baseline; otherwise the notebook fails with no active model.
+Missing/duplicate evidence, inconsistent actuals, invalid FX rates or non-finite scores fail closed, as does an unloadable
+active artifact. The **30-percentage-point uplift over legacy is reported separately as a business target**, not a
+per-promotion hurdle or a claimed customer outcome.
+
+Only the evaluated artifact is activated: there is **no post-test refit on the holdout**. This leaves the training
+cut-off behind the latest actuals, but keeps promotion evidence independent of training. The next evaluation is due
+28 days after the active model's latest evaluation cut-off, not its training cut-off. The Gold registry retains model
+decisions and scores; detailed accuracy tables represent the latest evaluation window. The portal headline uses the
+active model's portfolio WAPE, identifies candidate status, and labels the weekly MAPE chart separately.
+
+The synthetic spreadsheet history contains one-week-ahead forecasts, whereas ML is tested recursively across 13 weeks.
+Its legacy uplift is therefore a PoV comparator, not a horizon-matched proof of Valeron's business target. Production
+also needs frozen, horizon-matched legacy snapshots, model-risk approval, entity-level degradation limits and calibrated
+uncertainty checks; this numerical gate alone does not implement those controls.
 - **Risk:** `fx_hedge_coverage`, measured against the POL-FX-001/002 band, `fx_exposure_detail` (the individual exposures a hedge must cite), `lei_status` (entity and bank LEIs, embedded from the compliance evidence at deployment), `funding_eligibility` and `tp_benchmark` (intercompany funding constraints, embedded from the jurisdiction register and TP evidence), the pre-joined one-read products `funding_candidates` (borrowers, eligible lenders, pool status and arm's-length band) and `fx_hedge_candidates` (under-hedged exposures with the amount needed and LEI check), which cut agent round trips, and `counterparty_exposure`, measured against the bank limit and POL-CP-001.
 - **Controls:** `covenant_headroom`, `bank_fee_exceptions`, `guarantee_expiry` and `emir_submission_status` (T+1).
 
 Policy thresholds are read from `silver_treasury_policy` rather than hard-coded.
+Counterparty utilisation is published only for positive bank limits. Missing, zero and negative limits are
+flagged as `Invalid limit` and cannot provide capacity for an FX trade.
 
 - **Funding guardrails:** `intercompany_facility` (limit, drawn, remaining headroom, facility status), `entity_financials` (equity, share capital, debt, EBITDA, interest, debt/equity) and `ap_payment_verification` (14-day payables verified, exceptions, duplicates, holds, spikes). With `funding_eligibility` (now carrying board authority), `tp_benchmark` and `fx_exposure_detail` they feed the deterministic `GR-*` rules ([ADR 0015](../docs/decisions/0015-deterministic-funding-guardrails.md)). Facility and statutory data are synthetic (`Compliance_Evidence`).
 
 ## Running it
 
 1. `python scripts\upload_raw_landing.py` lands `data/raw_landing/{Europe|MEA|Asia}/{yyyy-MM-dd}/` (the degraded CSVs plus `manifest.json`) in `lh_treasury_bronze` → `Files/landing/{region}/{yyyy-MM-dd}/`. It also lands the Group_Wide `manifest.json` and the amount-check CSVs in `lh_treasury_governance` → `Files/reference/group_wide/`. **Do not** land Group_Wide in Bronze, because it would double-count. After verifying every file, it writes one `Files/landing/_control/upload_complete_<UTC>.json`, which fires the Activator `act_treasury_bronze_landing` ([activator/README.md](activator/README.md)).
-2. `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV then runs automatically from the Activator. Regions are processed sequentially to suit F2. After reconciliation succeeds, `nb_cash_forecast_ml` scores 13 weeks and retrains only when the active model is at least 28 days behind the latest actual (or is missing/unloadable); `nb_gold_products` then publishes the remaining products. To run it by hand, or to catch up after data landed while F2 was paused, use `python scripts\refresh_gold.py [--resume]`: it runs or joins the orchestrator, then verifies the Gold views. `upload_raw_landing.py --refresh` chains both steps. For each end-to-end test, `python scripts\land_daily_batch.py` generates a fresh dated batch (`Files/landing/{region}/{as_of}/`) and runs this whole flow. Bronze picks the latest load-date folder, Silver keeps the latest batch per region, and Gold's `as_of_date` becomes the new date.
+2. `pl_treasury_medallion_orchestrator` in Treasury-Governance-PoV then runs automatically from the Activator. Regions are processed sequentially to suit F2. After reconciliation succeeds, `nb_cash_forecast_ml` scores 13 weeks using the active model and evaluates a candidate when at least 28 days of actuals have advanced since its last evaluation (or no active model exists), subject to the unseen holdout and promotion gate above; `nb_gold_products` then publishes the remaining products. To run it by hand, or to catch up after data landed while F2 was paused, use `python scripts\refresh_gold.py [--resume]`: it runs or joins the orchestrator, then verifies the Gold views. `upload_raw_landing.py --refresh` chains both steps. For each end-to-end test, `python scripts\land_daily_batch.py` generates a fresh dated batch (`Files/landing/{region}/{as_of}/`) and runs this whole flow. Bronze picks the latest load-date folder, Silver keeps the latest batch per region, and Gold's `as_of_date` becomes the new date.
 3. `python scripts\apply_gold_warehouse_views.py` applies `sql/wh_treasury_gold_views.sql` to `wh_treasury_gold` and checks the row counts. Only needed when the view SQL changes (`refresh_gold.py --views`). New Gold rows appear in the existing views without it.
 4. `python scripts\deploy_fabric_semantic_layer.py` deploys the Direct Lake semantic model `sm_treasury_gold` and the report `rpt_treasury_control_tower` (pages: Liquidity, FX and counterparty, Controls, Forecast accuracy).
 5. `python scripts\deploy_fabric_reporting.py --viewer <upn> ...` publishes the report-only workspace that the portal embeds (see below).

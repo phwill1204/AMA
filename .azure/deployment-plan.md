@@ -1,8 +1,405 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — AI capacity hardening deployed and verified 2026-10-20
+> **Status:** Deployed — Treasury Pulse black sidebar release, 2026-11-25
 
 Generated: 2026-09-30
+
+## Submission release record
+
+The 2026-11-25 portal rollout used the shared image tag `d4d4f06-treasury-pulse-black-20261125`
+(ACR run `dt2a`, digest `sha256:39c208089e772606a201639c5270e240c46b18ee7fac99f659c33a70eedb19e0`).
+The 2026-11-30 inventory found all nine Norway East Container Apps running that tag. The rollout included
+Treasury Pulse branding and authenticated, simulation-only EMIR preparation and XML export. The submission
+integrates the rollout's source from `e937aa3` and the forecast promotion changes from `024f51f`, while retaining
+newer briefing and forecast presentation changes. The deployed image was built from scoped overlays, not from
+the submission tree; no new Azure deployment or live transaction was performed for this repository update.
+
+## Treasury Pulse black sidebar release
+
+Recipe: Azure CLI / existing private ACR task, static HTML and CSS only. Match the sidebar
+to the logo, use a red selection accent and anchor the Valeron lockup in the sidebar footer.
+
+All validation checks pass:
+- [x] Core validation: verified the approved target and compared both assets to the live baseline. No ARM template changes.
+- [x] Docker build: built the two-file overlay using the existing private ACR task.
+- [x] Azure Policy and RBAC: verified private registry settings and all nine AcrPull assignments.
+
+### 7. Validation Proof — Treasury Pulse black sidebar
+
+- 25 November 2026: `python -m unittest discover -s tests -p test_services.py` passed all 83
+  tests. Browser preview confirmed the edge-to-edge logo, red selection accent and footer order.
+  APIM `GET` confirmed the live `dt29` baseline; the staged diff was limited to sidebar HTML and CSS.
+- `az acr task show-run` verified the running `dt29` base digest. Private build `dt2a` produced
+  `treasury-services:d4d4f06-treasury-pulse-black-20261125`
+  (`sha256:39c208089e772606a201639c5270e240c46b18ee7fac99f659c33a70eedb19e0`).
+- `az account show`, `az containerapp list`, `az acr show` and `az role assignment list`
+  confirmed the approved subscription, nine ready apps, registry Disabled/Deny and AcrPull.
+
+### Deployment evidence — Treasury Pulse black sidebar
+
+- At 15:05 UTC, all nine Container Apps were Running/Succeeded on
+  `d4d4f06-treasury-pulse-black-20261125` with their latest revisions ready. The portal revision
+  was `ca-treasury-portal--0000067`. Registry policy, AcrPull and the Gold endpoint were unchanged.
+- APIM served the staged HTML and CSS byte for byte; the logo PNG and `app.js` hashes were unchanged.
+
+## Treasury Pulse sidebar release
+
+Recipe: Azure CLI / existing private ACR task, static assets only. Put Treasury Pulse at the top
+of the sidebar and move the Valeron Group Treasury lockup below the environment label.
+
+All validation checks pass:
+- [x] Core validation: approved Azure target and exact live HTML/CSS baseline verified. No ARM template changes.
+- [x] Docker build: private ACR build on the running image digest succeeded.
+- [x] Azure Policy and RBAC: registry Disabled/Deny; existing AcrPull verified for all nine apps.
+
+### 7. Validation Proof — Treasury Pulse sidebar
+
+- 25 November 2026: `python -m unittest discover -s tests -p test_services.py` passed all 83
+  tests. APIM `GET` confirmed that the live HTML and CSS matched the Git baseline, and the
+  staged HTML placed Treasury Pulse above the environment and Valeron below it.
+- `az acr task show-run` confirmed base run `dt28`. Private ACR task run `dt29` built the
+  three-file overlay as `treasury-services:d4d4f06-treasury-pulse-20261125`
+  (`sha256:d8a929e46ff68c797f700074ace518782d06773df487d72f4bbbd24dab2e439a`).
+- `az containerapp env show`, `az acr show` and `az role assignment list` confirmed the
+  existing Norway East environment, private registry policy and all nine AcrPull assignments.
+
+### Deployment evidence — Treasury Pulse sidebar
+
+- At 13:58 UTC, all nine Container Apps were Running/Succeeded on
+  `d4d4f06-treasury-pulse-20261125`, with latest revisions ready. The portal revision was
+  `ca-treasury-portal--0000066`. Registry policy, AcrPull assignments and the policy engine's
+  Gold SQL endpoint were unchanged.
+- APIM served the staged HTML, CSS and PNG byte for byte. The live `app.js` hash remained
+  identical to the ISO 20022 EMIR release.
+
+## ISO 20022 EMIR download release
+
+Recipe: Azure CLI / existing private ACR task, image only. Export schema-validated simulation XML
+for eligible new and historical bank-simulator fills. No ledger rewrite, trade replay or filing.
+
+All validation checks pass:
+- [x] Core validation: approved Azure target; execution and portal checks passed. No ARM changes.
+- [x] Docker build: legacy fill passed official schema and attachment checks inside the release build.
+- [x] Azure Policy and RBAC: registry Disabled/Deny; existing AcrPull verified for all nine apps.
+
+### 7. Validation Proof — ISO 20022 EMIR download
+
+- 25 November 2026: `python -m unittest discover -s tests -p test_execution.py` passed all 45 tests
+  with the official ESMA schema; `node --check` passed on the scoped portal overlay.
+- Private ACR run `dt28` succeeded, including its legacy-fill smoke test, with image
+  `treasury-services:d4d4f06-emir-xml-20261125` and digest
+  `sha256:0d569174456946c68b1010db4690adef21ee1a9bcf1f0c4312b48f19601c1891`.
+- Expected portal SHA-256: `8f4a53ee19211c27b9ab29ebc89c17fd3dcf22b163faa419902ea5c3c831ae6d`.
+
+### Deployment evidence — ISO 20022 EMIR download
+
+- At 08:58 UTC, all nine Container Apps were Running/Succeeded on `d4d4f06-emir-xml-20261125`
+  with their latest revisions ready. The portal served the expected JavaScript through APIM.
+  The Gold setting and private registry firewall were unchanged. No trade was replayed, no
+  ledger record was changed, and no signed-in download from the live ledger was attempted.
+
+## Confirmed-fill EMIR preparation release (2026-11-24)
+
+Recipe: Azure CLI / existing private ACR task, image only. Project internal EMIR T+1 preparation
+records from existing execution ledger rows and display linked audit evidence. No schema migration,
+execution changes, Fabric refresh or repository integration.
+
+All validation checks pass:
+- [x] Core validation: verified the approved target and passed execution, API and portal checks.
+- [x] Docker build: verified private build and portal artifact checksum.
+- [x] Azure Policy and RBAC: verified all nine existing AcrPull identities; no policy, role or template changes.
+
+### 7. Validation Proof — confirmed-fill EMIR preparation
+
+- 22:32–22:34 UTC: `python -m unittest discover -s tests -p test_execution.py` (43 passed),
+  `python -m unittest discover -s tests -p test_services.py` (83 passed), `node --check` and the
+  exact-release portal fixture passed. The fixture covered a confirmed partial fill, linked audit
+  evidence, reconciliation breaks, and loading live cases independently of seeded Gold reports.
+- Private ACR run `dt27` succeeded for `treasury-services:d4d4f06-emir-confirmed-fills-20261124`,
+  digest `sha256:cf6ecfd7d0f1acc70f67c2a7ab95ca447c10cad27677071f2e6d5eda2be5d513`.
+  The served-asset candidate SHA-256 matched the tested overlay:
+  `41c3217096f8cadb6d4dfd64691dfafeadff50e48de6d59f20620fe603528fb8`.
+
+### Deployment evidence — confirmed-fill EMIR preparation
+
+- At 22:41 UTC all nine apps were Running/Succeeded with latest revisions ready on
+  `d4d4f06-emir-confirmed-fills-20261124`. The portal revision `ca-treasury-portal--0000064`
+  served the exact tested JavaScript through APIM. The policy Gold setting and private registry
+  firewall were unchanged. No hedge was replayed and no authenticated live fill was checked.
+
+## EMIR report drill-down release (2026-11-24)
+
+Recipe: Azure CLI / existing private ACR task, image only. Add read-only report details and label validation
+accurately in the portal. Preserve the running funding-order image contents outside the portal script.
+No Fabric refresh, report filing, or changes to the execution pathway.
+
+All validation checks pass:
+- [x] Core validation: verified the approved target and validated the scoped portal change. No ARM change.
+- [x] Docker build: verified private build tag and digest.
+- [x] Azure Policy and RBAC: verified existing image-pull access; no policy, role, or template changes.
+
+### 7. Validation Proof — EMIR report drill-down
+
+- 22:12–22:15 UTC: `node --check` and the EMIR fixture checks passed. The fixture covered report selection,
+  escaped trade values, missing fields, and cases where legacy submission status is not backed by validation.
+- `az account show`, `az containerapp list`, `az containerapp env show` and registry-scope role queries
+  confirmed the approved subscription, nine ready apps, existing AcrPull roles, and the Norway East environment.
+- `az acr task run` succeeded as `dt26`; image `treasury-services:d4d4f06-emir-drilldown-20261124`,
+  digest `sha256:e7cb4f0c5e8a29d83d09ebb3eeb998e64578d2439c48e95b67177e5be54e9b49`.
+  The image layers one portal asset onto the previous image pinned by digest. The asset SHA-256
+  `0d21a49fd850ab5be597705acc0e53bed7ae6fd374c05e247ef1596ef15324d1` matched the verified local output.
+
+### Deployment evidence — EMIR report drill-down
+
+- At 22:21 UTC, all nine apps were Running/Succeeded on the new tag with their latest revision ready
+  (`scripts\deploy_image.ps1 -SkipBuild -Tag d4d4f06-emir-drilldown-20261124`). The portal
+  (`ca-treasury-portal--0000063`) served the verified asset through APIM. The policy Gold endpoint
+  remained unchanged and registry access remained Disabled/Deny.
+
+## Funding party-order release (2026-11-24)
+
+Recipe: Azure CLI / existing private ACR task, image only. Preserve the running Cash Forecast release and the
+policy engine's restored Gold connection. Reject reversed or unevidenced funding parties at submission;
+do not replay blocked or pending proposals.
+
+All validation checks pass:
+- [x] Core validation: verified the approved target and validated the scoped image source and funding tests.
+  ARM build, validation, and what-if do not apply to this image-only update.
+- [x] Docker build: verified the existing private build task's image tag and digest.
+- [x] Azure Policy and RBAC: verified existing image-pull access; no policy, role, or template changes.
+
+### 7. Validation Proof — funding party order
+
+- At 21:24 UTC, `python -m unittest test_services.AgentRunnerTests test_services.ContractTests test_guardrails test_execution -q`
+  with `PYTHONPATH=tests`: 74 passed on the staged image source. Compared the context with the known release
+  archive and recovered live overlays; only the funding runner, instructions, and schema differ from the live release.
+- `az account show`, `az containerapp list`, and `az role assignment list --scope <registry> --include-inherited`:
+  approved subscription enabled; all nine baseline revisions ready with AcrPull and the policy engine Gold endpoint.
+- `az acr task run` succeeded as `dt24` for `treasury-services:d4d4f06-funding-order-20261124-2124`,
+  digest `sha256:ce40ece5b67f4ce7c2d1b421e65c2abf1cf6675e6a3c41b342ec4112ea0a6cd0`. No registry firewall change.
+
+### Deployment evidence — funding party order
+
+- `scripts\deploy_image.ps1 -SkipBuild -Tag d4d4f06-funding-order-20261124-2124`: all nine apps Running/Succeeded,
+  latest revisions ready at 21:34 UTC. The policy engine retained its Gold endpoint; ACR remained Disabled/Deny.
+- The live runner, funding instructions, proposal schema, Gold access code, and portal JavaScript matched the staged
+  hashes. No Fabric refresh, live agent run, or proposal replay was performed.
+
+## Policy engine Gold connection repair (2026-11-24)
+
+Recipe: Azure CLI, single Container App configuration update. Restore only `GOLD_SQL_SERVER` on the policy
+engine using the existing Control API endpoint in the same PoV. `infra\apps.bicep` already declares the
+setting. Preserve the running image, managed identity, and approval settings. No proposal replay or execution.
+
+All validation checks pass:
+- [x] Core validation: confirmed the approved subscription, current revision, configuration drift, and Gold endpoint.
+  ARM build, validation, and what-if do not apply to this targeted environment-variable update.
+- [x] Docker build: not applicable; preserve the current shared image.
+- [x] Azure Policy and RBAC: preserve existing managed identity and role assignments.
+
+### 7. Validation Proof — policy engine Gold connection
+
+- `az account show`, `az containerapp env list`, and `az containerapp list`: confirmed the existing enabled PoV
+  subscription, the ready Norway East environment, all nine apps on one image, and ready policy revision `0000040`.
+  The Control API has one valid Fabric Gold endpoint and the policy engine has none.
+- `az policy assignment list`: no assignments returned at the target group scope. `infra\apps.bicep` already
+  declares `GOLD_SQL_SERVER` and the existing policy-engine managed identity; no role or image change is planned.
+
+### Deployment evidence — policy engine Gold connection
+
+- `az containerapp update --set-env-vars GOLD_SQL_SERVER=<existing Fabric endpoint>` restored only the missing
+  setting. Policy engine revision `ca-treasury-policy-engine--0000041` is Running and Healthy.
+- Read-only probes from that revision under its managed identity successfully read all eight Gold reference
+  views used by funding checks, including `fx_rate_latest`. No proposal was replayed, approved, or executed.
+
+## Cash Forecast aggregate payroll release (2026-11-24)
+
+Recipe: Azure CLI / existing private ACR task, image only. Preserve the running `dt22` baseline, including
+non-payroll FX grounding and the counterparty portal fix. Permit only Cash Forecast to read approved aggregate
+Payroll in its Gold forecast and backtest products; no source payroll, Fabric or infrastructure changes.
+
+All validation checks pass:
+- [x] Core validation: verified the approved subscription and nine current app revisions and tested the staged source.
+  ARM build, validation and what-if do not apply to this image-only update.
+- [x] Docker build: verified the private ACR task succeeded on the reviewed release context.
+- [x] Azure Policy and RBAC: reviewed existing assignments and confirmed all nine identities retain image pull access.
+
+### 7. Validation Proof — Cash Forecast aggregate payroll (2026-11-24 UTC)
+
+- 20:36: `python -m unittest test_services.GoldTests test_services.ControlApiTests test_services.AgentRunnerTests test_services.PolicyTests -q`
+  with `PYTHONPATH=tests`: 53 passed on the staged release. `node --check` passed on the staged portal script,
+  which matched the running release and prior counterparty artifact SHA256.
+- 20:36: `az account show`, `az containerapp list`, `az role assignment list --scope <registry> --include-inherited`:
+  approved subscription and nine ready baseline revisions verified; AcrPull confirmed for all nine identities.
+  Reviewed the existing Bicep registry roles; no role or infrastructure changes.
+- `az acr task run` succeeded as `dt23` for `treasury-services:d4d4f06-cash-payroll-20261124-2036`,
+  digest `sha256:0d42826f3a38111a780d5344762d138b6ae0abb24b4d600e7a92b1b5c4b420e2`. Public access was
+  Disabled/Deny at build submission; no firewall change was made.
+
+### Deployment evidence — Cash Forecast aggregate payroll
+
+- `scripts\deploy_image.ps1 -SkipBuild -Tag d4d4f06-cash-payroll-20261124-2036` rolled out the private build.
+  At 20:45 UTC all nine apps reported Running/Succeeded with their latest revision ready and the same tag.
+  Registry public access and default action remained Disabled/Deny.
+- Running Control API and Agent Runner files matched the staged SQL, access control, and Cash Forecast prompt hashes.
+  The portal returned HTTP 200 and served the unchanged counterparty script.
+- No live Gold query, Fabric refresh, or end-to-end agent run was performed.
+
+## Counterparty limit utilisation release (2026-11-24)
+
+Approved scope: update the existing PoV Gold notebook and portal, then refresh the synthetic medallion and
+affected Power BI reporting. Preserve the running application and notebook changes outside the counterparty fix.
+No new infrastructure, role changes, commit or push. The user confirmed the existing subscription and authorised
+temporary registry opening only if the private task cannot build; restore Disabled/Deny before rollout.
+
+Recipe: Azure CLI / existing Fabric scripts; application and definition updates only.
+
+All validation checks pass:
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if): existing deployment and authenticated access confirmed; ARM template checks are out of scope for this image and Fabric definition update.
+- [x] 2. Docker Build (if containerized): existing private ACR task produced the scoped image.
+- [x] 3. Azure Policy Validation: existing Defender assignments inspected; no infrastructure or role changes.
+
+### 7. Validation Proof — counterparty utilisation (2026-11-24 UTC)
+
+- 13:55: `python -m unittest test_repository_artifacts.FabricArtefactTests test_services.PortalTests test_execution test_daily_batch -q` with `PYTHONPATH=tests`: 55 passed; `node --check` and `git diff --check` passed.
+- 13:56–13:58: `az account show`, `az containerapp list`, `az role assignment list --include-inherited --fill-principal-name false`: approved subscription enabled; nine apps Running/Succeeded on `d4d4f06`, with AcrPull confirmed for all nine. Reviewed the existing Bicep role assignments.
+- 13:58: `az acr task show-run --run-id dt21`: succeeded for `treasury-services:d4d4f06-counterparty-20261124`, digest `sha256:d59659b678da5ea811bca43d6cb239164ff6f2bce464ea1fc9400e52b7d252ce`. Context was `d4d4f06` with only the four counterparty portal hunks; staged JavaScript SHA256 `d7fbc67727d60ee90643ab4b586245297594537a77a9f777562c81b981812890`. `az acr show` confirmed Disabled/Deny throughout; no opening was required.
+- Fabric API confirmed capacity Active, no orchestrator in flight, and exactly one live match for each notebook patch block.
+
+### Deployment evidence — counterparty utilisation
+
+- Updated existing `nb_gold_products` (`67c856af-64e3-4f0a-884c-8c5b80bb31f2`) in place and read it back;
+  verified every cell source and the lakehouse attachment. Only the two counterparty calculation blocks changed.
+- Landed the `2026-11-24` synthetic batch with `scripts\land_daily_batch.py --as-of 2026-11-24 --no-trigger`.
+  The single orchestrator run `095e3a2c-d2e0-457a-9b3c-fb2b304e18b6` completed at 14:38 UTC and published
+  `gold-20261124T143420Z-9fd93c07`. All 27 Warehouse views matched the Gold tables.
+- Rolled out the verified image to all nine existing PoV apps using `az containerapp update --image`.
+  Each reported Running/Succeeded with its latest revision ready. The portal (`ca-treasury-portal--0000059`)
+  and its configuration returned HTTP 200; the served JavaScript SHA256 matched the reviewed artifact.
+- The Warehouse exposes `limit_sek` as a 19-digit integer. All 40 bank utilisation rows matched exposure divided by
+  limit, and the SEK 2.5bn limits are positive in both Gold products. Lion City Treasury Bank's genuine synthetic
+  breach remained visible at 106.01%; no negative utilisation remained.
+- Updated the utilisation measure and the **Banks needing review** card in both existing Power BI reports. Direct Lake
+  framing and the report-only Import refresh completed at 14:41 UTC. Verified both original report bindings, saved card
+  definitions and all 40 bank-level DAX results. Independent visual extraction was unavailable to the Power BI MCP
+  connection; interactive rendering was not verified there.
+
+## Proposal expiry release (2026-11-23)
+
+Approved scope: use the existing Azure CLI/script recipe to build the shared service image and roll all nine
+existing Container Apps to the same unique release tag. The runner assigns expiry 24 hours after submission in UTC,
+independently of the source watermark. Data-age settings remain unchanged; policy details distinguish watermark
+consistency from age enforcement. Existing rejected proposals are not renewed.
+
+The user confirmed subscription `374a14f9-ffda-4eb9-a628-8ae60a2de9d0` and temporary public registry access for the
+build, restoring both public access Disabled and default action Deny. No infrastructure, roles, Fabric definition,
+Gold refresh, agent execution, commit, push or merge is requested. Existing environment `cae-treasury-pov-noe`
+in Norway East is reused; no azd provisioning is needed for an image-only update.
+
+Preflight found all nine apps on a newer image `187a928` (ACR run `dt1t`), rather than the earlier `024f51f`.
+The additional runtime change in that Git release is the Bank-feed status column label. Preserve it in this build
+alongside the current branch's forecast-promotion and headroom changes; do not revert that label during rollout.
+
+All validation checks pass:
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if): authenticated user, confirmed Enabled subscription,
+  nine existing Running/Succeeded apps and existing Succeeded environment. ARM build/validate/what-if are not
+  applicable: no infrastructure templates or parameters are changing.
+- [x] 2. Docker Build (if containerized): Dockerfile and `src` context reviewed, offline tests and syntax checks pass.
+  Local Docker unavailable; approved remote ACR build `dt1u` succeeded before any app update.
+- [x] 3. Azure Policy Validation: existing three Defender assignments inspected; no infrastructure policy changes.
+  All nine workload identities have existing AcrPull at the registry; no new roles or propagation gate required.
+
+### 7. Validation proof - proposal expiry (2026-11-23 UTC)
+
+| Check | Command / evidence | Result |
+|---|---|---|
+| Regression and contracts, 17:22 UTC | `$env:PYTHONPATH = 'tests'; python -m unittest test_services test_execution test_repository_artifacts -q` | Passed: 140 tests; includes server expiry override/omission, independent stale-data block, exact 24-hour expiry rejection, pre-execution and delegated-approval checks |
+| Python and patch, 17:22 UTC | `python -m compileall -q src\services\treasury_services`; `git diff --check` | Passed |
+| Azure targets, 17:21 UTC | `az account show`; `az containerapp list -g rg-treasury-control-pov-swc`; `az containerapp env show -n cae-treasury-pov-noe -g rg-treasury-control-pov-swc` | Confirmed approved subscription, all nine apps Running/Succeeded; existing Norway East environment Succeeded |
+| Roles and policies, 17:22 UTC | `az role assignment list --scope <registry-id> --include-inherited`; `az policy assignment list --disable-scope-strict-match` | All nine AcrPull identities present; existing three Defender assignments; no RBAC changes |
+| Registry baseline, 17:21 UTC | `az acr show -n crtreasurypovicxcj5t6` | Public access Disabled, default action Deny; restore both in outer finally |
+| Retained portal behavior, 17:25 UTC | `$env:PYTHONPATH = 'tests'; python -m unittest test_services.PortalTests test_cash_forecast_promotion -q`; `node --check src\services\treasury_services\portal\app.js`; `git diff --check` | Passed: 15 tests, JavaScript syntax and patch checks; Bank-feed status label preserved |
+| Container build, 17:25 UTC | `az acr build --registry crtreasurypovicxcj5t6 --image treasury-services:e02551f-expiry-20261123-1725 --file services\Dockerfile . --no-logs` (from `src`) | Succeeded: `dt1u`; digest `sha256:e8053f8f730947648f173a446b6c90dfb570c262621b8cc95dacef1018e6d1a2` |
+| Registry restoration, 17:25 UTC | `az acr update -n crtreasurypovicxcj5t6 --public-network-enabled false --default-action Deny`; `az acr show` | Restored and read back Disabled/Deny in outer finally |
+| Static and live roles, 17:26 UTC | Review `infra\apps.bicep`, `infra\modules\app-role-assignments.bicep`; `az role assignment list --assignee-object-id <runner-principal> --all` | Existing ServicePrincipal-scoped AcrPull unchanged; runner retains Foundry User, proposal/result queue Sender, run queue Receiver, Blob Reader and telemetry publisher |
+
+### Deployment proof (2026-11-23 UTC)
+
+- ACR build `dt1u` succeeded for `treasury-services:e02551f-expiry-20261123-1725`; digest
+  `sha256:e8053f8f730947648f173a446b6c90dfb570c262621b8cc95dacef1018e6d1a2`.
+  This unique tag includes the local expiry fix; no new Git commit was requested or created.
+- `scripts\deploy_image.ps1 -Tag e02551f-expiry-20261123-1725 -SkipBuild` completed successfully for all nine apps.
+  Final `az containerapp list` assertions confirmed the expected image, Running/Succeeded and latest-ready revision
+  equal to latest revision on every app. No infrastructure or identity changes were made.
+- Registry public access and firewall default action were restored in outer finally and read back as Disabled/Deny.
+  Live AcrPull assignments remained present for all nine workload identities.
+- Read-only `az containerapp exec` inspected the deployed runner and policy source, confirming prompt version
+  `2026.11-pov.3`, 24-hour validity, submission-clock stamping and separate age-policy explanations.
+  `sha256sum` output in the running container matched local runner, policy and schema bytes exactly.
+- Policy engine and regulatory validator both retain `MAX_DATA_AGE_HOURS=0`, unchanged for static PoV data.
+- Portal, configuration and JavaScript returned HTTP 200; anonymous `/treasury/me` returned 401.
+  Served portal JavaScript matched local source SHA256
+  `a09a08c4da0b6a7b784c5f6ef12c3c0a1ed75797ce8a4074cebab5cfb06a2991`, including the existing Bank-feed status label.
+- No Gold query, data refresh, agent execution or live business-workflow test was performed.
+  Existing rejected records are unchanged. Use **Run a fresh analysis** if a cached briefing is returned, so the
+  runner creates a new proposal with the corrected expiry rather than reusing a previous result.
+
+## Cash forecast promotion and headroom release (2026-11-23)
+
+Approved scope: publish only `nb_cash_forecast_ml`, build the shared service image and roll all nine existing
+Container Apps to the same immutable tag. No infrastructure, APIM SKU, roles, data refresh or model run is requested.
+The user approved temporary registry public access for the build and restoration afterwards, and confirmed the
+existing PoV subscription `374a14f9-ffda-4eb9-a628-8ae60a2de9d0`. Commit on the current branch; do not push or merge.
+
+The notebook gate retains the incumbent unless a candidate improves portfolio WAPE on a common unseen holdout.
+The 30-point legacy uplift remains a reported business target. The portal uses active-model accuracy and labels
+headroom with its configured projection horizon and calculation. Existing full-history models will continue serving
+until 13 unseen actual weeks are available; publishing this notebook does not itself retrain or promote a model.
+
+All validation checks pass:
+- [x] Core validation: verify Azure identity, existing targets and notebook rendering; no ARM deployment/what-if
+  because this release does not provision infrastructure.
+- [x] Build verification: focused offline promotion/artifact tests, Python compilation and JavaScript syntax.
+  Docker is not installed locally; the approved ACR build must succeed before any app rollout.
+- [x] Azure Policy and role verification: inspect existing assignments and the image-pull managed identity;
+  no policy, network topology or role changes.
+- [x] Deployment verification: read back notebook source; confirm all nine apps use the release image and are
+  healthy; fetch the served portal script and verify the title/formula and active-model reporting.
+
+### Validation proof (2026-11-23 UTC)
+
+| Check | Command / evidence | Result |
+|---|---|---|
+| Promotion logic | `python -m unittest discover -s tests -p test_cash_forecast_promotion.py -q` | Passed: 10 tests, including acceptance, rejection, initial activation, unseen holdout, active-artifact failure and portal model selection |
+| Repository artifacts | `python -m unittest discover -s tests -p test_repository_artifacts.py -q` | Passed: 19 tests |
+| Build/syntax | `python -m compileall -q src scripts fabric\notebooks`; `node --check src\services\treasury_services\portal\app.js`; `git diff --check` | Passed; remote container build remains a deployment prerequisite before rollout |
+| Notebook render and target | Render using manifest IDs and `deploy_fabric_medallion.render/to_ipynb`; compile Python, parse notebook JSON; Fabric GET existing notebook | Passed: `nb_cash_forecast_ml` is accessible; no unresolved placeholders |
+| Subscription and target apps | `az account show`; `az containerapp list -g rg-treasury-control-pov-swc` | Enabled confirmed subscription; nine existing apps Running/Succeeded on prior tag `47a90c2`, an ancestor of this release |
+| Policies and RBAC | `az policy assignment list --disable-scope-strict-match`; `az role assignment list --scope <registry-id> --include-inherited` | Existing three Defender assignments; AcrPull present for all nine workload identities; no role or infrastructure changes |
+| Registry baseline | `az acr show -n crtreasurypovicxcj5t6` | Public access Disabled, default action Deny; restore both after the approved build |
+
+### Deployment proof (2026-11-23 UTC)
+
+- Release commit/image tag: `024f51f`; ACR build `dt1s` succeeded, digest
+  `sha256:42e381a69df44953ab1fc857850f56542186520ecc8611298cf53d74a1b150b8`.
+- `scripts\deploy_image.ps1 -Tag 024f51f` built successfully but an Azure CLI connection reset interrupted
+  polling after the second app update. Live inspection confirmed those two apps had succeeded.
+  `scripts\deploy_image.ps1 -Tag 024f51f -SkipBuild` completed the rollout without rebuilding.
+- All nine apps are `Running`/`Succeeded`, share `treasury-services:024f51f`, and have their latest revision ready.
+- Both registry settings were restored and read back: public network access `Disabled`, default action `Deny`.
+- Published only notebook `50fc6705-a58b-4c86-8ff4-be7f168e61df` in Treasury-Gold-PoV, using the existing
+  manifest and deployment rendering helpers. Fabric `getDefinition` readback matched every source cell.
+  A pre-release definition backup is retained outside the repository in the session artifacts.
+- `https://apim-treasury-agent-dev-pov-swc.azure-api.net/portal/` and `/portal/config.json` returned 200.
+  Served `/portal/app.js` matched the local release byte-for-byte, SHA256
+  `0941e6f9ad59fa2c4c01e2d5f687cda92c68cd991fc4121643fef319c9c97041`.
+  Unauthenticated `/treasury/me` still returned 401.
+- Additional portal regression validation:
+  `$env:PYTHONPATH = 'tests'; python -m unittest test_cash_forecast_promotion test_repository_artifacts test_services.PortalTests -q`
+  passed all 34 tests. The existing portal assertion now allows WAPE in the technical performance section,
+  where its calculation is explained.
+- No Gold data refresh, notebook execution, agent run, model retraining or promotion was performed. The gate
+  is published for the next eligible run; no live end-to-end ML execution is claimed.
 
 ## Current architecture baseline clarification (design only, 2026-11-20)
 
@@ -19,16 +416,6 @@ The planned ADR 0010 streaming path still needs sizing and pricing beyond the ba
 
 See the [component comparison](../docs/architecture/README.md#component-alignment-and-deliberate-differences).
 The dated deployment records below remain historical evidence, not an assertion that all target controls are live.
-
-## Submission release record
-
-The 2026-11-25 portal rollout used the shared image tag `d4d4f06-treasury-pulse-black-20261125`
-(ACR run `dt2a`, digest `sha256:39c208089e772606a201639c5270e240c46b18ee7fac99f659c33a70eedb19e0`).
-The 2026-11-30 inventory found all nine Norway East Container Apps running that tag. The rollout included
-Treasury Pulse branding and authenticated, simulation-only EMIR preparation and XML export. The submission
-integrates the rollout's source from `e937aa3` and the forecast promotion changes from `024f51f`, while retaining
-newer briefing and forecast presentation changes. The deployed image was built from scoped overlays, not from
-the submission tree; no new Azure deployment or live transaction was performed for this repository update.
 
 ## 0a. Funding guardrails (2026-11-11)
 
@@ -336,7 +723,7 @@ No Fabric capacity, network, storage, AI, control, integration, governance, moni
 | Subscription ID | `374a14f9-ffda-4eb9-a628-8ae60a2de9d0` |
 | Primary location | Sweden Central |
 | Data | Repository synthetic data only |
-| Availability | Zone-redundant across the three Sweden Central availability zones wherever the service supports it (Section 6.6). A standby DR region is optional (Section 6.7). PoV RTO/RPO is not contractually claimed. |
+| Availability | Sweden Central is the zone-resilient production primary (Section 6.6); Sweden South is the selected production DR target (Section 6.7). No regional failover or production RTO/RPO is claimed for the PoV. |
 
 ### Permissions and policy
 
@@ -543,49 +930,24 @@ Design goal: **losing any one of the three Sweden Central availability zones cau
 
 **Fail-closed rule:** if the policy engine, SQL ledger, execution APIM or approval workflow is unavailable, no proposal can be approved or executed. Agents may keep producing proposals, which queue in Service Bus until the control plane recovers. Zone redundancy removes the most likely cause of such a stop.
 
-### 6.7 Optional: standby DR region (if higher availability is needed at a regional level)
+### 6.7 Production regional DR: Sweden South
 
-Not deployed for the PoV. Use this design if the customer needs to survive the loss of all of Sweden Central.
+Sweden South is the selected recovery target for Sweden Central, not just the location of a paired storage copy. This is a **production reference design, not deployed**. The PoV remains unchanged: its Norway East Container Apps are a capacity workaround, not a standby.
 
-**Region choice**
+The [production recovery design](../docs/architecture/treasury-agent-azure-architecture.md#sweden-south-regional-recovery) uses warm standby for approved data, pilot-light compute and fail-closed execution. The following gates apply before production use:
 
-| Option | Notes |
-|--------|-------|
-| Sweden South (Azure pair) | Keeps data in Sweden. It is a restricted-access region: passive replication (GRS/GZRS, Key Vault, Fabric DR) works by default, but active compute needs a Microsoft access request. Fabric DR replicates here automatically. |
-| North Europe or Norway East | Unrestricted, but residency and legal sign-off are needed. Fabric DR still targets the fixed pair, so Fabric would be rebuilt from replicated data. |
+- Confirm restricted-region access, available SKUs and quota for the production subscription. Verify SQL failover, Service Bus **message** replication, ACR image pulls, and independently readable immutable evidence and reconstruction inputs.
+- Prove private WAN, DNS, ingress, egress, certificates and identity paths without Sweden Central. Standard v2 APIM is not listed in Sweden South; approve and test a supported equivalent that preserves both trust boundaries. Confirm Container Apps, Foundry and Search support before sizing the pilot light.
+- Do not assume Fabric capacity or automatic OneLake recovery in Sweden South. Exercise rebuild from independent source data and definitions in a supported, approved location. Validate the degraded mode as well.
+- Price the complete design and demonstrate the **4 hours RTO / 1 hour RPO** objectives for priority control workflows. Analytics is separately measured, and the [cost forecast](../docs/production/production-cost-forecast.md) is only a partial allowance.
 
-**Pattern: warm standby for data, pilot light for compute, fail-closed for execution.**
+**Failover exercise (once provisioned):**
 
-| Component | Standby design | Recovery |
-|-----------|----------------|----------|
-| Fabric / OneLake | Enable the capacity **Disaster Recovery** setting (asynchronous OneLake replication to the pair). Extra storage and replication cost. | Create a capacity and workspaces in the DR region, then rerun `scripts\deploy_fabric_medallion.py` to recreate items. Copy Lakehouse data, including `_delta_log`, from the replicated OneLake. Recent writes may be lost. No automatic failback. |
-| Azure SQL ledger | Failover group to the DR region (read-only listener for evidence) | Planned or forced failover; RPO typically under 5 seconds for planned failover, about 1 hour worst-case for forced failover |
-| Service Bus Premium | Geo-replication to a DR namespace | Promote the secondary; the namespace alias keeps endpoints stable |
-| Storage audit archive | GZRS / RA-GZRS (immutability retained) | Customer-initiated failover, or read from the secondary |
-| Key Vault | Separate DR vault populated by IaC (avoids depending on Microsoft-initiated paired failover) | Already in place |
-| Container Registry | Upgrade to Premium and geo-replicate | Already in place |
-| Container Apps (including the workflow router) | Pilot light: DR environment created by the same Bicep with `minReplicas: 0` / minimum instances | Scale up and repoint configuration; RTO depends on image pull and warm-up |
-| API Management | Second Standard v2 instance per boundary, deployed from the same APIOps definitions | DNS / Front Door switch |
-| AI Search | Second service; indexes rebuilt from the policy corpus in Storage | Re-index (minutes for the PoV corpus) |
-| Foundry | Second Foundry project in the DR region with the same agent definitions (`foundry/agents/`) and Data Zone deployments | Repoint the agent runtime |
-| Ingress | Azure Front Door Premium (WAF) in front of both Application Gateways, with health probes | Automatic origin failover for the portal and API |
-| Network | Pre-built hub and spoke in the DR region (non-overlapping address space), Firewall deployed on failover or pre-deployed | IaC |
-
-**Failover runbook (summary):**
-
-1. Declare the incident; execution is already failing closed.
-2. Fail over the SQL failover group, the Service Bus alias and storage.
-3. Scale up DR compute.
-4. Recreate the Fabric capacity and items and copy the data.
-5. Run the Governance reconciliation before re-opening approvals.
-6. Switch Front Door.
-7. Re-enable execution only after a treasury officer signs off on reconciliation.
-
-| Tier | Target RTO / RPO | Indicative cost uplift |
-|------|------------------|------------------------|
-| Zone-redundant only (this PoV) | Zone loss: minutes / 0. Region loss: rebuild from IaC plus backups, about 1–2 days | Baseline |
-| Pilot-light DR region | Control plane about 4 h; data RPO under 15 min (SQL, Service Bus); Fabric rebuild about 1 day | +25–40% (replication, standby SQL, Front Door, Fabric DR) |
-| Warm standby (DR compute pre-scaled, Fabric capacity pre-created) | About 1 h / under 15 min | +60–90% |
+1. Declare the incident, stop approvals and release, and verify the former writer cannot send instructions.
+2. Promote SQL and Service Bus, confirm recovery points and access to immutable evidence, and restore private control services from approved configuration and signed images.
+3. Reconcile SQL, queued and dead-lettered messages, and all in-flight instructions against the TMS and banks. Hold ambiguous outcomes for manual resolution; do not replay them automatically.
+4. Verify private routing and access before cutover. Keep analytics unavailable or clearly labelled as stale until rebuilt and reconciled; do not use stale data for approval or release.
+5. Reopen approvals and enable a single release writer only after Treasury sign-off and successful normal policy, freshness and pre-execution checks. Repeat the fencing and reconciliation controls on failback.
 
 ---
 
@@ -720,7 +1082,7 @@ Fabric-dependent tests require an authorised account and an active F2 capacity. 
 - SQL uses serverless compute with auto-pause for the PoV.
 - Azure Firewall, Application Gateway, two APIM Standard v2 services, Service Bus Premium and Purview incur continuing cost while deployed.
 - Zone redundancy adds cost in four places: AI Search goes from 1 to 3 replicas (about 3× Search cost), Container Apps critical apps (including the workflow router) keep at least 3 replicas (no scale-to-zero for those apps), and Application Gateway keeps at least 2 instances. ZRS storage carries a small premium over LRS. Zone redundancy for APIM Standard v2, Service Bus Premium, Key Vault, ACR and Fabric carries no extra SKU charge.
-- The optional DR region (Section 6.7) is not deployed. Its cost applies only if the customer chooses it.
+- Sweden South is the production DR target (Section 6.7), not deployed in the PoV. The complete secondary cost is not included in the primary-region estimate.
 - A budget and cost alert will be created before or with the workload resources.
 - Teardown is not automatic. Any later deletion requires explicit user confirmation.
 
@@ -994,7 +1356,7 @@ Daily batch (2026-10-08, user decision): so that each end-to-end test exercises 
 
 Report-only workspace (2026-10-08): `python scripts\deploy_fabric_reporting.py` created `Treasury-Reporting-PoV` with the Import model `sm_treasury_reporting` and the report `rpt_treasury_control_tower` (`44476e6d-d134-45bb-81c0-6edacd3a794f`). The model refreshes through the cloud connection `conn-treasury-gold-sql-reporting-pov`, which authenticates as the workspace identity; that identity has Viewer on Gold. The refresh completed and every measure returns a value. `sg-treasury-report-viewers-pov` (Anna, Erik) is Viewer on the reporting workspace only and has no Gold role. Both users have E5 with only Power BI Pro enabled.
 
-Zone-redundancy design update (2026-09-30): Sections 6.6 and 6.7 make every component zone-redundant where supported and add an optional standby DR region. **No redeployment is required.** The eight resource groups have no zonal properties. Fabric F2 is already platform zone-redundant in Sweden Central. Every other component is not yet deployed, so the creation-time settings (Container Apps environment, both APIM Standard v2 instances, Application Gateway, Firewall and public IPs) will be set in the workload Bicep before first deployment. Fabric's regional Disaster Recovery capacity setting stays off unless the DR option is chosen.
+Zone-redundancy design update (2026-09-30): Sections 6.6 and 6.7 make every component zone-redundant where supported and add a standby DR region, later selected as Sweden South (Section 6.7). **No redeployment is required.** The eight resource groups have no zonal properties. Fabric F2 is already platform zone-redundant in Sweden Central. Every other component is not yet deployed, so the creation-time settings (Container Apps environment, both APIM Standard v2 instances, Application Gateway, Firewall and public IPs) will be set in the workload Bicep before first deployment. Fabric's regional Disaster Recovery capacity setting stays off unless the DR option is chosen.
 
 Foundation what-if (2026-10-05): `az deployment sub what-if --location swedencentral --template-file infra\foundation.bicep` succeeded, with 62 creates, 0 modifies and 0 deletes across the network, security and observability resource groups:
 

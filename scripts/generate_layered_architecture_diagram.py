@@ -256,6 +256,9 @@ def build_svg(icons):
         img(icons["rti"], 122, 28, 34),
         text(190, 45, "Agentic Treasury Platform Architecture", 30, 700),
         text(190, 70, "Production reference · Sweden Central primary · F16 planning baseline · no Power BI · target state, not the live PoV", 16, 400, color="#605E5C"),
+        rect(1575, 16, 565, 58, PANEL_STROKE, "#FFFFFF", 10, 1.5, "6 4"),
+        text(1591, 39, "Sweden South · regional DR target (not deployed)", 17, 700),
+        text(1591, 61, "Warm data standby · pilot-light compute · fail-closed execution", 15, 400, color="#605E5C"),
         # Main Fabric panel
         rect(20, 88, 1505, 722, PANEL_STROKE, "#FFFFFF", 18, 1.5),
         text(36, 230, "Insight", 19, 600),
@@ -437,7 +440,7 @@ def build_svg(icons):
         text(720, 1155, "Real-time to insight and reconciliation", 14),
         poly([(1000, 1150), (1060, 1150)]),
         text(1070, 1155, "Agent, control and application flows", 14),
-        text(2140, 1176, "Target controls include private Fabric / monitoring access, signed releases and enforced agent evaluations. Optional DR is separately costed.", 13, 400, "end", "#605E5C"),
+        text(2140, 1176, "Target controls include private Fabric / monitoring access, signed releases and enforced agent evaluations. DR access, service support and recovery targets are unverified.", 13, 400, "end", "#605E5C"),
         "</svg>",
     ]
     return "".join(s)

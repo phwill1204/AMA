@@ -29,6 +29,10 @@ no Power BI or reporting semantic model, Azure Firewall Standard and two Standar
 This is a target design, not an inventory of deployed resources. Native charts replacing the PoV's embedded
 Advanced Analytics report still require implementation. F64 is not the selected capacity.
 
+**Regional recovery:** Sweden Central is the zone-resilient production primary; **Sweden South** is the
+[selected DR target](treasury-agent-azure-architecture.md#sweden-south-regional-recovery), not a deployed standby.
+Region access, service support and recovery targets still need to be proven. The PoV in Sweden Central and Norway East does not provide regional failover.
+
 The planned real-time path remains part of ADR 0010, but its Eventhouse / Eventstream capacity and any upstream
 Event Hubs are not yet fully costed in the F16 estimate. Its figures remain provisional. Do not treat the
 [production cost forecast](../production/production-cost-forecast.md) as a complete quote for that path.
@@ -95,7 +99,7 @@ without presenting target-state services as live resources.
 | Governance | Purview planned and priced for production | Purview deliberately not deployed; synthetic classification/evidence |
 | Monitoring and AI safety | Monitor/Log Analytics/App Insights, Defender, Sentinel, Content Safety/Prompt Shields, enforced evaluation gate | Logs, traces and per-run token/cost telemetry; evaluation gate warn-only; production safety layers not all deployed |
 | Notifications | Planned Teams/Outlook deep-links; decisions remain in portal/Control API | Portal experience; notifications not deployed |
-| Recovery and non-production | Separate non-production allowance; regional DR separately scoped and costed | Synthetic demonstration, no production RTO claim |
+| Recovery and non-production | Sweden South DR target; readiness and full cost pending. Separate non-production allowance | No regional standby or production RTO claim |
 | AI Gateway and ontologies | Discussed candidates only; not adopted by this diagram correction | Neither is being introduced |
 
 ## Policy engine sources and agent examples

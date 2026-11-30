@@ -1,6 +1,6 @@
 # 0004. Zone-redundant by default, standby DR region optional
 
-- Status: Superseded by 0012
+- Status: Superseded by 0012 (DR region decision narrowed: Sweden South is the selected production DR target)
 - Date: 2026-09-30
 
 ## Context
@@ -13,7 +13,7 @@ Treasury execution and same-day liquidity must survive a datacentre failure. Swe
 - Put creation-time zone settings in the workload Bicep before first deployment.
 - Use a minimum of three replicas (one per zone) for AI Search and the critical Container Apps.
 - Execution fails closed whenever a control-plane dependency is unavailable.
-- Make a standby DR region an option, not a default. If it is chosen, use warm standby for data and pilot light for compute, with Azure Front Door in front (section 6.7). The region is Sweden South after an access request, or an approved EU region after residency sign-off.
+- This ADR originally left a standby DR region optional. [ADR 0012](0012-production-zone-resilience-and-backups.md) supersedes that: Sweden South is the selected production regional DR target, using warm standby for data and pilot light for compute (section 6.7). It is not deployed, its Microsoft access request and recovery targets are unverified, and Fabric is recovered by rebuild because Sweden South has no Fabric capacity.
 
 ## Consequences
 

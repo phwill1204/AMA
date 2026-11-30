@@ -84,9 +84,9 @@ The production design uses private endpoints, Azure Firewall Standard, two zone-
 
 ### 2.6 Resilience versus regional limitations
 
-Sweden Central meets the residency requirement and supports all the services used. However, its paired region (Sweden South) has restricted access, and Power BI and Fabric have a documented paired-region BCDR limitation there (GAP-09). The architecture accepts this and does **not** claim the 4-hour RTO for analytics until a tested rebuild in an approved EU region proves it. The execution path is designed so that it does not depend on Fabric or Foundry being available.
+Sweden Central is the zone-resilient primary, and its restricted-access pair **Sweden South** is the [selected DR target](treasury-agent-azure-architecture.md#sweden-south-regional-recovery). It keeps the planned ledger and statutory evidence copies in Sweden, but the pair does not guarantee workload recovery. Fabric capacities and Standard v2 APIM are not listed in Sweden South. The design therefore keeps independent analytics rebuild inputs and requires a supported gateway design. It does **not** claim the 4-hour RTO for analytics, and does not release instructions against stale or incomplete data.
 
-**Alternative discounted:** choosing West Europe or North Europe as the primary region for better-known pairing. Rejected because the group is Swedish, Sweden Central is a strategic Microsoft region with availability zones, and the BCDR gap is solvable with a rebuild and reload design. The choice of recovery region remains open decision 4.
+**Alternative discounted:** choosing West Europe or North Europe as the primary for broader paired-region service coverage. Keeping the primary in Sweden Central preserves Swedish placement and zone resilience without relocating the core platform. Any separate recovery location for an unsupported workload needs its own architecture and data-residency approval.
 
 ---
 
@@ -109,7 +109,7 @@ Sweden Central meets the residency requirement and supports all the services use
 
 - Fabric is SaaS. It does not sit inside the solution VNet; network isolation relies on tenant settings, managed private endpoints and private links at tenant or workspace level (open decision 13).
 - Tenant metadata is not fully located in the capacity region (GAP-08).
-- Regional BCDR limitation in Sweden Central (GAP-09), as described above.
+- No published Fabric capacity in Sweden South (GAP-09); preserve independent rebuild inputs as described above.
 - Capacity is shared. A heavy Spark job can contend with Warehouse queries; F16 is a planning choice, not proven production sizing. The planned streaming path also needs separate sizing.
 
 **Alternatives considered and discounted:**
@@ -378,13 +378,13 @@ Instead of relying on a single service to be exactly-once, the design combines s
 | Decision | Trade-off |
 |---|---|
 | Zone-resilient production baseline in [ADR 0012](../decisions/0012-production-zone-resilience-and-backups.md): Business Critical SQL, Standard v2 APIM with two units, three minimum Container Apps replicas, three AI Search replicas and resilient storage | Higher standing cost, but removes avoidable zone-level single points of failure. Detailed pricing is in the [zone-resilience assessment](../production/production-zone-resilience-assessment.md). |
-| Approved EU recovery region with SQL failover group and Service Bus geo-secondary | Data leaves Sweden for another EU region, which requires approval (open decision 4). |
-| Fabric recovered by tested rebuild and reload, not native failover | Accepts the Sweden Central BCDR limitation (GAP-09); RTO for analytics is not claimed until tested. |
+| Sweden South with a warm SQL failover replica and Service Bus message geo-replication, subject to support | Keeps approved copies in Sweden, but requires region access, supported SKUs, a validated private control plane and separately funded standby. |
+| Fabric recovery by rebuild and reload, not native failover | This is the intended mitigation for the paired-region limitation (GAP-09). The rebuild location needs approval and analytics RTO is not claimed until tested. |
 | AI Search rebuilt from the governed source in a second service | Search is never authoritative, so loss is recoverable. |
-| Execution continues without Fabric or Foundry | Already-approved actions can be reconciled; no new action is inferred from stale data. Safety is preferred over availability of new proposals. |
+| Evidence access and reconciliation can recover without Fabric or Foundry | Already-approved actions can be reconciled, not automatically released. Safety takes priority over availability when normal checks cannot pass. |
 | 99.9% measured per user journey | More honest than multiplying service SLAs. TMS, banks and SWIFT are reported separately. |
 
-**Alternative discounted:** active-active multi-region. It would double most costs and introduce conflict resolution for the ledger and limit reservations. The RTO of 4 hours and RPO of 1 hour do not require it.
+**Alternative discounted:** active-active multi-region. It adds standing cost and conflict resolution for the ledger and limit reservations. Pilot light with a single release writer is the selected pattern to validate against the 4 hours RTO and 1 hour RPO objectives.
 
 ---
 
@@ -400,7 +400,7 @@ The PoV proves the design with synthetic data and simulated endpoints. These dif
 | Foundry models | `gpt-6-sol`, `gpt-5.4-mini`, `text-embedding-3-small`; Document Intelligence Layout for extraction | Same evaluated selection; EU Data Zone models and regional extraction | Same model families avoid a separate production evaluation solely because the PoV used a cheaper model (ADR 0006). |
 | AI Search | Not deployed after cost cleanup; policy / Gold tools through the Control API | S1, three replicas for policy/document retrieval | The runner does not require a Search-backed capability host for the synthetic demonstration. |
 | Container Apps | Nine apps, minimum one replica; Norway East environment | Eight production roles (no bank simulator), Sweden Central, zone-redundant with minimum replicas | PoV deployment is not evidence of production capacity or service-level objectives. |
-| SQL | General Purpose serverless | Business Critical, zone redundant; failover group only with optional regional DR | Auto-pause for cost; production needs HA. Regional recovery is separately priced. |
+| SQL | General Purpose serverless | Business Critical, zone redundant; failover group to Sweden South subject to support | Auto-pause for cost; production needs HA. The secondary estimate is provisional. |
 | APIM | 2 × Developer | 2 × Standard v2, two units each, zone redundancy enabled | Two gateways preserve the trust separation; Developer has no zone support. |
 | Firewall | Not deployed; NSGs / route tables | Standard | No real bank egress in the PoV. |
 | Container Registry | Private registry; shared app image | Premium; signed releases and controlled deployment | Signature admission is not implemented in the PoV. |
@@ -433,7 +433,7 @@ Keeping the **two gateways**, **separate identities** and **policy engine** in t
 | R8 Covenants and fees | Deterministic versioned calculations in Gold and the control plane | Agents explain; they do not calculate |
 | R9 Regulatory reporting | Regulatory agent (drafts), validator service, immutable archive | Drafts only from confirmed, reconciled records |
 | R10 Residency | Sweden Central, EU Data Zone models, regional landing-zone pattern | No Global model deployments |
-| R11 99.9%, RTO 4 h, RPO 1 h | Zone-redundant SKUs, SQL failover group, fail-safe execution | Fabric BCDR limitation accepted and must be tested |
+| R11 99.9%, RTO 4 h, RPO 1 h | Zone-redundant primary, Sweden South control-plane recovery, fail-safe execution | Targets unverified; analytics recovery is separately tested |
 | R12 Security and audit | Private Link, managed identity, two gateways, Key Vault, immutable Storage, Sentinel | Higher cost and DNS and deployment complexity |
 
 ---

@@ -20,7 +20,7 @@
 
 ## Platform
 
-- The PoV uses one subscription and runs its Container Apps in Norway East, with core data services in Sweden Central. The [production design](architecture/README.md#component-alignment-and-deliberate-differences) has separate environments and stronger zone resilience. Regional recovery is a design requirement, not a tested PoV capability.
+- The PoV uses one subscription and runs its Container Apps in Norway East, with core data services in Sweden Central; it has no regional failover. The [production design](architecture/README.md#component-alignment-and-deliberate-differences) has separate environments and a zone-resilient Sweden Central primary, and selects Sweden South for regional recovery ([ADR 0012](decisions/0012-production-zone-resilience-and-backups.md)). The standby is not deployed or proven; region access, service support and recovery tests remain open. Countries with data-residency restrictions may need regional landing zones.
 - The Fabric layout uses one workspace per medallion layer. For larger estates, consider a single schema-enabled lakehouse per environment ([ADR 0003](decisions/0003-fabric-workspace-layout.md)).
 - An F2 capacity suits demonstration volumes only. Size the capacity to real data volumes and refresh frequency (the [cost forecast](production/production-cost-forecast.md) assumes F16).
 - The Fabric deployer authenticates with the signed-in user's Azure CLI token. Automated CI/CD should use a service principal or workload identity.

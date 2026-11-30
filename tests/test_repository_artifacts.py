@@ -44,6 +44,7 @@ class ArchitectureViewTests(unittest.TestCase):
         self.assertNotIn("Power BIembedded", production)
         self.assertIn("Native charts", production)
         self.assertIn("Sweden Central primary", production)
+        self.assertIn("Sweden South · regional DR target (not deployed)", production)
         self.assertIn("Fabric F2", pov)
         self.assertIn("Norway East", pov)
         self.assertNotIn("Sweden South", pov)

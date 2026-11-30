@@ -30,7 +30,7 @@ Daily agent activity follows from these: one morning batch (07:00–09:00), one 
 
 ## 2. Monthly forecast by component
 
-Scenarios: **Low** is right-sized after load testing, with reservations. **Expected** is the design as documented. **High** is pay-as-you-go, busier logging and 3 times agent volume.
+Scenarios for the Sweden Central primary: **Low** is right-sized after load testing, with reservations. **Expected** is the primary as designed. **High** is pay-as-you-go, busier logging and 3 times agent volume.
 
 | # | Component | Basis | Low | Expected | High | Source |
 |---|---|---|---:|---:|---:|---|
@@ -48,19 +48,19 @@ Scenarios: **Low** is right-sized after load testing, with reservations. **Expec
 | 12 | Storage, OneLake, Key Vault and egress | ZRS and GZRS audit storage, HSM keys (*assumed*) | 100 | 200 | 400 | Assumed |
 | 13 | AI inference and Document Intelligence | Pay-as-you-go; 0.5 × / 1 × / 3 × the planning case | 115 | 231 | 700 | ADR 0006 |
 | 14 | Microsoft Entra ID P2 (PIM) for 20 users | About $9 per user (*assumed*) | 180 | 180 | 180 | Assumed |
-| | **Production subtotal** | | **7,324** | **10,802** | **16,764** | |
-| | **Total per month (production only)** | | **about 7,300** | **about 10,800** | **about 16,800** | |
-| | **Total per year (production only)** | | **about 88,000** | **about 130,000** | **about 201,000** | |
+| | **Primary-region production subtotal** | | **7,324** | **10,802** | **16,764** | |
+| | **Per month (primary region only)** | | **about 7,300** | **about 10,800** | **about 16,800** | |
+| | **Per year (primary region only)** | | **about 88,000** | **about 130,000** | **about 201,000** | |
 
 ### Non-production environment
 
 The totals above are production only. Non-production environments (development, test and pre-production) are not priced line by line. Their cost depends on how closely they mirror production and how much load testing runs in them. As a planning allowance, non-production could cost **15%, 25% or 35% of the production cost excluding AI inference**, for a low, medium or heavy load profile. On the expected case that is about $1,600, $2,600 or $3,700 a month on top of the production figure. Pausing Fabric out of hours and using smaller SKUs keeps it toward the low end.
 
-### Not included (shown separately so they can be decided)
+### Not included in the primary-region subtotal
 
 | Item | Monthly | Notes |
 |---|---:|---|
-| Regional DR secondary (SQL failover replica $489, Service Bus geo-replica $677, ACR replica $50) | about 1,216 | Needed to meet RTO 4 hours and RPO 1 hour for regional loss; Fabric and AI Search standby are not priced |
+| [Sweden South regional DR](../architecture/treasury-agent-azure-architecture.md#sweden-south-regional-recovery): SQL failover replica $489, Service Bus geo-replica $677, ACR replica $50 | about 1,216 | Partial planning allowance only, not verified Sweden South prices or availability. Excludes secondary compute, private networking and gateways, additional evidence and analytics recovery, and exercises. Does not demonstrate the 4 hours RTO / 1 hour RPO objectives |
 | Planned intraday streaming path (ADR 0010) | Not yet costed | Eventhouse/Eventstream and real-time dashboard CU load require separate sizing; Event Hubs adds a charge if used. The F16 estimate does not demonstrate headroom for this path |
 | Azure support plan | About 1,000 | Professional Direct list price (*assumed*); likely already covered by the customer's enterprise agreement |
 | GitHub Advanced Security | 0–49 per committer | ADR 0014 |
@@ -89,7 +89,7 @@ The totals above are production only. Non-production environments (development, 
 2. Replace the log volume assumption with a measured daily ingestion from the PoV and load test.
 3. Replace the AI volume with the production cost telemetry from the pilot.
 4. Confirm the Purview scope, since it is not deployed in the PoV and is the one new line (about $350 a month).
-5. Decide on regional DR and the support plan.
+5. Confirm Sweden South access and the supported recovery topology, then price and approve the full standby. Confirm the support plan separately.
 6. Validate the peer benchmark against the customer's treasury data.
 7. Fabric is sized at F16 without Power BI. Confirm with load testing, and re-size to F64 or higher if Power BI is later adopted for viewers without Pro licences (about +$4,000 a month reserved).
 8. Complete the planned intraday-path sizing before calling this a complete production estimate. The diagrams retain that target capability but distinguish it from the priced batch/ML/Warehouse baseline.

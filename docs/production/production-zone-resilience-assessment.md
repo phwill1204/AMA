@@ -7,6 +7,9 @@
 
 This assessment compares the deployed proof of value (PoV) with the production architecture. The objective is that every service that supports availability zones is zone resilient, while state and configuration also have an appropriate backup or reconstruction path.
 
+The [Sweden South regional recovery design](../architecture/treasury-agent-azure-architecture.md#sweden-south-regional-recovery)
+is separate from this dated zone assessment. It is selected for production but not deployed or validated.
+
 Costs are indicative Azure retail list prices in USD for 730 hours per month, retrieved on the assessment date. They exclude negotiated discounts, reservations, taxes, data transfer, transactions, storage growth and application request charges.
 
 ## Executive findings
@@ -27,7 +30,7 @@ The material gaps are:
 | Component | Live configuration | Zone-resilient now? | Production action | Indicative monthly difference |
 |---|---|---:|---|---:|
 | Microsoft Fabric | F2, Sweden Central | Yes, platform managed | No zone change. Enable the Fabric capacity DR setting if the paired region supports the workload, and retain the scripted rebuild path | **$0** for zone resilience |
-| Fabric Gold Lakehouse/Warehouse | OneLake-backed | Yes, platform managed | Keep atomic Gold publication and the previous successful run; enable OneLake DR replication and test recovery | Zone resilience included; DR storage and operations are usage based |
+| Fabric Gold Lakehouse/Warehouse | OneLake-backed | Yes, platform managed | Keep atomic Gold publication and the previous successful run. Retain independent reconstruction inputs and test a rebuild; do not assume OneLake replication in Sweden South | Zone resilience included; recovery storage and operations are usage based |
 | Foundry account and model endpoints | S0, Sweden Central | Platform managed; no customer zone switch | Deploy alternate regional endpoints for regional DR, not zone resilience. Keep agents stateless | **$0** zone surcharge; secondary inference is usage based |
 | AI Search | Customer-managed resource not visible in the live inventory | Not verified | Production S1 with three replicas for read/write availability and best-effort zone distribution | **$735.84 total**, **+$490.56** versus one S1 replica |
 | Foundry Cosmos DB state | Customer-managed resource not visible in the live inventory | Not verified | Standard agent mode must use an explicitly managed, zone-redundant Cosmos DB account with continuous backup | Zone redundancy has no separate RU surcharge; backup and regional replication depend on configured throughput and storage |
@@ -145,7 +148,7 @@ These controls protect against database corruption, accidental changes and the l
    - weekly backups for 12 weeks;
    - monthly backups for 12 months;
    - yearly backups for 7 years.
-4. Add an active geo-secondary/failover group if the RPO 1 hour and RTO 4 hours targets apply to a regional outage. Backups alone don't meet a low RTO.
+4. Verify support for a Sweden South geo-secondary/failover group and exercise regional recovery against the 1 hour RPO and 4 hours RTO objectives. Backups alone don't meet a low RTO.
 5. Perform quarterly restore tests into an isolated subscription and retain the results as audit evidence.
 6. Continue writing approval, execution and regulatory evidence to immutable GZRS Blob Storage. SQL backup isn't the statutory evidence archive.
 

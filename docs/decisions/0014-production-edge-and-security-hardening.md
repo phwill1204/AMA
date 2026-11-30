@@ -21,7 +21,7 @@ A security review of the proof of value (PoV) found these gaps. The production a
 - TLS 1.2 or later, with end-to-end TLS to the origin. Entra ID authenticates the user and Conditional Access applies at sign-in.
 - **Private frontend by default**: users reach the gateway over the corporate WAN (ExpressRoute or VPN), as already designed. Add a public frontend only if remote access without a VPN is required. If so, add DDoS IP Protection on that IP and tighten the WAF custom rules.
 - The production APIM tier is Standard v2 with an inbound private endpoint and public access disabled. Only the gateway can reach it. APIM keeps its rate limits and JWT validation.
-- **Why not Front Door.** Users are in Sweden, so a global edge adds little, and its private-origin story is more involved. Front Door Premium is added only when a second region or global users appear, in front of regional gateways (ADR 0012 optional DR).
+- **Why not Front Door.** Users reach the portal over the corporate WAN, so a global public edge adds little. Sweden South recovery must preserve private ingress and the separate execution boundary ([ADR 0012](0012-production-zone-resilience-and-backups.md)). Front Door Premium remains an option only if a public or global ingress requirement is separately approved.
 
 ### 2. Private access to Fabric and monitoring
 

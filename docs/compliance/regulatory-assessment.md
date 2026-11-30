@@ -37,7 +37,7 @@ Each cell says in plain words how the rule touches the agent. **Applies**: the g
 
 ### 2.2 How the production solution meets each requirement
 
-The controls below are the production design in [the architecture](../treasury-agent-azure-architecture.md) and [ADR 0005](../decisions/0005-regulatory-controls-by-design.md). The proof of value (PoV) demonstrates some of them with synthetic data. [Known limitations](../known-limitations.md) lists what it does not yet do.
+The controls below are the production design in [the architecture](../architecture/treasury-agent-azure-architecture.md) and [ADR 0005](../decisions/0005-regulatory-controls-by-design.md). The proof of value (PoV) demonstrates some of them with synthetic data. [Known limitations](../known-limitations.md) lists what it does not yet do.
 
 | Requirement | What it means for the agents | How production meets it |
 |---|---|---|

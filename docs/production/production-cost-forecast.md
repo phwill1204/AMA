@@ -1,6 +1,6 @@
 # Production cost forecast (draft)
 
-This is the first consolidated monthly cost forecast for the production design. It brings together the figures that were previously scattered across [ADR 0006](decisions/0006-per-agent-model-selection.md), [ADR 0012](decisions/0012-production-zone-resilience-and-backups.md), [ADR 0014](decisions/0014-production-edge-and-security-hardening.md) and the [zone-resilience assessment](production-zone-resilience-assessment.md), and adds the components that had no estimate.
+This is the first consolidated monthly cost forecast for the production design. It brings together the figures that were previously scattered across [ADR 0006](../decisions/0006-per-agent-model-selection.md), [ADR 0012](../decisions/0012-production-zone-resilience-and-backups.md), [ADR 0014](../decisions/0014-production-edge-and-security-hardening.md) and the [zone-resilience assessment](production-zone-resilience-assessment.md), and adds the components that had no estimate.
 
 **Status: draft planning estimate, not a quote.** Prices are Azure public retail list prices in USD for Sweden Central, retrieved on 16 November 2026. They exclude enterprise agreements, reservations negotiated with Microsoft, VAT and currency effects. Lines marked *assumed* are engineering assumptions and must be replaced with measurements from load testing and the pilot.
 
@@ -13,7 +13,7 @@ This is the first consolidated monthly cost forecast for the production design. 
 | Revenue | About SEK 90 billion (about USD 8–9 billion) | Case study |
 | OTC FX trades | About 800 a month (about 9,600 a year) | Planning case in ADR 0006 |
 | Intercompany loan and sweep proposals | About 150 a month | ADR 0006 |
-| Cost-observability telemetry | Replaces these assumptions once pilot data exists | [Agent request cost runbook](runbooks/agent-request-cost-observability.md) |
+| Cost-observability telemetry | Replaces these assumptions once pilot data exists | [Agent request cost runbook](../runbooks/agent-request-cost-observability.md) |
 
 ### Peer benchmark for a group of this size
 

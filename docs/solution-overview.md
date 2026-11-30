@@ -1,6 +1,6 @@
 # Solution overview
 
-A short tour of the agents, the data platform and one treasury cycle. For the full design see [treasury-agent-azure-architecture.md](treasury-agent-azure-architecture.md).
+A short tour of the agents, the data platform and one treasury cycle. For the full design see the [architecture reference](architecture/treasury-agent-azure-architecture.md).
 
 ## Architecture planes
 

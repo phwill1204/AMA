@@ -9,4 +9,4 @@ Planned components (target resource group `rg-treasury-control-pov-swc`):
 - **Treasury cycle orchestration** (`workflow_router` on Container Apps): stateless, keyless queue routing of approvals, validation results and reconciliation re-checks; durable state lives in the SQL ledger.
 - **Command queue** (Service Bus): execution commands sent only after policy and approval pass.
 
-See [architecture §2 and §6](../../docs/treasury-agent-azure-architecture.md).
+See [architecture §2 and §6](../../docs/architecture/treasury-agent-azure-architecture.md).

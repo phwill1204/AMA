@@ -4,14 +4,14 @@
 
 This is a production-grade reference architecture for a Swedish industrial group operating 60 entities, 40 banks and 25 currencies across Europe, MEA and Asia. Sweden Central is the primary processing and consolidation region. Regional landing zones are created only where a signed country assessment prevents raw data from being processed centrally.
 
-![Agentic treasury platform architecture: data sources feed Fabric ingestion, OneLake and insight; Foundry agents send typed proposals to deterministic control services, which execute through TMS and banks](architecture/treasury-agent-platform-layered.svg)
+![Agentic treasury platform architecture: data sources feed Fabric ingestion, OneLake and insight; Foundry agents send typed proposals to deterministic control services, which execute through TMS and banks](treasury-agent-platform-layered.svg)
 
 The diagram reads bottom-up. Solid green flows are the authoritative batch path. Dashed green flows are the provisional real-time path (Fabric RTI). Blue flows are agent, control and application traffic. The source is `scripts/generate_layered_architecture_diagram.py`.
 The most important design decision is the authority boundary:
 
 > **Agents analyse evidence and propose actions. Deterministic services validate policy, persist state, obtain approval, execute through the TMS/bank boundary, and reconcile.**
 
-For a plain-language visual showing the policy engine's files, trusted data sources and a worked example for every agent, see [policy-engine-sources-and-agent-examples.svg](architecture/policy-engine-sources-and-agent-examples.svg). An [editable Excalidraw source](architecture/policy-engine-sources-and-agent-examples.excalidraw) is provided alongside it.
+For a plain-language visual showing the policy engine's files, trusted data sources and a worked example for every agent, see [policy-engine-sources-and-agent-examples.svg](policy-engine-sources-and-agent-examples.svg). An [editable Excalidraw source](policy-engine-sources-and-agent-examples.excalidraw) is provided alongside it.
 
 The trade-offs behind these choices, and the Azure alternatives that were discounted, are in [architecture-trade-offs.md](architecture-trade-offs.md).
 
@@ -53,7 +53,7 @@ flowchart LR
     R -.->|"batch reconciles provisional intraday"| EH
 ```
 
-The solid path is the **batch medallion**, which is authoritative for statement-based products. The dotted path is the **real-time hot path** (Fabric Real-Time Intelligence). It gives intraday balances, FX rates and quote freshness within seconds, but its figures are provisional. See section 4.4 and [ADR 0010](decisions/0010-real-time-intelligence-hot-path.md).
+The solid path is the **batch medallion**, which is authoritative for statement-based products. The dotted path is the **real-time hot path** (Fabric Real-Time Intelligence). It gives intraday balances, FX rates and quote freshness within seconds, but its figures are provisional. See section 4.4 and [ADR 0010](../decisions/0010-real-time-intelligence-hot-path.md).
 
 ## 2. Architecture planes
 
@@ -88,7 +88,7 @@ Production and nonproduction use separate subscriptions, data stores, identities
 - **Connectivity hub:** Azure Firewall Standard, private DNS resolver, ExpressRoute/VPN connectivity and deterministic egress IPs.
 - **Treasury spoke:** dedicated subnets for Application Gateway, API Management, Container Apps, private endpoints and the Foundry Agent Service runtime (`snet-foundry-agents`, delegated to `Microsoft.App/environments`).
 - **No public data-plane endpoints:** SQL, Storage, Service Bus, Search, Key Vault, Cosmos DB, Container Registry (Premium), Foundry and Purview use Private Link where supported. Log Analytics and Application Insights ingestion and queries go through an Azure Monitor Private Link Scope. The Fabric workspace uses inbound private link with public internet access blocked.
-- **Corporate access:** the Treasurer portal is available through the corporate WAN and **Application Gateway WAF_v2** (Prevention mode, zones 1–3, DRS and Bot Manager rules, rate limiting and geo/IP allow-list), authenticated by Entra ID with phishing-resistant MFA and Conditional Access. APIM is Standard v2 with a private inbound endpoint, reachable only from the gateway. Front Door Premium is added only for multi-region or global access ([ADR 0014](decisions/0014-production-edge-and-security-hardening.md)).
+- **Corporate access:** the Treasurer portal is available through the corporate WAN and **Application Gateway WAF_v2** (Prevention mode, zones 1–3, DRS and Bot Manager rules, rate limiting and geo/IP allow-list), authenticated by Entra ID with phishing-resistant MFA and Conditional Access. APIM is Standard v2 with a private inbound endpoint, reachable only from the gateway. Front Door Premium is added only for multi-region or global access ([ADR 0014](../decisions/0014-production-edge-and-security-hardening.md)).
 - **Fabric and monitoring:** Fabric workspace-level private link applies to the data workspaces. The production baseline has no Power BI reporting workspace. If Power BI is reintroduced, revisit its semantic-model/private-link constraints and licensing before adoption (ADR 0014). Azure Monitor Private Link Scope uses query mode `PrivateOnly`, so operators need VPN, Bastion or Global Secure Access.
 
 ### 3.1 Treasurer portal
@@ -97,12 +97,12 @@ The Treasurer portal is a custom web front end built from the eight Valeron wire
 
 - **Presentation only.** The portal stores no record of any decision. It reads Gold and workflow status through the **Control API**, and sends approve and reject commands to it. The portal reaches the Control API through the internal APIM gateway, using the signed-in user's Entra token.
 - **Control API owns approvals.** The Control API applies the approval matrix and segregation of duties. It binds each approval to the exact request version, quote, amount, expiry, data watermark and policy version. It writes the SQL ledger and immutable evidence, and only then publishes to Service Bus.
-- **Asynchronous agent runs.** "Ask for analysis" returns a run id at once (HTTP 202). The runner reports progress and the result over Service Bus, the Control API stores them in `treasury.agent_runs`, and the portal polls for status. Completed briefings are cached by agent, question and entities, and stay valid while the Gold data date is unchanged and within a TTL. A "Run a fresh analysis" action bypasses the cache ([ADR 0013](decisions/0013-async-agent-runs-and-briefing-cache.md)).
-- **Analytics.** The production target uses native portal charts through the Control API over Gold SQL views. Power BI and its reporting semantic model are excluded from the [F16 cost baseline](production-cost-forecast.md). The existing PoV Advanced Analytics page still embeds Power BI; replacing that report is implementation work, not a deployed change. Reintroducing Power BI requires a licensing/capacity decision (F64 or higher for viewers without Pro licences). Approval actions remain in the Control API.
+- **Asynchronous agent runs.** "Ask for analysis" returns a run id at once (HTTP 202). The runner reports progress and the result over Service Bus, the Control API stores them in `treasury.agent_runs`, and the portal polls for status. Completed briefings are cached by agent, question and entities, and stay valid while the Gold data date is unchanged and within a TTL. A "Run a fresh analysis" action bypasses the cache ([ADR 0013](../decisions/0013-async-agent-runs-and-briefing-cache.md)).
+- **Analytics.** The production target uses native portal charts through the Control API over Gold SQL views. Power BI and its reporting semantic model are excluded from the [F16 cost baseline](../production/production-cost-forecast.md). The existing PoV Advanced Analytics page still embeds Power BI; replacing that report is implementation work, not a deployed change. Reintroducing Power BI requires a licensing/capacity decision (F64 or higher for viewers without Pro licences). Approval actions remain in the Control API.
 - **Notifications.** Teams and Outlook cards only deep-link to the portal. They are never the record of an approval.
 - **AI Act Art. 50.** Content generated by an agent is labelled in every view.
 
-Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview with no SLA, and it has no documented private networking. Because all logic sits behind the Control API, a Fabric App can be added later without changing the control plane. The alternatives and the triggers for revisiting this choice are in [ADR 0007](decisions/0007-treasurer-portal-front-end.md).
+Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview with no SLA, and it has no documented private networking. Because all logic sits behind the Control API, a Fabric App can be added later without changing the control plane. The alternatives and the triggers for revisiting this choice are in [ADR 0007](../decisions/0007-treasurer-portal-front-end.md).
 
 > This document describes the production architecture. The PoV differs in a few places:
 > - The Firewall and Application Gateway are not deployed, because the PoV subscription blocks public IPs.
@@ -110,7 +110,7 @@ Rayfin / Microsoft Fabric Apps was considered and **deferred**. It is in preview
 > - The Container Apps environment runs temporarily in Norway East, because Sweden Central had no capacity for new environments. In production it runs in **Sweden Central**, like every other component.
 > - Fabric Real-Time Intelligence (section 4.4) is **not deployed** in the PoV. The PoV refreshes the batch medallion once per simulated day, and agents fail closed on stale Gold (`PX-GOLD-01`).
 >
-> Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../.azure/deployment-plan.md).
+> Each deviation, its substitute and the remaining gap are listed in section 6.5.1 of [`.azure/deployment-plan.md`](../../.azure/deployment-plan.md).
 
 ## 4. Data platform
 
@@ -260,11 +260,11 @@ Measure at weeks 1, 4, 8 and 13, by entity and cash-flow category. Use rolling b
 | Regulatory Reporting | Confirmed trades, bank EMIR reports, LEIs, confirmations, reconciliations and disputes | Bank-report reconciliation, self-report drafts under the **entity** LEI, and exceptions | L4 drafts | Scope recalculated (RC-EMIR-01); entity LEI enforced (RC-EMIR-02); validator, human approval and reconciliation before the submission service sends anything |
 | Treasury Supervisor | Cycle calendar, agent/workflow status and regulatory clocks | Coordinates work and escalates exceptions and deadlines (EMIR, NIS2) | No direct execution | The workflow router and Azure SQL own the durable cycle and state transitions |
 
-Model choice per agent is in [ADR 0006](decisions/0006-per-agent-model-selection.md). The PoV runs the production models, all as EU Data Zone Standard deployments in Sweden Central: `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and Azure Document Intelligence Layout plus `gpt-5.4-mini` for Covenant and Fee. `text-embedding-3-small` serves retrieval. An agent is promoted from shadow to live only after it passes its evaluation gates.
+Model choice per agent is in [ADR 0006](../decisions/0006-per-agent-model-selection.md). The PoV runs the production models, all as EU Data Zone Standard deployments in Sweden Central: `gpt-6-sol` for FX Hedging and Intercompany Funding; `gpt-5.4-mini` for Cash Forecast, Regulatory Reporting and the Supervisor; and Azure Document Intelligence Layout plus `gpt-5.4-mini` for Covenant and Fee. `text-embedding-3-small` serves retrieval. An agent is promoted from shadow to live only after it passes its evaluation gates.
 
-Agents run on **Foundry Agent Service, Standard setup with network injection** ([ADR 0008](decisions/0008-foundry-agent-network-injection.md)). The Foundry account in Sweden Central injects the agent runtime into `snet-foundry-agents` in the treasury spoke, so tool calls reach AI Search, APIM and other private endpoints without leaving the VNet. Foundry may persist the transient response chain used during one invocation in a zone-redundant Cosmos DB account, but the application starts a new chain for every run and never treats it as durable business state. Files use a ZRS storage account, and vectors use the AI Search service. All three are owned by the treasury subscription, are Entra-only and private, and are bound to the project through a capability host. The project identity holds least-privilege roles only (container-scoped Blob Data Owner, and Cosmos DB data access limited to the `enterprise_memory` database).
+Agents run on **Foundry Agent Service, Standard setup with network injection** ([ADR 0008](../decisions/0008-foundry-agent-network-injection.md)). The Foundry account in Sweden Central injects the agent runtime into `snet-foundry-agents` in the treasury spoke, so tool calls reach AI Search, APIM and other private endpoints without leaving the VNet. Foundry may persist the transient response chain used during one invocation in a zone-redundant Cosmos DB account, but the application starts a new chain for every run and never treats it as durable business state. Files use a ZRS storage account, and vectors use the AI Search service. All three are owned by the treasury subscription, are Entra-only and private, and are bound to the project through a capability host. The project identity holds least-privilege roles only (container-scoped Blob Data Owner, and Cosmos DB data access limited to the `enterprise_memory` database).
 
-Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../src/agents/shared/regulatory-guardrails.md):
+Agent instructions are in [`src/agents`](../../src/agents/README.md). Every agent first loads the [shared regulatory guardrails](../../src/agents/shared/regulatory-guardrails.md):
 
 - propose, never execute;
 - never assert compliance;
@@ -275,7 +275,7 @@ Agent instructions are in [`src/agents`](../src/agents/README.md). Every agent f
 - keep inside information restricted;
 - label output as AI-generated.
 
-Each agent emits a typed proposal validated against [`proposal.schema.json`](../src/agents/schemas/proposal.schema.json):
+Each agent emits a typed proposal validated against [`proposal.schema.json`](../../src/agents/schemas/proposal.schema.json):
 
 ```json
 {
@@ -306,7 +306,7 @@ Each agent emits a typed proposal validated against [`proposal.schema.json`](../
 }
 ```
 
-The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true`. It recalculates policy independently and rejects stale `dataAsOf` watermarks. It treats `regulatoryContext` as claims to verify against the [regulatory checks](../src/control-plane/policy/regulatory-checks.json); a disagreement is logged as an agent-quality signal. Agent confidence is displayed as context but is never an execution or approval gate. An agent version is promoted only after it passes its evaluation gate (RC-AI-01).
+The deterministic control service ignores any agent-supplied statement such as `withinPolicy=true`. It recalculates policy independently and rejects stale `dataAsOf` watermarks. It treats `regulatoryContext` as claims to verify against the [regulatory checks](../../src/control-plane/policy/regulatory-checks.json); a disagreement is logged as an agent-quality signal. Agent confidence is displayed as context but is never an execution or approval gate. An agent version is promoted only after it passes its evaluation gate (RC-AI-01).
 
 Agents are stateless per invocation. Foundry thread state and uploaded evidence are not used for durable business context. Azure SQL, OneLake and the immutable archive are the only durable context stores.
 
@@ -326,7 +326,7 @@ sensitive-data store.
 The cost is an operational estimate rather than an invoice: the versioned price card uses public Azure retail
 prices and excludes discounts, taxes, Search, embeddings, Document Intelligence and platform hosting. Unknown model
 prices fail visibly as `pricingStatus: unavailable`; they are never treated as zero. Queries and limitations are in
-the [agent request cost observability runbook](runbooks/agent-request-cost-observability.md).
+the [agent request cost observability runbook](../runbooks/agent-request-cost-observability.md).
 
 ### 6.2 Production policy governance
 
@@ -438,7 +438,7 @@ The PoV implements steps 6–8 with these components. The flow and controls are 
 
 ## 9. Regulatory and accounting reporting
 
-The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The applicability of each regulation to each agent is in the [regulatory and accounting assessment](compliance/regulatory-assessment.md). How the design responds is recorded in [ADR 0005](decisions/0005-regulatory-controls-by-design.md) and enforced by the [regulatory checks](../src/control-plane/policy/regulatory-checks.json). The [compliance evidence package](../data/synthetic_treasury/Compliance_Evidence/README.md) provides the synthetic data to demonstrate each control.
+The Regulatory Reporting Agent drafts reports only from confirmed, reconciled records. The applicability of each regulation to each agent is in the [regulatory and accounting assessment](../compliance/regulatory-assessment.md). How the design responds is recorded in [ADR 0005](../decisions/0005-regulatory-controls-by-design.md) and enforced by the [regulatory checks](../../src/control-plane/policy/regulatory-checks.json). The [compliance evidence package](../../data/synthetic_treasury/Compliance_Evidence/README.md) provides the synthetic data to demonstrate each control.
 
 - **EMIR:** full REFIT field set, UTI/UPI, lifecycle events, valuations, collateral, reporting responsibility, validation, rejection and correction workflow.
   - If the group is NFC−, its EU banks report OTC trades under Article 9(1a). The agent's main role is therefore reconciling bank reports and evidencing confirmation, portfolio reconciliation, disputes and LEI renewals.
@@ -490,7 +490,7 @@ Regulatory output follows `Draft → Validated → Approved where required → S
 - Record prompt template, model, grounding references, tool calls and output hash without logging unnecessary sensitive content.
 - **Transparency (AI Act Art. 50).** Every proposal carries `provenance.aiGenerated = true`, the agent and model versions, the evaluation ID and grounding references. The portal, reports and EMIR drafts label agent-generated content.
 - **Prohibited use.** No agent may score, rank or decide on natural persons. An output classifier and the tool allowlist enforce this (RC-AI-02).
-- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01). It is implemented in `evaluation_gate.py`: production runs in `enforce` mode and the agent runner refuses to run an agent below its thresholds, while the PoV runs in `warn` mode. A CI workflow runs the gate on every change to prompts, tools or schemas and monthly. The passing evaluation set ID is stamped on each proposal's `provenance.evaluationId`. Details are in [ADR 0006](decisions/0006-per-agent-model-selection.md).
+- **Evaluation gate.** An agent, prompt or model version is promoted only with a passing evaluation on record, including before forced model retirements (RC-AI-01). It is implemented in `evaluation_gate.py`: production runs in `enforce` mode and the agent runner refuses to run an agent below its thresholds, while the PoV runs in `warn` mode. A CI workflow runs the gate on every change to prompts, tools or schemas and monthly. The passing evaluation set ID is stamped on each proposal's `provenance.evaluationId`. Details are in [ADR 0006](../decisions/0006-per-agent-model-selection.md).
 - **Abuse monitoring.** Apply for modified abuse monitoring on Foundry deployments so that prompts are not retained for human review (GDPR-5).
 
 ## 11. Geographic topology
@@ -515,7 +515,7 @@ China may require a separate Azure China/21Vianet architecture and identity boun
 
 Target: **99.9% service availability, RTO 4 hours, RPO 1 hour**.
 
-The production design is **zone-resilient for every component that supports availability zones** ([ADR 0012](decisions/0012-production-zone-resilience-and-backups.md)). Losing one availability zone must not lose acknowledged financial state or require a manual platform failover. Regional loss and backup recovery remain separate concerns. The live gaps, monthly cost estimates and backup controls are in [production-zone-resilience-assessment.md](production-zone-resilience-assessment.md). The consolidated production cost forecast is in [production-cost-forecast.md](production-cost-forecast.md).
+The production design is **zone-resilient for every component that supports availability zones** ([ADR 0012](../decisions/0012-production-zone-resilience-and-backups.md)). Losing one availability zone must not lose acknowledged financial state or require a manual platform failover. Regional loss and backup recovery remain separate concerns. The live gaps, monthly cost estimates and backup controls are in [production-zone-resilience-assessment.md](../production/production-zone-resilience-assessment.md). The consolidated production cost forecast is in [production-cost-forecast.md](../production/production-cost-forecast.md).
 
 | Component | Availability approach (zone) | Recovery approach (region) |
 |---|---|---|
@@ -645,10 +645,10 @@ Benefits must not be inferred from agent activity counts. Each business outcome 
 12. Approval authority matrix, deputy model, dual-approval threshold and human exposure-attestation role.
 13. Fabric tenant-level private networking implications and tenant home-region metadata.
 14. Keep orchestration keyless: the workflow router is a Container App using managed identity only, because Logic Apps Standard and Durable Functions both need host storage that the tenant blocks (`allowSharedKeyAccess=false`). See ADR 0009.
-15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §2.4](compliance/regulatory-assessment.md#24-what-would-change-the-answer)).
-16. Sign-off of the thresholds in the [regulatory checks](../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
-17. Re-assess Rayfin / Fabric Apps for the Treasurer interface in November 2026 and at its general availability: SLA, private networking, Conditional Access, and a DORA third-party assessment ([ADR 0007](decisions/0007-treasurer-portal-front-end.md)).
-18. Real-time path ([ADR 0010](decisions/0010-real-time-intelligence-hot-path.md)):
+15. NIS2 scope of each Swedish entity, and sign-off of the EU AI Act classification (see [regulatory assessment §2.4](../compliance/regulatory-assessment.md#24-what-would-change-the-answer)).
+16. Sign-off of the thresholds in the [regulatory checks](../../src/control-plane/policy/regulatory-checks.json): the 0.90 highly-probable accuracy threshold (Group Accounting), the ±0.50% arm's-length range (Tax) and the 10% MAR early-warning headroom (Disclosure Committee).
+17. Re-assess Rayfin / Fabric Apps for the Treasurer interface in November 2026 and at its general availability: SLA, private networking, Conditional Access, and a DORA third-party assessment ([ADR 0007](../decisions/0007-treasurer-portal-front-end.md)).
+18. Real-time path ([ADR 0010](../decisions/0010-real-time-intelligence-hot-path.md)):
     - which banks can push intraday data (API webhooks or MT942/camt.052 frequency);
     - market-data streaming licence and redistribution terms;
     - freshness SLOs for each data product;

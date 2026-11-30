@@ -17,7 +17,7 @@ param tags object = {
 }
 
 @description('Capacity units (thousands of TPM) per deployment. Production sizes; reduce for a PoV only through parameters.')
-param gpt6SolCapacity int = 50
+param gpt6SolCapacity int = 100
 param gpt54MiniCapacity int = 100
 param embeddingCapacity int = 10
 

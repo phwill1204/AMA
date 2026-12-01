@@ -16,7 +16,7 @@ a { color: var(--blue); text-decoration: none; }
 .sidebar { --pulse: #fb5962; width: 250px; background: #0a1020; color: #d3d4db; padding: 14px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
 .sidebar > * { flex-shrink: 0; }
 .portal-brand { margin: 0 -14px 4px; }
-.portal-brand img { display: block; width: 100%; height: auto; }
+.portal-brand img { display: block; width: 100%; height: auto; mix-blend-mode: lighten; }
 .sidebar .section { font-size: 10.5px; text-transform: uppercase; color: #a0a2ad; margin: 16px 10px 6px; letter-spacing: .12em; font-weight: 600; }
 .sidebar a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; margin-bottom: 2px; color: #d3d4db; border-radius: 6px; font-size: 13px; }
 .sidebar a .ic { width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center; font-size: 13px; }

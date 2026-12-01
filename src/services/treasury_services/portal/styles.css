@@ -13,21 +13,21 @@ a { color: var(--blue); text-decoration: none; }
 .ai { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: #ede9fe; color: #5b21b6; vertical-align: middle; }
 
 /* Sidebar */
-.sidebar { --pulse: #fb5962; width: 250px; background: #020102; color: #d3d4db; padding: 14px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+.sidebar { --pulse: #fb5962; width: 250px; background: #0a1020; color: #d3d4db; padding: 14px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
 .sidebar > * { flex-shrink: 0; }
 .portal-brand { margin: 0 -14px 4px; }
 .portal-brand img { display: block; width: 100%; height: auto; }
 .sidebar .section { font-size: 10.5px; text-transform: uppercase; color: #a0a2ad; margin: 16px 10px 6px; letter-spacing: .12em; font-weight: 600; }
 .sidebar a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; margin-bottom: 2px; color: #d3d4db; border-radius: 6px; font-size: 13px; }
 .sidebar a .ic { width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center; font-size: 13px; }
-.sidebar a:hover { background: #181619; color: #fff; }
+.sidebar a:hover { background: #18203a; color: #fff; }
 .sidebar a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-.sidebar a.active { background: #201315; color: #fff; font-weight: 600; box-shadow: inset 3px 0 var(--pulse); }
+.sidebar a.active { background: #1e2236; color: #fff; font-weight: 600; box-shadow: inset 3px 0 var(--pulse); }
 .sidebar a.active .ic { color: var(--pulse); }
 .sidebar a .lvl { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.1); }
 .sidebar a .lvl.alert { background: var(--red); color: #fff; font-weight: 700; }
 .sidebar-footer { margin-top: auto; padding: 18px 10px 2px; }
-.sidebar .env { border-top: 1px solid #29272b; padding-top: 12px; font-size: 12px; font-weight: 600; }
+.sidebar .env { border-top: 1px solid #262c42; padding-top: 12px; font-size: 12px; font-weight: 600; }
 .sidebar .env small { color: #a0a2ad; font-weight: 400; }
 .brand { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .brand img { width: 32px; height: 32px; }

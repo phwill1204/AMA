@@ -20,6 +20,30 @@ The scenario is a Swedish industrial group with **60 subsidiaries, 40 banks and 
 | FX exposures aggregated late | Over- or under-hedging and poor pricing |
 | Covenants, bank fees, guarantees and EMIR reporting tracked by hand | Missed obligations |
 
+## The value of solving it
+
+Treasury decisions are only as good as the data behind them. Fixing the data first, then adding agents, targets five levers:
+
+| Lever | Why it matters | How it will be measured |
+|---|---|---|
+| Forecast accuracy | Better liquidity planning and fewer surprises | Accuracy uplift against a frozen legacy baseline at 1, 4, 8 and 13 weeks |
+| Idle and trapped cash | Cash sitting in one entity while another borrows costs interest | Average unrestricted cash above approved buffers, against baseline |
+| Hedging cost | Late exposure data leads to over- or under-hedging and poor pricing | All-in spread, slippage and avoidable over- or under-hedge cost, against a benchmark |
+| Same-day liquidity | The treasurer acts on today's position, not last week's | Share of expected accounts loaded and reconciled by cutoff, and data age |
+| Obligations and effort | Covenants, fees, guarantees and EMIR reports are not missed, and less time goes on manual compilation | Breaches caught, manual touches and cycle time |
+
+Every benefit needs an agreed pre-production baseline and a finance-approved calculation. Agent activity counts are not a benefit.
+
+## A day in the life
+
+| | Today | With Treasury Pulse |
+|---|---|---|
+| Group liquidity | Compiled by hand from bank and ERP extracts, days old | Reconciled same-day view across all entities |
+| Forecast | Spreadsheet consolidation, unreconciled | Governed 13-week forecast with backtests and an explanation |
+| Funding and hedging | Found by manual review | Agents propose, with evidence; the policy engine checks each one |
+| Decision | Treasurer works from raw data | Treasurer approves or rejects reviewed proposals; in-limit actions follow written policy |
+| Obligations | Tracked by hand | Deterministic covenant, fee, guarantee and EMIR checks with an audit trail |
+
 ## How the solution solves it
 
 Agents do the continuous, data-heavy analysis. Rules and people make the decisions.
@@ -42,6 +66,16 @@ flowchart LR
 | Risk of AI moving money | **Agents propose and never execute.** In-limit actions can be auto-approved under written policy; other eligible actions need a Treasurer. Hard blocks cannot be approved away |
 
 **Business targets, not measured outcomes:** forecast accuracy **+30 percentage points**, hedging cost **-15%**, idle cash reduced, and **same-day** group liquidity. See the [measurement plan](docs/architecture/treasury-agent-azure-architecture.md#13-outcome-measurement) and [approval design](docs/decisions/0001-agents-propose-deterministic-services-execute.md).
+
+## Outcome
+
+| Status | What it means |
+|---|---|
+| **Demonstrated in the PoV** | Reconciled Bronze, Silver and Gold data; agent proposals; fail-closed policy checks; approval; simulated execution and reconciliation |
+| **Business targets, not yet measured** | The value levers above. They need real data and a frozen baseline |
+| **Needed before production** | Disaster-recovery drills, data protection impact assessment, real bank and TMS integration. See [known limitations](docs/known-limitations.md) |
+
+The production design costs about **$7,300 to $16,800 a month** in the primary region (about $10,800 on the expected case), before non-production environments. See the [production cost forecast](docs/production/production-cost-forecast.md) to compare that with the value levers once they are baselined.
 
 ## Architecture at a glance
 

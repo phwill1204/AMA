@@ -551,6 +551,18 @@ The production design is **zone-resilient for every component that supports avai
 - **Analytics.** [OneLake geo-replication](https://learn.microsoft.com/en-us/fabric/onelake/onelake-disaster-recovery) requires a supported pair and an enabled capacity setting; it is asynchronous and does not provide a standby Fabric capacity. Do not plan on it here. Preserve source payloads, watermarks and item definitions outside Fabric, and exercise a rebuild with `deploy_fabric_medallion.py` and replay into a supported location approved for the data. Until that is available, show only authorised snapshots with their freshness and completeness status, or mark the view unavailable.
 - **Controlled failover and failback.** Close approvals and release, and prove the old execution writer cannot send instructions. Recover the ledger, messaging and evidence; bring up the private control plane and reconfirm all pending instructions with the TMS/banks. Never automatically replay uncertain outcomes. Switch private traffic only after checks pass. Treasury signs off before enabling one writer, and only with current data, valid approvals and normal policy and pre-execution checks. Use the same controls on failback.
 
+#### Fabric regional recovery options
+
+Fabric's built-in disaster recovery is a capacity setting that asynchronously replicates OneLake data to the Azure paired region. It does not replicate every item: pipelines, mirrored databases and some other items must be recreated, and KQL database tables, mappings and policies must be mirrored by the application. Item definitions therefore stay in source control and are redeployed by automation. Because Sweden South has no Fabric capacity (GAP-09), the setting has no supported target today. Confirm current availability for the chosen SKU and region before relying on it.
+
+| Option | What is automated | Data residency |
+|---|---|---|
+| Wait for Fabric in Sweden South, then enable the capacity DR setting | Redeploy item definitions from source control; reconnect sources | Stays in Sweden |
+| Fabric capacity in another EU region, with scheduled copy of Silver and Gold | Data copy, item deployment and cutover | Needs a Compliance decision, because accounting evidence stays in Sweden (ADR 0005) |
+| Rebuild from the immutable archive and SQL ledger (**selected**) | Deployment and replay pipelines | Stays in Sweden |
+
+Analytics RTO and RPO are not claimed until a tested rebuild exists. Execution fails closed on stale or missing Gold data (`PX-GOLD-01`), so a Fabric outage degrades analytics and does not stop approvals.
+
 The 99.9% target applies separately to defined user journeys, not to an unsupported multiplication of Azure service SLAs:
 
 - same-day liquidity view published with its completeness status;

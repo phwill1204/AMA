@@ -87,7 +87,17 @@ The production design costs about **$7,300 to $16,800 a month** in the primary r
 | Execution | Narrow, allow-listed execution path; simulated bank in the PoV | API Management, execution adapter |
 | Security and network | Identity, secrets, private connectivity | Entra ID, Key Vault and Private Link; Azure Firewall is production-only |
 
+![Treasury Pulse production architecture showing data flowing through Microsoft Fabric to treasury agents, policy checks, approvals, and controlled bank execution](docs/architecture/treasury-agent-platform-layered.svg)
+
+The diagram shows the production target, not the deployed proof of value.
+
 Start with the [architecture diagrams](docs/architecture/README.md) and [reference design](docs/architecture/treasury-agent-azure-architecture.md).
+
+## App Overview
+
+The **Liquidity Cockpit** gives Treasury a single view of group cash, regional balances, and projected liquidity against the minimum cash buffer. It also shows forecast accuracy, exceptions, agent status, and pending approvals so the Treasurer can see what needs attention. The screenshot uses synthetic proof-of-value data.
+
+![Treasury Pulse Liquidity Cockpit showing actual and projected group cash, regional balances, alerts, agent status, and pending approvals](docs/assets/treasury-pulse-liquidity-cockpit.png)
 
 ## Documentation
 

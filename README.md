@@ -72,6 +72,10 @@ The production design costs about **$7,300 to $16,800 a month** in the primary r
 
 ## Architecture at a glance
 
+![Treasury Pulse production architecture showing data flowing through Microsoft Fabric to treasury agents, policy checks, approvals, and controlled bank execution](docs/architecture/treasury-agent-platform-layered.svg)
+
+The diagram shows the production target, not the deployed proof of value.
+
 | Layer | What it does | Main Azure services |
 |---|---|---|
 | Data | Ingest, reconcile, forecast, publish | Microsoft Fabric |
@@ -79,10 +83,6 @@ The production design costs about **$7,300 to $16,800 a month** in the primary r
 | Control | Policy, approvals, state, audit | Container Apps, Azure SQL, Service Bus, API Management |
 | Execution | Narrow, allow-listed execution path; simulated bank in the PoV | API Management, execution adapter |
 | Security and network | Identity, secrets, private connectivity | Entra ID, Key Vault and Private Link; Azure Firewall is production-only |
-
-![Treasury Pulse production architecture showing data flowing through Microsoft Fabric to treasury agents, policy checks, approvals, and controlled bank execution](docs/architecture/treasury-agent-platform-layered.svg)
-
-The diagram shows the production target, not the deployed proof of value.
 
 Start with the [architecture diagrams](docs/architecture/README.md) and [reference design](docs/architecture/treasury-agent-azure-architecture.md).
 

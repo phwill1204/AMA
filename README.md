@@ -48,14 +48,7 @@ Every benefit needs an agreed pre-production baseline and a finance-approved cal
 
 Agents do the continuous, data-heavy analysis. Rules and people make the decisions.
 
-```mermaid
-flowchart LR
-    D["Trusted data<br/>Fabric medallion,<br/>reconciled daily"] --> A["AI agents<br/>analyse and propose"]
-    A --> P["Policy engine<br/>checks against the rules"]
-    P -->|fail| X["Blocked"]
-    P -->|pass| T["Treasurer approves<br/>(or auto-approved<br/>inside set limits)"]
-    T --> E["Final recheck, bank simulator,<br/>then reconciliation"]
-```
+![Treasury Pulse process flow: agents propose from reconciled Fabric data, policy blocks failures, and approved proposals are rechecked before simulated execution and reconciliation](docs/assets/treasury-pulse-process-flow.png)
 
 | Problem | How it is addressed |
 |---|---|

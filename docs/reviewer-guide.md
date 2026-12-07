@@ -1,6 +1,6 @@
 # Treasury Pulse: reviewer guide
 
-This is a proof of value (PoV), not a live treasury or regulatory system. It uses synthetic data, a bank simulator and no trade-repository connection. The GitHub repository is private; ask the project owner for repository access. The [portal](https://apim-treasury-agent-dev-pov-swc.azure-api.net/portal/) is separate: Azure access requires an authorised Entra account with the appropriate demo role. Reviewers without access can run the [offline suite](getting-started.md#validate-offline) and read the dated evidence.
+This is a proof of value (PoV), not a live treasury or regulatory system. It uses synthetic data, a bank simulator and no trade-repository connection. The [GitHub repository](https://github.com/phwill1204/AMA) is public and can be read without signing in. The [demo portal](https://apim-treasury-agent-dev-pov-swc.azure-api.net/portal/) is separate and requires an authorised Entra account with the appropriate demo role. Reviewers without portal access can run the [offline suite](getting-started.md#validate-offline) and read the dated evidence.
 
 ## Evidence index
 

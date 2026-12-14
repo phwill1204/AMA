@@ -949,7 +949,7 @@ class PortalTests(unittest.TestCase):
             "Available group surplus",
             "Customer receipts disputed",
             "What treasury should review",
-            "Location cash outlook",
+            "30 Day Location Cash Outlook (SEK)",
             "Minimum Cash Required",
             "Forecast Reliability",
         ):
